@@ -78,7 +78,7 @@ function Discover() {
       >
         <div className="no-scrollbar -mx-1 flex gap-3 overflow-x-auto px-4 pb-1">
           {tonight.map((e) => (
-            <div key={e.id} className="w-[78%] shrink-0 snap-start">
+            <div key={e.id} className="w-[78%] shrink-0 snap-start md:w-[45%] lg:w-[32%]">
               <PlaceCard d={e} large />
             </div>
           ))}
@@ -91,7 +91,7 @@ function Discover() {
         title="Trending this week"
         subtitle="Scout-verified favorites"
       >
-        <div className="grid grid-cols-2 gap-3 px-4">
+        <div className="grid grid-cols-2 gap-3 px-4 md:grid-cols-3 lg:grid-cols-4">
           {trending.map((d) => (
             <PlaceCard key={d.id} d={d} />
           ))}

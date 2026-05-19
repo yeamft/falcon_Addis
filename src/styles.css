@@ -120,8 +120,9 @@
   h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.02em; }
 }
 
-/* Mobile-first frame: center on desktop, full bleed on mobile */
+/* Mobile-first frame: full-width phone shell on mobile, fluid on desktop */
 .app-frame {
+  width: 100%;
   max-width: 480px;
   margin: 0 auto;
   min-height: 100vh;
@@ -129,9 +130,16 @@
   background: var(--color-background);
 }
 
-@media (min-width: 481px) {
+@media (min-width: 481px) and (max-width: 1023px) {
   .app-frame {
     box-shadow: 0 0 60px -10px oklch(0 0 0 / 0.15);
+  }
+}
+
+@media (min-width: 1024px) {
+  .app-frame {
+    max-width: none;
+    box-shadow: none;
   }
 }
 

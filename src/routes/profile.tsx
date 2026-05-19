@@ -58,7 +58,7 @@ function ProfilePage() {
 
       <section className="mt-6 px-4">
         <h2 className="mb-3 font-display text-lg font-bold">Saved</h2>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
           {saved.map((d) => (
             <PlaceCard key={d.id} d={d} />
           ))}

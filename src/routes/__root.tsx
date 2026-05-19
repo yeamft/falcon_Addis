@@ -71,15 +71,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "theme-color", content: "#c4654a" },
+      { title: "Addis Compass — Discover Addis Ababa" },
+      {
+        name: "description",
+        content:
+          "TikTok-style discovery and landmark-based navigation for restaurants, cafés and events in Addis Ababa.",
+      },
+      { property: "og:title", content: "Addis Compass" },
+      { property: "og:description", content: "Discover Addis Ababa with landmark-based navigation." },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
       {

@@ -1,0 +1,88 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { Bookmark, Settings, MapPin, Star, History, LogOut } from "lucide-react";
+import { AppShell } from "@/components/AppShell";
+import { destinations } from "@/lib/mock-data";
+import { PlaceCard } from "@/components/PlaceCard";
+
+export const Route = createFileRoute("/profile")({
+  component: ProfilePage,
+  head: () => ({ meta: [{ title: "Your profile — Addis Compass" }] }),
+});
+
+const menu = [
+  { icon: Bookmark, label: "Saved places", count: 12 },
+  { icon: History, label: "Recently visited", count: 24 },
+  { icon: Star, label: "Your reviews", count: 6 },
+  { icon: MapPin, label: "Your neighborhoods", count: 3 },
+  { icon: Settings, label: "Settings" },
+  { icon: LogOut, label: "Sign out" },
+];
+
+function ProfilePage() {
+  const saved = destinations.slice(0, 2);
+
+  return (
+    <AppShell>
+      <header className="px-5 pt-6">
+        <div className="flex items-center gap-4">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary text-2xl font-bold text-primary-foreground">
+            A
+          </div>
+          <div>
+            <h1 className="font-display text-xl font-bold">Abel T.</h1>
+            <p className="text-sm text-muted-foreground">Local Guide · Bole</p>
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-4 mt-5 grid grid-cols-3 gap-2 rounded-2xl bg-card p-4 shadow-sm ring-1 ring-border text-center">
+        <div>
+          <p className="font-display text-xl font-bold">47</p>
+          <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+            Routes
+          </p>
+        </div>
+        <div className="border-x border-border">
+          <p className="font-display text-xl font-bold">12</p>
+          <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+            Saved
+          </p>
+        </div>
+        <div>
+          <p className="font-display text-xl font-bold">340</p>
+          <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+            Scout pts
+          </p>
+        </div>
+      </div>
+
+      <section className="mt-6 px-4">
+        <h2 className="mb-3 font-display text-lg font-bold">Saved</h2>
+        <div className="grid grid-cols-2 gap-3">
+          {saved.map((d) => (
+            <PlaceCard key={d.id} d={d} />
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-6 px-4 pb-6">
+        <div className="overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-border">
+          {menu.map((m, i) => (
+            <button
+              key={m.label}
+              className={`flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm transition hover:bg-secondary ${
+                i !== menu.length - 1 ? "border-b border-border" : ""
+              }`}
+            >
+              <m.icon className="h-4 w-4 text-muted-foreground" />
+              <span className="flex-1 font-medium">{m.label}</span>
+              {m.count !== undefined && (
+                <span className="text-xs text-muted-foreground">{m.count}</span>
+              )}
+            </button>
+          ))}
+        </div>
+      </section>
+    </AppShell>
+  );
+}

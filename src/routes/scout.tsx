@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 import { Sparkles, Camera, MapPin, ShieldCheck, TrendingUp } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { useMvpStore } from "@/hooks/use-mvp-store";
 
 export const Route = createFileRoute("/scout")({
   component: ScoutPage,
@@ -29,6 +31,10 @@ const missions = [
 ];
 
 function ScoutPage() {
+  const { submitScoutMission, scoutSubmissions } = useMvpStore();
+  const [selectedMission, setSelectedMission] = useState(missions[0]?.title ?? "");
+  const [note, setNote] = useState("");
+
   return (
     <AppShell>
       <header className="px-5 pb-3 pt-6">
@@ -114,6 +120,47 @@ function ScoutPage() {
             </li>
           ))}
         </ol>
+      </section>
+
+      <section className="mt-2 px-4 pb-6">
+        <h2 className="mb-3 font-display text-lg font-bold">Submit mission update</h2>
+        <div className="space-y-2 rounded-2xl bg-card p-4 ring-1 ring-border">
+          <select
+            value={selectedMission}
+            onChange={(e) => setSelectedMission(e.target.value)}
+            className="w-full rounded-lg border border-border bg-background px-2 py-2 text-sm"
+          >
+            {missions.map((m) => (
+              <option key={m.title} value={m.title}>
+                {m.title}
+              </option>
+            ))}
+          </select>
+          <textarea
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="What did you verify or capture?"
+            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+          />
+          <button
+            onClick={() => {
+              const mission = missions.find((m) => m.title === selectedMission);
+              if (!mission || !note.trim()) return;
+              submitScoutMission({
+                missionTitle: mission.title,
+                neighborhood: mission.neighborhood,
+                note: note.trim(),
+              });
+              setNote("");
+            }}
+            className="w-full rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground"
+          >
+            Submit for review
+          </button>
+          <p className="text-xs text-muted-foreground">
+            Submissions this session: {scoutSubmissions.length}
+          </p>
+        </div>
       </section>
     </AppShell>
   );

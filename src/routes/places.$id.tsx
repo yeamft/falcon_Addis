@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   Star,
@@ -14,6 +15,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { getById } from "@/lib/mock-data";
+import { useMvpStore } from "@/hooks/use-mvp-store";
 
 export const Route = createFileRoute("/places/$id")({
   component: PlaceDetail,
@@ -23,6 +25,9 @@ function PlaceDetail() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
   const d = getById(id);
+  const { user, savedPlaceIds, toggleSave, addReview, reviews, markVisited } = useMvpStore();
+  const [reviewText, setReviewText] = useState("");
+  const [reviewRating, setReviewRating] = useState(5);
 
   if (!d) {
     return (
@@ -42,6 +47,13 @@ function PlaceDetail() {
     moderate: { color: "bg-warning text-warning-foreground", label: "Moderate" },
     tricky: { color: "bg-destructive text-destructive-foreground", label: "Tricky — use guide" },
   }[d.difficulty];
+  const isSaved = savedPlaceIds.includes(d.id);
+  const placeReviews = reviews.filter((r) => r.placeId === d.id);
+  const mapsHref = `https://www.google.com/maps/search/?api=1&query=${d.lat},${d.lng}`;
+
+  useEffect(() => {
+    markVisited(d.id);
+  }, [d.id, markVisited]);
 
   return (
     <AppShell hideNav>
@@ -62,8 +74,11 @@ function PlaceDetail() {
           </button>
           <div className="flex gap-2">
             <button
+              onClick={() => toggleSave(d.id)}
               aria-label="Save"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-background/90 text-foreground shadow backdrop-blur"
+              className={`flex h-10 w-10 items-center justify-center rounded-full shadow backdrop-blur ${
+                isSaved ? "bg-primary text-primary-foreground" : "bg-background/90 text-foreground"
+              }`}
             >
               <Bookmark className="h-5 w-5" />
             </button>
@@ -125,6 +140,14 @@ function PlaceDetail() {
             </p>
           </div>
         </div>
+        <a
+          href={mapsHref}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-3 inline-flex items-center gap-2 rounded-xl bg-secondary px-3 py-2 text-xs font-semibold text-secondary-foreground"
+        >
+          <MapPin className="h-3.5 w-3.5" /> Open in Maps
+        </a>
 
         {/* Description */}
         <section className="mt-6">
@@ -192,6 +215,58 @@ function PlaceDetail() {
                 #{t}
               </span>
             ))}
+          </div>
+        </section>
+
+        <section className="mt-6">
+          <h2 className="font-display text-base font-bold">Reviews</h2>
+          <div className="mt-3 space-y-2">
+            {placeReviews.length === 0 ? (
+              <p className="rounded-xl bg-card p-3 text-sm text-muted-foreground ring-1 ring-border">
+                No reviews yet.
+              </p>
+            ) : (
+              placeReviews.slice(0, 4).map((r) => (
+                <div key={r.createdAt} className="rounded-xl bg-card p-3 ring-1 ring-border">
+                  <p className="text-sm font-semibold">{r.author} · {r.rating}★</p>
+                  <p className="text-sm text-muted-foreground">{r.text}</p>
+                </div>
+              ))
+            )}
+          </div>
+          <div className="mt-3 space-y-2 rounded-xl bg-card p-3 ring-1 ring-border">
+            <p className="text-xs font-semibold">Add your review</p>
+            <select
+              value={reviewRating}
+              onChange={(e) => setReviewRating(Number(e.target.value))}
+              className="w-full rounded-lg border border-border bg-background px-2 py-2 text-sm"
+            >
+              {[5, 4, 3, 2, 1].map((n) => (
+                <option key={n} value={n}>{n} stars</option>
+              ))}
+            </select>
+            <textarea
+              value={reviewText}
+              onChange={(e) => setReviewText(e.target.value)}
+              placeholder="Share a useful local tip..."
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+            />
+            <button
+              onClick={() => {
+                if (!reviewText.trim()) return;
+                addReview({
+                  placeId: d.id,
+                  author: user?.name ?? "Guest",
+                  text: reviewText.trim(),
+                  rating: reviewRating,
+                });
+                setReviewText("");
+                setReviewRating(5);
+              }}
+              className="w-full rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground"
+            >
+              Submit review
+            </button>
           </div>
         </section>
 

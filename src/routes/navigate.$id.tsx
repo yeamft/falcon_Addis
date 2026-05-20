@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { getById } from "@/lib/mock-data";
+import { useMvpStore } from "@/hooks/use-mvp-store";
 
 export const Route = createFileRoute("/navigate/$id")({
   component: NavigateView,
@@ -21,6 +22,7 @@ function NavigateView() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
   const d = getById(id);
+  const { submitNavFeedback } = useMvpStore();
   const [step, setStep] = useState(0);
   const [arrived, setArrived] = useState(false);
 
@@ -28,6 +30,7 @@ function NavigateView() {
   const steps = d.checkpoints;
   const current = steps[step];
   const isLast = step === steps.length - 1;
+  const mapsHref = `https://www.google.com/maps/search/?api=1&query=${d.lat},${d.lng}`;
 
   if (arrived) {
     return (
@@ -42,10 +45,16 @@ function NavigateView() {
             Help others by confirming the route worked.
           </p>
           <div className="mt-8 flex w-full gap-3">
-            <button className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-success py-3 text-sm font-semibold text-success-foreground">
+            <button
+              onClick={() => submitNavFeedback(d.id, "worked")}
+              className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-success py-3 text-sm font-semibold text-success-foreground"
+            >
               <ThumbsUp className="h-4 w-4" /> Route worked
             </button>
-            <button className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-secondary py-3 text-sm font-semibold text-secondary-foreground">
+            <button
+              onClick={() => submitNavFeedback(d.id, "lost")}
+              className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-secondary py-3 text-sm font-semibold text-secondary-foreground"
+            >
               <ThumbsDown className="h-4 w-4" /> Got lost
             </button>
           </div>
@@ -80,6 +89,16 @@ function NavigateView() {
         </div>
         <div className="w-10" />
       </header>
+      <div className="px-5 pt-3">
+        <a
+          href={mapsHref}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold text-secondary-foreground"
+        >
+          <MapPin className="h-3.5 w-3.5" /> Open destination in Maps
+        </a>
+      </div>
 
       {/* Progress */}
       <div className="mt-4 px-5">

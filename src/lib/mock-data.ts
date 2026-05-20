@@ -40,6 +40,8 @@ export interface Destination {
   description: string;
   nearestLandmark: string;
   walkFromLandmark: string;
+  lat: number;
+  lng: number;
   checkpoints: Checkpoint[];
   eventDate?: string;
   eventPrice?: string;
@@ -93,6 +95,8 @@ export const destinations: Destination[] = [
       "A beloved cultural spot where injera comes with stories. Live azmari music every night, generous shared platters, and warm wooden interiors.",
     nearestLandmark: "Edna Mall",
     walkFromLandmark: "4 min walk",
+    lat: 8.9973,
+    lng: 38.787,
     checkpoints: baseCheckpoints,
   },
   {
@@ -117,6 +121,8 @@ export const destinations: Destination[] = [
       "The most consistent specialty coffee in Bole. Roast-of-the-day macchiatos, fast wifi, and a quiet upstairs corner most people miss.",
     nearestLandmark: "Friendship Mall",
     walkFromLandmark: "2 min walk",
+    lat: 8.9946,
+    lng: 38.7903,
     checkpoints: baseCheckpoints.slice(0, 2),
   },
   {
@@ -142,6 +148,8 @@ export const destinations: Destination[] = [
       "Take the unmarked elevator to the 12th floor. The entrance is behind the hotel reception — easy to miss without help.",
     nearestLandmark: "Radisson Blu",
     walkFromLandmark: "Inside the building",
+    lat: 9.0132,
+    lng: 38.761,
     checkpoints: baseCheckpoints,
   },
   {
@@ -166,6 +174,8 @@ export const destinations: Destination[] = [
       "A walled garden you'd never guess existed. The gate is unmarked — look for the bougainvillea spilling over a low wall.",
     nearestLandmark: "Italian Embassy",
     walkFromLandmark: "6 min walk",
+    lat: 9.0178,
+    lng: 38.7592,
     checkpoints: baseCheckpoints,
   },
 ];
@@ -193,6 +203,8 @@ export const events: Destination[] = [
       "An intimate tribute to the father of Ethio-jazz. Limited seating — arrive by 19:30. The entrance is through the Ghion Hotel basement.",
     nearestLandmark: "Ghion Hotel",
     walkFromLandmark: "Hotel basement",
+    lat: 9.0206,
+    lng: 38.7617,
     checkpoints: baseCheckpoints,
     eventDate: "Tonight · 20:00",
     eventPrice: "500 ETB",
@@ -218,6 +230,8 @@ export const events: Destination[] = [
     description: "Weekly sunset to midnight rooftop session. Best to arrive before sunset for the skyline.",
     nearestLandmark: "Bole Medhanealem",
     walkFromLandmark: "3 min walk",
+    lat: 8.9936,
+    lng: 38.7871,
     checkpoints: baseCheckpoints,
     eventDate: "Sat · 17:00",
     eventPrice: "300 ETB",

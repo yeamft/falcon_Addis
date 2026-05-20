@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
 import { Search, Flame, Sparkles, MapPin } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { PlaceCard } from "@/components/PlaceCard";
 import { destinations, events, neighborhoods } from "@/lib/mock-data";
+import { useMvpStore } from "@/hooks/use-mvp-store";
 
 export const Route = createFileRoute("/")({
   component: Discover,
@@ -19,8 +21,38 @@ export const Route = createFileRoute("/")({
 });
 
 function Discover() {
-  const trending = destinations.slice(0, 4);
-  const hidden = destinations.filter((d) => d.difficulty === "tricky");
+  const [query, setQuery] = useState("");
+  const chips = ["All", "Restaurants", "Cafés", "Events", "Hidden gems", "Open now"];
+  const { activeDiscoverChip, setDiscoverChip } = useMvpStore();
+
+  const filteredDestinations = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return destinations.filter((d) => {
+      const matchesQuery =
+        q.length === 0 ||
+        [d.name, d.tagline, d.neighborhood, d.nearestLandmark, ...d.tags]
+          .join(" ")
+          .toLowerCase()
+          .includes(q);
+      if (!matchesQuery) return false;
+
+      switch (activeDiscoverChip) {
+        case "Restaurants":
+          return d.type === "restaurant";
+        case "Cafés":
+          return d.type === "cafe";
+        case "Hidden gems":
+          return d.difficulty === "tricky";
+        case "Open now":
+          return d.isOpen;
+        default:
+          return true;
+      }
+    });
+  }, [activeDiscoverChip, query]);
+
+  const trending = filteredDestinations.slice(0, 4);
+  const hidden = filteredDestinations.filter((d) => d.difficulty === "tricky");
   const tonight = events.slice(0, 2);
 
   return (
@@ -46,6 +78,8 @@ function Discover() {
         <div className="mt-4 flex items-center gap-2 rounded-2xl bg-secondary px-4 py-3">
           <Search className="h-4 w-4 text-muted-foreground" />
           <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
             placeholder="Search Bole, jazz, brunch…"
             className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
           />
@@ -54,20 +88,19 @@ function Discover() {
 
       {/* Quick chips */}
       <div className="no-scrollbar -mx-1 mt-2 flex gap-2 overflow-x-auto px-4 pb-1">
-        {["All", "Restaurants", "Cafés", "Events", "Hidden gems", "Open now"].map(
-          (c, i) => (
+        {chips.map((c) => (
             <button
               key={c}
+              onClick={() => setDiscoverChip(c)}
               className={`whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-                i === 0
+                activeDiscoverChip === c
                   ? "bg-primary text-primary-foreground"
                   : "bg-secondary text-secondary-foreground"
               }`}
             >
               {c}
             </button>
-          ),
-        )}
+        ))}
       </div>
 
       {/* Tonight */}

@@ -1,0 +1,173 @@
+import { useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { Calendar, Lock, Shield, Store } from "lucide-react";
+import { toast } from "sonner";
+import { useAppStore } from "@/hooks/use-app-store";
+import { DEMO_ADMIN, DEMO_BUSINESS, DEMO_ORGANIZER } from "@/lib/api-client";
+import type { UserRole } from "@/types/app";
+
+const portalMeta = {
+  admin: {
+    icon: Shield,
+    title: "Admin sign in",
+    description: "Sign in with your admin credentials to access moderation and scout payouts.",
+    demo: DEMO_ADMIN,
+    role: "admin" as const,
+    welcome: "Admin",
+  },
+  business: {
+    icon: Store,
+    title: "Business sign in",
+    description: "Sign in with your business account to manage venues and live status.",
+    demo: DEMO_BUSINESS,
+    role: "business" as const,
+    welcome: "Business owner",
+  },
+  organizer: {
+    icon: Calendar,
+    title: "Organizer sign in",
+    description: "Sign in to create and manage public events on TRIP.",
+    demo: DEMO_ORGANIZER,
+    role: "organizer" as const,
+    welcome: "Organizer",
+  },
+};
+
+export function RoleLoginPanel({
+  portal,
+  variant = "card",
+}: {
+  portal: keyof typeof portalMeta;
+  variant?: "card" | "web";
+}) {
+  const { user, signInWithRole, signOut } = useAppStore();
+  const meta = portalMeta[portal];
+  const Icon = meta.icon;
+  const [email, setEmail] = useState(meta.demo.email);
+  const [password, setPassword] = useState(meta.demo.password);
+  const [loading, setLoading] = useState(false);
+
+  const wrongRole = user && user.role !== meta.role;
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      if (wrongRole) signOut();
+      await signInWithRole(email, password, meta.role);
+      toast.success(`Welcome, ${meta.welcome}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Sign in failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const shellClass =
+    variant === "web"
+      ? "mx-auto max-w-md rounded-2xl bg-white p-8 shadow-sm ring-1 ring-[var(--web-border)]"
+      : "rounded-2xl bg-card p-6 ring-1 ring-border";
+
+  return (
+    <div className={shellClass}>
+      <div className="mb-6 flex flex-col items-center text-center">
+        <div
+          className={`flex h-14 w-14 items-center justify-center rounded-2xl ${
+            variant === "web" ? "bg-[var(--web-olive)]/15 text-[var(--web-olive)]" : "bg-primary/10 text-primary"
+          }`}
+        >
+          <Icon className="h-7 w-7" />
+        </div>
+        <h2
+          className={`mt-4 font-display text-xl font-bold ${
+            variant === "web" ? "text-[var(--web-brown-dark)]" : ""
+          }`}
+        >
+          {meta.title}
+        </h2>
+        <p className={`mt-2 text-sm ${variant === "web" ? "text-[var(--web-muted)]" : "text-muted-foreground"}`}>
+          {meta.description}
+        </p>
+      </div>
+
+      {wrongRole && (
+        <div
+          className={`mb-4 rounded-xl px-4 py-3 text-sm ${
+            variant === "web"
+              ? "bg-amber-50 text-amber-900 ring-1 ring-amber-200"
+              : "bg-warning/15 text-warning-foreground"
+          }`}
+        >
+          You are signed in as <strong>{user.role}</strong>. Sign in with a {portal} account below.
+        </div>
+      )}
+
+      <form onSubmit={submit} className="space-y-3">
+        <div>
+          <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Email
+          </label>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            autoComplete="username"
+            className={
+              variant === "web"
+                ? "w-full rounded-xl border border-[var(--web-border)] bg-white px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[var(--web-tan)]"
+                : "w-full rounded-xl bg-secondary px-4 py-2.5 text-sm outline-none"
+            }
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Password
+          </label>
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            minLength={6}
+            autoComplete="current-password"
+            className={
+              variant === "web"
+                ? "w-full rounded-xl border border-[var(--web-border)] bg-white px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[var(--web-tan)]"
+                : "w-full rounded-xl bg-secondary px-4 py-2.5 text-sm outline-none"
+            }
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={loading}
+          className={
+            variant === "web"
+              ? "flex w-full items-center justify-center gap-2 rounded-full bg-[var(--web-brown)] py-3 text-sm font-semibold text-white hover:bg-[var(--web-brown-dark)] disabled:opacity-60"
+              : "flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+          }
+        >
+          <Lock className="h-4 w-4" />
+          {loading ? "Signing in…" : "Sign in"}
+        </button>
+      </form>
+
+      <p
+        className={`mt-4 text-center text-[11px] ${
+          variant === "web" ? "text-[var(--web-muted)]" : "text-muted-foreground"
+        }`}
+      >
+        Demo: {meta.demo.email} / {meta.demo.password}
+      </p>
+
+      <Link
+        to="/"
+        className={`mt-4 block text-center text-sm font-semibold ${
+          variant === "web" ? "text-[var(--web-tan)]" : "text-primary"
+        }`}
+      >
+        ← Back to TRIP
+      </Link>
+    </div>
+  );
+}

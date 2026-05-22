@@ -1,0 +1,712 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { initialBounties } from "@/lib/bounties";
+import { ACCENT_THEME_HEX, normalizeAccentPalette } from "@/lib/accent-palette";
+import { apiClient, apiTripToTrip, apiUserToAppUser, getApiToken } from "@/lib/api-client";
+import type {
+  AccentPalette,
+  AppUser,
+  BountyTask,
+  BusinessListing,
+  CheckIn,
+  DiscoverFilters,
+  Language,
+  NavFeedback,
+  NotificationItem,
+  PlaceReview,
+  ReportIssue,
+  ScoutSubmission,
+  Theme,
+  Trip,
+  UserRole,
+} from "@/types/app";
+
+const KEY = "addis-compass-app-v2";
+
+const defaultUser = (role: UserRole = "customer"): AppUser => ({
+  id: "u1",
+  name: role === "admin" ? "Admin User" : role === "business" ? "Business Owner" : "Abel T.",
+  email: "abel@addiscompass.et",
+  neighborhood: "Bole",
+  role,
+  bio: "Exploring Addis one landmark at a time.",
+  scoutLevel: role === "scout" ? "Local Guide" : undefined,
+  scoutPoints: role === "scout" ? 340 : 0,
+  scoutAccuracy: role === "scout" ? 94 : undefined,
+  telebirrPhone: "+251911234567",
+  preferences: {
+    interests: ["live music", "brunch", "hidden gems"],
+    dietary: ["fasting-friendly"],
+    safetyPriority: "medium",
+    transport: "walk",
+    budgetMax: 3000,
+    notifications: true,
+    fastingAware: true,
+  },
+});
+
+const defaultDiscover: DiscoverFilters = {
+  query: "",
+  chip: "All",
+  quickCategory: null,
+  neighborhood: null,
+  priceLevel: null,
+  openNow: false,
+  recentlyVerified: false,
+  cashOnly: false,
+  vibe: null,
+  viewMode: "grid",
+};
+
+function mapApiBounty(b: {
+  id: string;
+  title: string;
+  neighborhood: string;
+  reward: number;
+  status: BountyTask["status"];
+  claimedBy?: string;
+  placeId?: string;
+}): BountyTask {
+  return {
+    id: b.id,
+    title: b.title,
+    titleAm: b.title,
+    type: "verification",
+    neighborhood: b.neighborhood,
+    reward: b.reward,
+    urgency: "Open mission",
+    status: b.status,
+    claimedBy: b.claimedBy,
+    placeId: b.placeId,
+  };
+}
+
+function mapDashboardSubmission(
+  s: { id: string; bountyId: string; scoutId?: string; note: string; status: string },
+  bounties: BountyTask[],
+): ScoutSubmission {
+  const bounty = bounties.find((b) => b.id === s.bountyId);
+  return {
+    id: s.id,
+    bountyId: s.bountyId,
+    missionTitle: bounty?.title ?? "Scout mission",
+    neighborhood: bounty?.neighborhood ?? "Addis",
+    note: s.note,
+    status: s.status as ScoutSubmission["status"],
+    reward: bounty?.reward ?? 0,
+    createdAt: new Date().toISOString(),
+  };
+}
+
+interface AppState {
+  user: AppUser | null;
+  language: Language;
+  theme: Theme;
+  accentPalette: AccentPalette;
+  savedPlaceIds: string[];
+  recentPlaceIds: string[];
+  favoriteTripIds: string[];
+  reviews: PlaceReview[];
+  checkIns: CheckIn[];
+  trips: Trip[];
+  scoutSubmissions: ScoutSubmission[];
+  navFeedback: NavFeedback[];
+  bounties: BountyTask[];
+  businessListings: BusinessListing[];
+  reports: ReportIssue[];
+  notifications: NotificationItem[];
+  offlinePlaceIds: string[];
+  discover: DiscoverFilters;
+  activeEventFilter: string;
+}
+
+const initialState: AppState = {
+  user: null,
+  language: "en",
+  theme: "system",
+  accentPalette: "green",
+  savedPlaceIds: [],
+  recentPlaceIds: [],
+  favoriteTripIds: [],
+  reviews: [],
+  checkIns: [],
+  trips: [],
+  scoutSubmissions: [],
+  navFeedback: [],
+  bounties: initialBounties,
+  businessListings: [
+    {
+      placeId: "yod-abyssinia",
+      ownerId: "biz1",
+      claimedAt: new Date().toISOString(),
+      isOpen: true,
+      crowd: "lively",
+      powerStatus: "on",
+      wifiStatus: "on",
+      views: 1240,
+      navigations: 89,
+      checkIns: 34,
+    },
+  ],
+  reports: [],
+  notifications: [
+    {
+      id: "n1",
+      title: "Rain expected at 18:00",
+      body: "Consider indoor spots in Bole.",
+      read: false,
+      createdAt: new Date().toISOString(),
+    },
+  ],
+  offlinePlaceIds: [],
+  discover: defaultDiscover,
+  activeEventFilter: "Tonight",
+};
+
+function readState(): AppState {
+  if (typeof window === "undefined") return initialState;
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return initialState;
+    const parsed = JSON.parse(raw) as Partial<AppState>;
+    return {
+      ...initialState,
+      ...parsed,
+      accentPalette: normalizeAccentPalette(parsed.accentPalette),
+      discover: { ...defaultDiscover, ...parsed.discover },
+      bounties: parsed.bounties?.length ? parsed.bounties : initialBounties,
+    };
+  } catch {
+    return initialState;
+  }
+}
+
+function applyTheme(theme: Theme) {
+  if (typeof document === "undefined") return;
+  const dark =
+    theme === "dark" ||
+    (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.classList.toggle("dark", dark);
+}
+
+function applyAccentPalette(accentPalette: AccentPalette) {
+  if (typeof document === "undefined") return;
+  if (accentPalette === "green") {
+    document.documentElement.removeAttribute("data-accent");
+  } else {
+    document.documentElement.dataset.accent = accentPalette;
+  }
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", ACCENT_THEME_HEX[accentPalette]);
+}
+
+type Store = AppState & {
+  apiSynced: boolean;
+  signIn: (role?: UserRole) => Promise<void>;
+  signInWithEmail: (email: string, password: string) => Promise<void>;
+  signInWithRole: (email: string, password: string, role: UserRole) => Promise<void>;
+  register: (name: string, email: string, password: string) => Promise<void>;
+  signOut: () => void;
+  setRole: (role: UserRole) => void;
+  setLanguage: (language: Language) => void;
+  setTheme: (theme: Theme) => void;
+  setAccentPalette: (accent: AccentPalette) => void;
+  toggleSave: (placeId: string) => void;
+  markVisited: (placeId: string) => void;
+  checkIn: (placeId: string, note?: string) => void;
+  addReview: (review: Omit<PlaceReview, "createdAt">) => void;
+  setDiscover: (patch: Partial<DiscoverFilters>) => void;
+  setEventFilter: (filter: string) => void;
+  createTrip: (trip: Omit<Trip, "id" | "createdAt" | "updatedAt">) => Promise<string>;
+  syncFromApi: () => Promise<void>;
+  updateTrip: (id: string, patch: Partial<Trip>) => void;
+  deleteTrip: (id: string) => void;
+  addStopToTrip: (tripId: string, placeId: string) => void;
+  createTripFromTemplate: (templateId: string, title: string, placeIds: string[]) => Promise<string>;
+  claimBounty: (bountyId: string) => void;
+  submitBounty: (submission: Omit<ScoutSubmission, "createdAt" | "status">) => void;
+  submitNavFeedback: (placeId: string, result: "worked" | "lost", issue?: string) => void;
+  cacheOffline: (placeId: string) => void;
+  reportIssue: (placeId: string, type: string, message: string) => void;
+  updateBusinessListing: (placeId: string, patch: Partial<BusinessListing>) => void;
+  approveBounty: (bountyId: string) => void;
+  markNotificationRead: (id: string) => void;
+  updatePreferences: (patch: Partial<AppUser["preferences"]>) => void;
+};
+
+const AppStoreContext = createContext<Store | null>(null);
+
+export function AppStoreProvider({ children }: { children: ReactNode }) {
+  const [apiSynced, setApiSynced] = useState(false);
+  const [state, setState] = useState<AppState>(() => {
+    const s = readState();
+    if (typeof window !== "undefined") {
+      applyTheme(s.theme);
+      applyAccentPalette(normalizeAccentPalette(s.accentPalette));
+      document.documentElement.lang = s.language === "am" ? "am" : "en";
+      document.documentElement.classList.toggle("font-amharic", s.language === "am");
+    }
+    return s;
+  });
+
+  const update = useCallback((fn: (prev: AppState) => AppState) => {
+    setState((prev) => {
+      const next = fn(prev);
+      if (typeof window !== "undefined") {
+        localStorage.setItem(KEY, JSON.stringify(next));
+      }
+      return next;
+    });
+  }, []);
+
+  const syncFromApi = useCallback(async () => {
+    if (!getApiToken()) {
+      setApiSynced(true);
+      return;
+    }
+    try {
+      const me = await apiClient.me();
+      const user = apiUserToAppUser(me.user);
+      let mappedBounties: BountyTask[] | undefined;
+      let serverTrips: Trip[] | undefined;
+      try {
+        mappedBounties = (await apiClient.getBounties()).bounties.map((b) => mapApiBounty(b));
+      } catch {
+        mappedBounties = undefined;
+      }
+      try {
+        serverTrips = (await apiClient.getTrips()).trips.map(apiTripToTrip);
+      } catch {
+        serverTrips = undefined;
+      }
+      let listingsRes = { listings: [] as AppState["businessListings"] };
+      let adminReports: ReportIssue[] | null = null;
+      let adminSubmissions: ScoutSubmission[] | null = null;
+
+      if (user.role === "business" || user.role === "admin") {
+        listingsRes = await apiClient.getBusinessListings().catch(() => ({ listings: [] }));
+      }
+      if (user.role === "admin") {
+        const dash = await apiClient.getAdminDashboard().catch(() => null);
+        if (dash) {
+          adminReports = (dash.reports as ReportIssue[]).map((r) => ({
+            ...r,
+            bountyCreated: r.bountyCreated ?? false,
+          }));
+          adminSubmissions = dash.submissions.map((sub) =>
+            mapDashboardSubmission(sub, mappedBounties ?? s.bounties),
+          );
+        }
+      }
+
+      update((s) => ({
+        ...s,
+        user,
+        bounties: mappedBounties ?? s.bounties,
+        trips: serverTrips ?? s.trips,
+        businessListings: listingsRes.listings.length
+          ? listingsRes.listings.map((l) => ({
+              ...l,
+              claimedAt: l.claimedAt ?? new Date().toISOString(),
+              views: l.views ?? 0,
+              navigations: l.navigations ?? 0,
+              checkIns: l.checkIns ?? 0,
+            }))
+          : s.businessListings,
+        reports: adminReports ?? s.reports,
+        scoutSubmissions: adminSubmissions ?? s.scoutSubmissions,
+      }));
+    } catch (error) {
+      console.warn("API sync failed", error);
+    } finally {
+      setApiSynced(true);
+    }
+  }, [update]);
+
+  useEffect(() => {
+    void syncFromApi();
+  }, [syncFromApi]);
+
+  const store = useMemo((): Store => {
+    const signIn = async (role: UserRole = "customer") => {
+      try {
+        const apiUser = await apiClient.loginAsRole(role);
+        update((s) => ({ ...s, user: apiUserToAppUser(apiUser) }));
+        await syncFromApi();
+      } catch {
+        update((s) => ({ ...s, user: defaultUser(role) }));
+      }
+    };
+    const signInWithEmail = async (email: string, password: string) => {
+      const { user } = await apiClient.login(email, password);
+      update((s) => ({ ...s, user: apiUserToAppUser(user) }));
+      await syncFromApi();
+    };
+    const signInWithRole = async (email: string, password: string, role: UserRole) => {
+      const { user } = await apiClient.login(email, password);
+      if (user.role !== role) {
+        apiClient.signOut();
+        const roleHint: Record<UserRole, string> = {
+          admin: "admin",
+          business: "business owner",
+          organizer: "event organizer",
+          scout: "scout",
+          customer: "customer",
+        };
+        throw new Error(
+          `This account does not have ${roleHint[role]} access. Use the correct portal email.`,
+        );
+      }
+      update((s) => ({ ...s, user: apiUserToAppUser(user) }));
+      await syncFromApi();
+    };
+    const register = async (name: string, email: string, password: string) => {
+      const { user } = await apiClient.register(name, email, password);
+      update((s) => ({ ...s, user: apiUserToAppUser(user) }));
+      await syncFromApi();
+    };
+    const signOut = () => {
+      apiClient.signOut();
+      update((s) => ({ ...s, user: null, trips: [] }));
+      setApiSynced(false);
+    };
+    const setRole = (role: UserRole) => {
+      void signIn(role);
+    };
+    const setLanguage = (language: Language) => {
+      if (typeof document !== "undefined") {
+        document.documentElement.lang = language === "am" ? "am" : "en";
+        document.documentElement.classList.toggle("font-amharic", language === "am");
+      }
+      update((s) => ({ ...s, language }));
+    };
+    const setTheme = (theme: Theme) => {
+      applyTheme(theme);
+      update((s) => ({ ...s, theme }));
+    };
+    const setAccentPalette = (accentPalette: AccentPalette) => {
+      applyAccentPalette(accentPalette);
+      update((s) => ({ ...s, accentPalette }));
+    };
+    const toggleSave = (placeId: string) =>
+      update((s) => {
+        const exists = s.savedPlaceIds.includes(placeId);
+        return {
+          ...s,
+          savedPlaceIds: exists
+            ? s.savedPlaceIds.filter((id) => id !== placeId)
+            : [...s.savedPlaceIds, placeId],
+        };
+      });
+    const markVisited = (placeId: string) => {
+      void apiClient.trackPlace(placeId, "views");
+      update((s) => ({
+        ...s,
+        recentPlaceIds: [placeId, ...s.recentPlaceIds.filter((id) => id !== placeId)].slice(0, 30),
+        businessListings: s.businessListings.map((b) =>
+          b.placeId === placeId ? { ...b, views: b.views + 1 } : b,
+        ),
+      }));
+    };
+    const checkIn = (placeId: string, note?: string) => {
+      void apiClient.trackPlace(placeId, "checkIns");
+      update((s) => ({
+        ...s,
+        checkIns: [{ placeId, note, createdAt: new Date().toISOString() }, ...s.checkIns],
+        recentPlaceIds: [placeId, ...s.recentPlaceIds.filter((id) => id !== placeId)].slice(0, 30),
+        businessListings: s.businessListings.map((b) =>
+          b.placeId === placeId ? { ...b, checkIns: b.checkIns + 1 } : b,
+        ),
+      }));
+    };
+    const addReview = (review: Omit<PlaceReview, "createdAt">) =>
+      update((s) => ({
+        ...s,
+        reviews: [{ ...review, createdAt: new Date().toISOString() }, ...s.reviews],
+      }));
+    const setDiscover = (patch: Partial<DiscoverFilters>) =>
+      update((s) => ({ ...s, discover: { ...s.discover, ...patch } }));
+    const setEventFilter = (filter: string) => update((s) => ({ ...s, activeEventFilter: filter }));
+    const createTrip = async (trip: Omit<Trip, "id" | "createdAt" | "updatedAt">) => {
+      const stopIds = trip.stops.map((stop) => stop.placeId);
+      if (getApiToken()) {
+        try {
+          const { trip: created } = await apiClient.createTrip(trip.title, stopIds);
+          const mapped = apiTripToTrip(created);
+          update((s) => ({ ...s, trips: [mapped, ...s.trips.filter((t) => t.id !== mapped.id)] }));
+          return mapped.id;
+        } catch (error) {
+          console.warn("Backend trip creation failed; using local trip", error);
+        }
+      }
+      const id = `trip-${Date.now()}`;
+      const now = new Date().toISOString();
+      update((s) => ({
+        ...s,
+        trips: [{ ...trip, id, createdAt: now, updatedAt: now }, ...s.trips],
+      }));
+      return id;
+    };
+    const updateTrip = (id: string, patch: Partial<Trip>) =>
+      update((s) => ({
+        ...s,
+        trips: s.trips.map((t) =>
+          t.id === id ? { ...t, ...patch, updatedAt: new Date().toISOString() } : t,
+        ),
+      }));
+    const deleteTrip = (id: string) => {
+      void apiClient.deleteTrip(id).catch((error) => console.warn("Backend trip delete failed", error));
+      update((s) => ({ ...s, trips: s.trips.filter((t) => t.id !== id) }));
+      void syncFromApi();
+    };
+    const addStopToTrip = (tripId: string, placeId: string) =>
+      update((s) => ({
+        ...s,
+        trips: s.trips.map((t) => {
+          if (t.id !== tripId || t.stops.some((st) => st.placeId === placeId)) return t;
+          return {
+            ...t,
+            stops: [...t.stops, { placeId, order: t.stops.length }],
+            updatedAt: new Date().toISOString(),
+          };
+        }),
+      }));
+    const createTripFromTemplate = (templateId: string, title: string, placeIds: string[]) =>
+      createTrip({
+        title,
+        templateId,
+        stops: placeIds.map((placeId, order) => ({ placeId, order })),
+      });
+    const claimBounty = (bountyId: string) => {
+      void apiClient
+        .claimBounty(bountyId)
+        .then(() => syncFromApi())
+        .catch((error) => console.warn("Backend bounty claim failed; using local claim", error));
+      update((s) => ({
+        ...s,
+        bounties: s.bounties.map((b) =>
+          b.id === bountyId && b.status === "open"
+            ? { ...b, status: "claimed" as const, claimedBy: s.user?.id }
+            : b,
+        ),
+      }));
+    };
+    const submitBounty = (submission: Omit<ScoutSubmission, "createdAt" | "status">) => {
+      void apiClient
+        .submitBounty(submission.bountyId, submission.note)
+        .then(() => syncFromApi())
+        .catch((error) => {
+          console.warn("Backend bounty submission failed; using local submission", error);
+        });
+      update((s) => ({
+        ...s,
+        scoutSubmissions: [
+          { ...submission, status: "pending", createdAt: new Date().toISOString() },
+          ...s.scoutSubmissions,
+        ],
+        bounties: s.bounties.map((b) =>
+          b.id === submission.bountyId ? { ...b, status: "submitted" as const } : b,
+        ),
+      }));
+    };
+    const submitNavFeedback = (placeId: string, result: "worked" | "lost", issue?: string) => {
+      void apiClient.trackPlace(placeId, "navigations");
+      if (result === "lost" && getApiToken()) {
+        void apiClient
+          .reportPlace(placeId, "navigation", issue || "User got lost")
+          .then(() => syncFromApi())
+          .catch((error) => console.warn("Navigation report failed", error));
+      }
+      update((s) => {
+        const navFeedback: NavFeedback[] = [
+          { placeId, result, issue, createdAt: new Date().toISOString() },
+          ...s.navFeedback,
+        ];
+        let bounties = s.bounties;
+        let reports = s.reports;
+        if (result === "lost") {
+          bounties = [
+            {
+              id: `b-auto-${Date.now()}`,
+              title: `Re-verify route to ${placeId}`,
+              titleAm: "መንገድ እንደገና ያረጋግጡ",
+              type: "route",
+              neighborhood: "Addis",
+              placeId,
+              reward: 35,
+              urgency: "Navigation issue reported",
+              status: "open",
+            },
+            ...bounties,
+          ];
+          reports = [
+            {
+              id: `r-${Date.now()}`,
+              placeId,
+              type: "navigation",
+              message: issue || "User got lost",
+              createdAt: new Date().toISOString(),
+              bountyCreated: true,
+            },
+            ...reports,
+          ];
+        }
+        return {
+          ...s,
+          navFeedback,
+          bounties,
+          reports,
+          businessListings: s.businessListings.map((b) =>
+            b.placeId === placeId ? { ...b, navigations: b.navigations + 1 } : b,
+          ),
+        };
+      });
+    };
+    const cacheOffline = (placeId: string) =>
+      update((s) => ({
+        ...s,
+        offlinePlaceIds: s.offlinePlaceIds.includes(placeId)
+          ? s.offlinePlaceIds
+          : [...s.offlinePlaceIds, placeId],
+      }));
+    const reportIssue = (placeId: string, type: string, message: string) => {
+      void apiClient
+        .reportPlace(placeId, type, message)
+        .then(() => syncFromApi())
+        .catch((error) => {
+          console.warn("Backend report failed; using local report", error);
+        });
+      update((s) => ({
+        ...s,
+        reports: [
+          { id: `r-${Date.now()}`, placeId, type, message, createdAt: new Date().toISOString() },
+          ...s.reports,
+        ],
+      }));
+    };
+    const updateBusinessListing = (placeId: string, patch: Partial<BusinessListing>) => {
+      void apiClient
+        .updateBusinessListing(placeId, patch)
+        .then(() => syncFromApi())
+        .catch((error) => {
+          console.warn("Backend business listing update failed; using local update", error);
+        });
+      update((s) => ({
+        ...s,
+        businessListings: s.businessListings.map((b) =>
+          b.placeId === placeId ? { ...b, ...patch } : b,
+        ),
+      }));
+    };
+    const approveBounty = (bountyId: string) => {
+      const submission = state.scoutSubmissions.find((s) => s.bountyId === bountyId);
+      if (submission?.id) {
+        void apiClient.approveSubmission(submission.id).catch((error) => {
+          console.warn("Backend approve failed", error);
+        });
+      }
+      update((s) => {
+        const bounty = s.bounties.find((b) => b.id === bountyId);
+        return {
+          ...s,
+          bounties: s.bounties.map((b) =>
+            b.id === bountyId ? { ...b, status: "approved" as const } : b,
+          ),
+          scoutSubmissions: s.scoutSubmissions.map((sub) =>
+            sub.bountyId === bountyId ? { ...sub, status: "approved" as const } : sub,
+          ),
+          user:
+            s.user && bounty
+              ? { ...s.user, scoutPoints: (s.user.scoutPoints ?? 0) + bounty.reward }
+              : s.user,
+        };
+      });
+    };
+    const approveSubmission = (submissionId: string) => {
+      void apiClient
+        .approveSubmission(submissionId)
+        .then(() => syncFromApi())
+        .catch((error) => {
+          console.warn("Backend approve failed", error);
+        });
+      update((s) => {
+        const submission = s.scoutSubmissions.find((sub) => sub.id === submissionId);
+        const bountyId = submission?.bountyId;
+        const bounty = bountyId ? s.bounties.find((b) => b.id === bountyId) : undefined;
+        return {
+          ...s,
+          bounties: bountyId
+            ? s.bounties.map((b) => (b.id === bountyId ? { ...b, status: "approved" as const } : b))
+            : s.bounties,
+          scoutSubmissions: s.scoutSubmissions.map((sub) =>
+            sub.id === submissionId ? { ...sub, status: "approved" as const } : sub,
+          ),
+          user:
+            s.user && bounty
+              ? { ...s.user, scoutPoints: (s.user.scoutPoints ?? 0) + bounty.reward }
+              : s.user,
+        };
+      });
+    };
+    const markNotificationRead = (id: string) =>
+      update((s) => ({
+        ...s,
+        notifications: s.notifications.map((n) => (n.id === id ? { ...n, read: true } : n)),
+      }));
+    const updatePreferences = (patch: Partial<AppUser["preferences"]>) =>
+      update((s) =>
+        s.user ? { ...s, user: { ...s.user, preferences: { ...s.user.preferences, ...patch } } } : s,
+      );
+
+    return {
+      ...state,
+      apiSynced,
+      signIn,
+      signInWithEmail,
+      signInWithRole,
+      register,
+      signOut,
+      setRole,
+      setLanguage,
+      setTheme,
+      setAccentPalette,
+      toggleSave,
+      markVisited,
+      checkIn,
+      addReview,
+      setDiscover,
+      setEventFilter,
+      createTrip,
+      updateTrip,
+      deleteTrip,
+      addStopToTrip,
+      createTripFromTemplate,
+      claimBounty,
+      submitBounty,
+      submitNavFeedback,
+      cacheOffline,
+      reportIssue,
+      updateBusinessListing,
+      approveBounty,
+      approveSubmission,
+      syncFromApi,
+      markNotificationRead,
+      updatePreferences,
+    };
+  }, [state, update, syncFromApi, apiSynced]);
+
+  return <AppStoreContext.Provider value={store}>{children}</AppStoreContext.Provider>;
+}
+
+export function useAppStore() {
+  const ctx = useContext(AppStoreContext);
+  if (!ctx) throw new Error("useAppStore must be used within AppStoreProvider");
+  return ctx;
+}

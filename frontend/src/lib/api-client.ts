@@ -180,6 +180,49 @@ export const apiClient = {
 
   deleteTrip: (tripId: string) => request(`/trips/${tripId}`, { method: "DELETE" }),
 
+  updateTrip: (tripId: string, input: { title?: string; stopPlaceIds?: string[] }) =>
+    request<{ trip: { id: string; title: string; stopPlaceIds: string[]; createdAt: string } }>(
+      `/trips/${tripId}`,
+      { method: "PATCH", body: JSON.stringify(input) },
+    ),
+
+  getMeActivity: () =>
+    request<{
+      savedPlaceIds: string[];
+      recentPlaceIds: string[];
+      reviews: {
+        id: string;
+        placeId: string;
+        author: string;
+        text: string;
+        rating: number;
+        createdAt: string;
+      }[];
+      checkIns: { id: string; placeId: string; note?: string; createdAt: string }[];
+    }>("/me/activity"),
+
+  toggleSaved: (placeId: string) =>
+    request<{ saved: boolean; savedPlaceIds: string[] }>(`/me/saved/${placeId}/toggle`, {
+      method: "POST",
+    }),
+
+  addPlaceReview: (input: { placeId: string; text: string; rating: number; author?: string }) =>
+    request<{
+      review: {
+        placeId: string;
+        author: string;
+        text: string;
+        rating: number;
+        createdAt: string;
+      };
+    }>("/me/reviews", { method: "POST", body: JSON.stringify(input) }),
+
+  addCheckIn: (placeId: string, note?: string) =>
+    request<{ checkIn: { placeId: string; note?: string; createdAt: string } }>("/me/check-ins", {
+      method: "POST",
+      body: JSON.stringify({ placeId, note }),
+    }),
+
   trackPlace: (placeId: string, metric: "views" | "navigations" | "checkIns") =>
     request(`/places/${placeId}/track`, {
       method: "POST",

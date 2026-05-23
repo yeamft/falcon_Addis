@@ -10,7 +10,7 @@ It combines:
 - business listing controls,
 - and admin moderation workflows.
 
-> Current state: **feature-rich demo (client-side)** with local persistence (`localStorage`) and mock domain data.
+> Current state: **connected MVP** — Express API + optional Supabase, with rich mock catalog merged for place detail content. Client store persists preferences and syncs trips, saves, reviews, and check-ins when the API is online.
 
 ---
 
@@ -116,6 +116,7 @@ This creates a **continuous data quality and trust loop**.
 - `/settings`
 - `/business`
 - `/admin`
+- `/organizer`
 
 ---
 
@@ -175,56 +176,27 @@ Important behavioral logic implemented:
 
 ---
 
-## 6) What Is Left (Gap to Production)
+## 6) API integration
 
-The current app is intentionally a demo. Major gaps:
+When `VITE_API_BASE_URL` points at a running backend and you sign in:
 
-1. **Real backend/API layer**
-   - replace mock/local-only state with persistent server data.
+| Feature | API |
+|---------|-----|
+| Auth / roles | `POST /api/auth/login`, `/register`, `GET /api/auth/me` |
+| Places catalog | `GET /api/places` (merged with mock in UI) |
+| Trips | `GET/POST/PATCH/DELETE /api/trips` |
+| Saves, reviews, check-ins | `GET /api/me/activity`, toggle saved, POST reviews & check-ins |
+| Scout / business / admin | `/api/scout/*`, `/api/business/*`, `/api/admin/*` |
 
-2. **Authentication & authorization**
-   - proper login/register/session/JWT/cookies,
-   - server-enforced RBAC for admin/business/scout actions.
-
-3. **Database design and migrations**
-   - production schema for users, places, trips, bounties, reports, analytics.
-
-4. **Payments integration (TeleBirr real flow)**
-   - payout lifecycle, transaction records, reconciliation.
-
-5. **Push notifications infrastructure**
-   - token registration, delivery service, templates, retries.
-
-6. **Live data integrations**
-   - traffic/weather/place freshness feeds.
-
-7. **Operational hardening**
-   - audit logs, moderation history, abuse controls, rate limits, validation.
-
-8. **Testing & QA automation**
-   - unit, integration, and e2e tests for critical journeys.
-
-9. **Observability and DevOps**
-   - error tracking, metrics, dashboards, backups, release strategy.
+Without the API, the app still runs using `localStorage` and mock data.
 
 ---
 
-## 7) What Must Be Included Next (Recommended MVP+ Plan)
+## 7) Still out of scope (production)
 
-### Phase 1 — Connected MVP
-- Backend API + DB for core domains.
-- Real auth with role-based access control.
-- Replace critical demo-only flows with API-backed operations.
-
-### Phase 2 — Operational Workflows
-- Full scout payout and admin moderation pipeline.
-- Business analytics from real events.
-- Notification delivery service.
-
-### Phase 3 — Intelligence & Scale
-- Live external signals (traffic/weather).
-- Smarter recommendation and routing quality improvements.
-- Monitoring, SLOs, reliability/performance tuning.
+- TeleBirr payouts, push notifications, live traffic/weather feeds
+- Full rich place content from API (menus, galleries) — still mock-driven for demo IDs
+- Automated tests, production deploy runbooks, observability stack
 
 ---
 
@@ -235,19 +207,11 @@ npm install
 npm run dev
 ```
 
-Run the Express API in a second terminal:
-
-```bash
-cp .env.example .env
-npm run dev:api
-```
+Run the API from `../backend` (see root [README](../README.md)) or `npm run dev:api` from this folder.
 
 Default API URL: `http://localhost:4000/api`.
 
-Demo backend credentials:
-- Admin: `admin@addiscompass.et` / `admin123`
-- Business: `business@addiscompass.et` / `business123`
-- Scout: `scout@addiscompass.et` / `scout123`
+Demo credentials: customer, admin, business, organizer, and scout — see root README.
 
 Backend health check:
 
@@ -270,10 +234,8 @@ npm run preview
 
 ## 9) Constraints & Notes
 
-- This repository currently behaves as a **demo-first product**.
-- Business logic is implemented primarily in the client-side store.
-- Mock/static data still powers much of discovery and place content.
-- Supabase dependencies exist in the project, but full backend integration is not yet complete.
+- Mock/static data still enriches discovery cards and place detail (menus, vibe, photos).
+- Supabase is optional; the in-memory API store is the default for local dev.
 
 ---
 

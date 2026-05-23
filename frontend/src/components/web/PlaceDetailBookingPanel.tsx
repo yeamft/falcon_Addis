@@ -50,7 +50,7 @@ export function PlaceDetailBookingPanel({
   const typeLabel = d.type === "event" ? "Event" : (d.cuisine ?? d.type);
 
   return (
-    <div className="web-card overflow-hidden lg:sticky lg:top-[5.5rem]">
+    <div className="web-card overflow-hidden md:sticky md:top-[5.5rem]">
       <div className="border-b border-[var(--web-border)] px-5 py-5">
         <p className="web-eyebrow">
           {typeLabel} · {d.neighborhood}

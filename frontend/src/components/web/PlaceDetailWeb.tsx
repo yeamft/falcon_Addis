@@ -116,8 +116,8 @@ export function PlaceDetailWeb({ d }: { d: Destination }) {
           </div>
         </div>
 
-        {/* Desktop hero: gallery + booking side-by-side */}
-        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.75fr)_minmax(300px,380px)] lg:items-start">
+        {/* Gallery + booking side-by-side (tablet/desktop) */}
+        <div className="web-detail-hero-grid mt-8 grid gap-8 md:grid-cols-[minmax(0,1.65fr)_minmax(280px,360px)] md:items-start xl:grid-cols-[minmax(0,1.75fr)_minmax(300px,380px)]">
           <div className="min-w-0 space-y-3">
             <div className="web-gallery-main web-gallery-main--detail shadow-[var(--web-shadow-md)]">
               <img src={heroSrc} alt={d.name} className="h-full w-full object-cover" />
@@ -136,12 +136,12 @@ export function PlaceDetailWeb({ d }: { d: Destination }) {
                 ))}
               </div>
             )}
-            {/* Mobile-only: booking below gallery */}
-            <div className="lg:hidden">{bookingPanel}</div>
+            {/* Narrow viewports: booking below gallery */}
+            <div className="md:hidden">{bookingPanel}</div>
           </div>
 
-          {/* Desktop booking column */}
-          <div className="hidden lg:block">{bookingPanel}</div>
+          {/* Side booking column */}
+          <div className="hidden md:block">{bookingPanel}</div>
         </div>
 
         {/* Full-width content */}

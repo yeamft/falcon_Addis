@@ -2,7 +2,18 @@ import bcrypt from "bcryptjs";
 import { db } from "./store";
 import { hashPassword, needsPasswordReset } from "./password";
 import { supabaseAdmin } from "./supabase";
-import type { AuthUser, Bounty, BusinessListing, Place, ReportIssue, ScoutSubmission, Trip } from "../types";
+import type {
+  AuthUser,
+  Bounty,
+  BusinessListing,
+  CheckInRecord,
+  Place,
+  PlaceReviewRecord,
+  ReportIssue,
+  ScoutSubmission,
+  Trip,
+  UserActivity,
+} from "../types";
 
 const toCamelUser = (row: any): AuthUser => ({
   id: row.id,
@@ -383,6 +394,46 @@ export const repositories = {
       db.trips = db.trips.filter((t) => !(t.id === id && t.ownerId === ownerId));
       return db.trips.length < before;
     },
+    async update(
+      id: string,
+      ownerId: string,
+      patch: { title?: string; stopPlaceIds?: string[] },
+    ): Promise<Trip | null> {
+      if (supabaseAdmin) {
+        const { data: existing, error: findErr } = await supabaseAdmin
+          .from("trips")
+          .select("id")
+          .eq("id", id)
+          .eq("owner_id", ownerId)
+          .maybeSingle();
+        if (findErr) throw findErr;
+        if (!existing) return null;
+
+        if (patch.title) {
+          const { error } = await supabaseAdmin.from("trips").update({ title: patch.title }).eq("id", id);
+          if (error) throw error;
+        }
+        if (patch.stopPlaceIds !== undefined) {
+          await supabaseAdmin.from("trip_stops").delete().eq("trip_id", id);
+          if (patch.stopPlaceIds.length) {
+            const rows = patch.stopPlaceIds.map((placeId, index) => ({
+              trip_id: id,
+              place_id: placeId,
+              stop_order: index,
+            }));
+            const { error: stopsError } = await supabaseAdmin.from("trip_stops").insert(rows);
+            if (stopsError) throw stopsError;
+          }
+        }
+        const trips = await repositories.trips.forOwner(ownerId);
+        return trips.find((t) => t.id === id) ?? null;
+      }
+      const trip = db.trips.find((t) => t.id === id && t.ownerId === ownerId);
+      if (!trip) return null;
+      if (patch.title) trip.title = patch.title;
+      if (patch.stopPlaceIds !== undefined) trip.stopPlaceIds = patch.stopPlaceIds;
+      return trip;
+    },
   },
 
   bounties: {
@@ -555,6 +606,204 @@ export const repositories = {
       if (!listing) return null;
       listing[field] += 1;
       return listing;
+    },
+  },
+
+  userActivity: {
+    async get(userId: string): Promise<UserActivity> {
+      if (supabaseAdmin) {
+        try {
+          const [savedRes, reviewsRes, checkInsRes] = await Promise.all([
+            supabaseAdmin.from("saved_places").select("place_id, created_at").eq("user_id", userId),
+            supabaseAdmin
+              .from("place_reviews")
+              .select("*")
+              .eq("user_id", userId)
+              .order("created_at", { ascending: false }),
+            supabaseAdmin
+              .from("user_check_ins")
+              .select("*")
+              .eq("user_id", userId)
+              .order("created_at", { ascending: false }),
+          ]);
+          if (savedRes.error) throw savedRes.error;
+          if (reviewsRes.error) throw reviewsRes.error;
+          if (checkInsRes.error) throw checkInsRes.error;
+
+          const savedPlaceIds = (savedRes.data ?? []).map((r: { place_id: string }) => r.place_id);
+          const reviews = (reviewsRes.data ?? []).map(
+            (r: {
+              id: string;
+              place_id: string;
+              user_id: string;
+              author: string;
+              text: string;
+              rating: number;
+              created_at: string;
+            }): PlaceReviewRecord => ({
+              id: r.id,
+              placeId: r.place_id,
+              userId: r.user_id,
+              author: r.author,
+              text: r.text,
+              rating: r.rating,
+              createdAt: r.created_at,
+            }),
+          );
+          const checkIns = (checkInsRes.data ?? []).map(
+            (r: {
+              id: string;
+              place_id: string;
+              user_id: string;
+              note?: string;
+              created_at: string;
+            }): CheckInRecord => ({
+              id: r.id,
+              placeId: r.place_id,
+              userId: r.user_id,
+              note: r.note ?? undefined,
+              createdAt: r.created_at,
+            }),
+          );
+          const recentPlaceIds = [
+            ...new Set([
+              ...checkIns.map((c) => c.placeId),
+              ...reviews.map((r) => r.placeId),
+              ...savedPlaceIds,
+            ]),
+          ].slice(0, 30);
+          return { savedPlaceIds, recentPlaceIds, reviews, checkIns };
+        } catch (err) {
+          console.warn("Supabase userActivity.get failed, using in-memory store:", err);
+        }
+      }
+
+      const savedPlaceIds = db.savedPlaces.filter((s) => s.userId === userId).map((s) => s.placeId);
+      const reviews = db.placeReviews
+        .filter((r) => r.userId === userId)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      const checkIns = db.checkIns
+        .filter((c) => c.userId === userId)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      const recentPlaceIds = [
+        ...new Set([
+          ...checkIns.map((c) => c.placeId),
+          ...reviews.map((r) => r.placeId),
+          ...savedPlaceIds,
+        ]),
+      ].slice(0, 30);
+      return { savedPlaceIds, recentPlaceIds, reviews, checkIns };
+    },
+
+    async toggleSave(userId: string, placeId: string) {
+      if (supabaseAdmin) {
+        try {
+          const { data: existing } = await supabaseAdmin
+            .from("saved_places")
+            .select("place_id")
+            .eq("user_id", userId)
+            .eq("place_id", placeId)
+            .maybeSingle();
+          if (existing) {
+            await supabaseAdmin.from("saved_places").delete().eq("user_id", userId).eq("place_id", placeId);
+          } else {
+            await supabaseAdmin.from("saved_places").insert({ user_id: userId, place_id: placeId });
+          }
+          const activity = await repositories.userActivity.get(userId);
+          return { saved: !existing, savedPlaceIds: activity.savedPlaceIds };
+        } catch (err) {
+          console.warn("Supabase toggleSave failed, using in-memory store:", err);
+        }
+      }
+
+      const idx = db.savedPlaces.findIndex((s) => s.userId === userId && s.placeId === placeId);
+      if (idx >= 0) db.savedPlaces.splice(idx, 1);
+      else db.savedPlaces.push({ userId, placeId, createdAt: new Date().toISOString() });
+      const savedPlaceIds = db.savedPlaces.filter((s) => s.userId === userId).map((s) => s.placeId);
+      return { saved: idx < 0, savedPlaceIds };
+    },
+
+    async addReview(
+      userId: string,
+      input: { placeId: string; text: string; rating: number; author?: string },
+    ): Promise<PlaceReviewRecord> {
+      const user = db.users.find((u) => u.id === userId);
+      const author = input.author?.trim() || user?.name || "Guest";
+      const createdAt = new Date().toISOString();
+
+      if (supabaseAdmin) {
+        try {
+          const { data, error } = await supabaseAdmin
+            .from("place_reviews")
+            .insert({
+              place_id: input.placeId,
+              user_id: userId,
+              author,
+              text: input.text,
+              rating: input.rating,
+            })
+            .select("*")
+            .single();
+          if (error) throw error;
+          return {
+            id: data.id,
+            placeId: data.place_id,
+            userId: data.user_id,
+            author: data.author,
+            text: data.text,
+            rating: data.rating,
+            createdAt: data.created_at,
+          };
+        } catch (err) {
+          console.warn("Supabase addReview failed, using in-memory store:", err);
+        }
+      }
+
+      const review: PlaceReviewRecord = {
+        id: `rev-${Date.now()}`,
+        placeId: input.placeId,
+        userId,
+        author,
+        text: input.text,
+        rating: input.rating,
+        createdAt,
+      };
+      db.placeReviews.unshift(review);
+      return review;
+    },
+
+    async addCheckIn(userId: string, placeId: string, note?: string): Promise<CheckInRecord> {
+      const createdAt = new Date().toISOString();
+
+      if (supabaseAdmin) {
+        try {
+          const { data, error } = await supabaseAdmin
+            .from("user_check_ins")
+            .insert({ place_id: placeId, user_id: userId, note: note ?? null })
+            .select("*")
+            .single();
+          if (error) throw error;
+          return {
+            id: data.id,
+            placeId: data.place_id,
+            userId: data.user_id,
+            note: data.note ?? undefined,
+            createdAt: data.created_at,
+          };
+        } catch (err) {
+          console.warn("Supabase addCheckIn failed, using in-memory store:", err);
+        }
+      }
+
+      const checkIn: CheckInRecord = {
+        id: `ci-${Date.now()}`,
+        placeId,
+        userId,
+        note,
+        createdAt,
+      };
+      db.checkIns.unshift(checkIn);
+      return checkIn;
     },
   },
 };

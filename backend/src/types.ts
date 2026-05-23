@@ -73,3 +73,34 @@ export interface ReportIssue {
   bountyCreated: boolean;
   reporterId?: string;
 }
+
+export interface PlaceReviewRecord {
+  id: string;
+  placeId: string;
+  userId: string;
+  author: string;
+  text: string;
+  rating: number;
+  createdAt: string;
+}
+
+export interface CheckInRecord {
+  id: string;
+  placeId: string;
+  userId: string;
+  note?: string;
+  createdAt: string;
+}
+
+export interface SavedPlaceRecord {
+  userId: string;
+  placeId: string;
+  createdAt: string;
+}
+
+export interface UserActivity {
+  savedPlaceIds: string[];
+  recentPlaceIds: string[];
+  reviews: PlaceReviewRecord[];
+  checkIns: CheckInRecord[];
+}

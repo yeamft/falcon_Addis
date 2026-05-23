@@ -301,9 +301,16 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
             bountyCreated: r.bountyCreated ?? false,
           }));
           adminSubmissions = dash.submissions.map((sub) =>
-            mapDashboardSubmission(sub, mappedBounties ?? s.bounties),
+            mapDashboardSubmission(sub, mappedBounties ?? initialState.bounties),
           );
         }
+      }
+
+      let activity: Awaited<ReturnType<typeof apiClient.getMeActivity>> | null = null;
+      try {
+        activity = await apiClient.getMeActivity();
+      } catch {
+        activity = null;
       }
 
       update((s) => ({
@@ -311,6 +318,24 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         user,
         bounties: mappedBounties ?? s.bounties,
         trips: serverTrips ?? s.trips,
+        savedPlaceIds: activity?.savedPlaceIds ?? s.savedPlaceIds,
+        recentPlaceIds: activity?.recentPlaceIds ?? s.recentPlaceIds,
+        reviews: activity
+          ? activity.reviews.map((r) => ({
+              placeId: r.placeId,
+              author: r.author,
+              text: r.text,
+              rating: r.rating,
+              createdAt: r.createdAt,
+            }))
+          : s.reviews,
+        checkIns: activity
+          ? activity.checkIns.map((c) => ({
+              placeId: c.placeId,
+              note: c.note,
+              createdAt: c.createdAt,
+            }))
+          : s.checkIns,
         businessListings: listingsRes.listings.length
           ? listingsRes.listings.map((l) => ({
               ...l,
@@ -374,7 +399,15 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     };
     const signOut = () => {
       apiClient.signOut();
-      update((s) => ({ ...s, user: null, trips: [] }));
+      update((s) => ({
+        ...s,
+        user: null,
+        trips: [],
+        savedPlaceIds: [],
+        recentPlaceIds: [],
+        reviews: [],
+        checkIns: [],
+      }));
       setApiSynced(false);
     };
     const setRole = (role: UserRole) => {
@@ -395,7 +428,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       applyAccentPalette(accentPalette);
       update((s) => ({ ...s, accentPalette }));
     };
-    const toggleSave = (placeId: string) =>
+    const toggleSave = (placeId: string) => {
       update((s) => {
         const exists = s.savedPlaceIds.includes(placeId);
         return {
@@ -405,6 +438,13 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
             : [...s.savedPlaceIds, placeId],
         };
       });
+      if (getApiToken()) {
+        void apiClient
+          .toggleSaved(placeId)
+          .then(({ savedPlaceIds }) => update((s) => ({ ...s, savedPlaceIds })))
+          .catch((error) => console.warn("Backend save toggle failed", error));
+      }
+    };
     const markVisited = (placeId: string) => {
       void apiClient.trackPlace(placeId, "views");
       update((s) => ({
@@ -417,20 +457,70 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     };
     const checkIn = (placeId: string, note?: string) => {
       void apiClient.trackPlace(placeId, "checkIns");
+      const createdAt = new Date().toISOString();
       update((s) => ({
         ...s,
-        checkIns: [{ placeId, note, createdAt: new Date().toISOString() }, ...s.checkIns],
+        checkIns: [{ placeId, note, createdAt }, ...s.checkIns],
         recentPlaceIds: [placeId, ...s.recentPlaceIds.filter((id) => id !== placeId)].slice(0, 30),
         businessListings: s.businessListings.map((b) =>
           b.placeId === placeId ? { ...b, checkIns: b.checkIns + 1 } : b,
         ),
       }));
+      if (getApiToken()) {
+        void apiClient
+          .addCheckIn(placeId, note)
+          .then(({ checkIn: serverCheckIn }) =>
+            update((s) => ({
+              ...s,
+              checkIns: [
+                {
+                  placeId: serverCheckIn.placeId,
+                  note: serverCheckIn.note,
+                  createdAt: serverCheckIn.createdAt,
+                },
+                ...s.checkIns.filter((c) => c.createdAt !== createdAt),
+              ],
+              recentPlaceIds: [
+                placeId,
+                ...s.recentPlaceIds.filter((id) => id !== placeId),
+              ].slice(0, 30),
+            })),
+          )
+          .catch((error) => console.warn("Backend check-in failed", error));
+      }
     };
-    const addReview = (review: Omit<PlaceReview, "createdAt">) =>
+    const addReview = (review: Omit<PlaceReview, "createdAt">) => {
+      const createdAt = new Date().toISOString();
       update((s) => ({
         ...s,
-        reviews: [{ ...review, createdAt: new Date().toISOString() }, ...s.reviews],
+        reviews: [{ ...review, createdAt }, ...s.reviews],
       }));
+      if (getApiToken()) {
+        void apiClient
+          .addPlaceReview({
+            placeId: review.placeId,
+            text: review.text,
+            rating: review.rating,
+            author: review.author,
+          })
+          .then(({ review: serverReview }) =>
+            update((s) => ({
+              ...s,
+              reviews: [
+                {
+                  placeId: serverReview.placeId,
+                  author: serverReview.author,
+                  text: serverReview.text,
+                  rating: serverReview.rating,
+                  createdAt: serverReview.createdAt,
+                },
+                ...s.reviews.filter((r) => r.createdAt !== createdAt),
+              ],
+            })),
+          )
+          .catch((error) => console.warn("Backend review failed", error));
+      }
+    };
     const setDiscover = (patch: Partial<DiscoverFilters>) =>
       update((s) => ({ ...s, discover: { ...s.discover, ...patch } }));
     const setEventFilter = (filter: string) => update((s) => ({ ...s, activeEventFilter: filter }));
@@ -454,30 +544,68 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       }));
       return id;
     };
-    const updateTrip = (id: string, patch: Partial<Trip>) =>
+    const updateTrip = (id: string, patch: Partial<Trip>) => {
       update((s) => ({
         ...s,
         trips: s.trips.map((t) =>
           t.id === id ? { ...t, ...patch, updatedAt: new Date().toISOString() } : t,
         ),
       }));
+      if (getApiToken() && (patch.title !== undefined || patch.stops !== undefined)) {
+        const trip = readState().trips.find((t) => t.id === id);
+        const merged = trip ? { ...trip, ...patch } : null;
+        if (merged) {
+          void apiClient
+            .updateTrip(id, {
+              title: patch.title ?? merged.title,
+              stopPlaceIds:
+                patch.stops !== undefined
+                  ? patch.stops.map((stop) => stop.placeId)
+                  : merged.stops.map((stop) => stop.placeId),
+            })
+            .then(({ trip: updated }) => {
+              const mapped = apiTripToTrip(updated);
+              update((s) => ({
+                ...s,
+                trips: s.trips.map((t) => (t.id === id ? mapped : t)),
+              }));
+            })
+            .catch((error) => console.warn("Backend trip update failed", error));
+        }
+      }
+    };
     const deleteTrip = (id: string) => {
       void apiClient.deleteTrip(id).catch((error) => console.warn("Backend trip delete failed", error));
       update((s) => ({ ...s, trips: s.trips.filter((t) => t.id !== id) }));
       void syncFromApi();
     };
-    const addStopToTrip = (tripId: string, placeId: string) =>
+    const addStopToTrip = (tripId: string, placeId: string) => {
+      let nextStops: Trip["stops"] | undefined;
       update((s) => ({
         ...s,
         trips: s.trips.map((t) => {
           if (t.id !== tripId || t.stops.some((st) => st.placeId === placeId)) return t;
+          nextStops = [...t.stops, { placeId, order: t.stops.length }];
           return {
             ...t,
-            stops: [...t.stops, { placeId, order: t.stops.length }],
+            stops: nextStops,
             updatedAt: new Date().toISOString(),
           };
         }),
       }));
+      if (getApiToken() && nextStops) {
+        void apiClient
+          .updateTrip(tripId, { stopPlaceIds: nextStops.map((stop) => stop.placeId) })
+          .then(({ trip: updated }) => {
+            const mapped = apiTripToTrip(updated);
+            update((s) => ({
+              ...s,
+              trips: s.trips.map((t) => (t.id === tripId ? mapped : t)),
+            }));
+          })
+          .catch((error) => console.warn("Backend trip stop add failed", error));
+      }
+    };
     const createTripFromTemplate = (templateId: string, title: string, placeIds: string[]) =>
       createTrip({
         title,

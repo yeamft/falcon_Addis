@@ -1,7 +1,10 @@
 import { neighborhoods } from "@/lib/mock-data";
 import { useAppStore } from "@/hooks/use-app-store";
-import { webPillClass } from "./layout";
-
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 const PRICE_OPTIONS = [
   { level: null as 1 | 2 | 3 | 4 | null, label: "Any price" },
   { level: 1, label: "$ Budget" },
@@ -14,110 +17,108 @@ export function WebFiltersPanel({ resultCount }: { resultCount: number }) {
   const { discover, setDiscover } = useAppStore();
 
   return (
-    <div className="web-card sticky top-[5.5rem] space-y-6 p-5">
-      <div>
-        <p className="web-section-title">Filters</p>
-        <p className="mt-1 text-xs text-[var(--web-muted)]">{resultCount} results</p>
-      </div>
-
-      <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--web-muted)]">Neighborhood</p>
-        <div className="flex max-h-48 flex-col gap-1 overflow-y-auto pr-1">
-          <button
-            type="button"
-            onClick={() => setDiscover({ neighborhood: null })}
-            className={`rounded-lg px-3 py-2 text-left text-sm transition ${
-              !discover.neighborhood
-                ? "bg-[var(--web-olive-muted)] font-semibold text-[var(--web-olive)]"
-                : "text-[var(--web-brown-dark)] hover:bg-[var(--web-bg)]"
-            }`}
-          >
-            All areas
-          </button>
-          {neighborhoods.map((n) => (
-            <button
-              key={n.name}
+    <Card className="sticky top-[5.5rem]">
+      <CardHeader className="pb-3">
+        <CardTitle className="text-base">Filters</CardTitle>
+        <p className="text-xs text-muted-foreground">{resultCount} results</p>
+      </CardHeader>
+      <CardContent className="space-y-5">
+        <div>
+          <Label className="text-xs uppercase tracking-wide text-muted-foreground">Neighborhood</Label>
+          <div className="mt-2 flex max-h-48 flex-col gap-1 overflow-y-auto pr-1">
+            <Button
               type="button"
-              onClick={() => setDiscover({ neighborhood: n.name })}
-              className={`rounded-lg px-3 py-2 text-left text-sm transition ${
-                discover.neighborhood === n.name
-                  ? "bg-[var(--web-olive-muted)] font-semibold text-[var(--web-olive)]"
-                  : "text-[var(--web-brown-dark)] hover:bg-[var(--web-bg)]"
-              }`}
+              variant={!discover.neighborhood ? "secondary" : "ghost"}
+              size="sm"
+              className="justify-start font-normal"
+              onClick={() => setDiscover({ neighborhood: null })}
             >
-              {n.name}
-              <span className="ml-1 text-[var(--web-muted)]">({n.count})</span>
-            </button>
+              All areas
+            </Button>
+            {neighborhoods.map((n) => (
+              <Button
+                key={n.name}
+                type="button"
+                variant={discover.neighborhood === n.name ? "secondary" : "ghost"}
+                size="sm"
+                className="justify-start font-normal"
+                onClick={() => setDiscover({ neighborhood: n.name })}
+              >
+                {n.name}
+                <span className="ml-auto text-muted-foreground">({n.count})</span>
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        <Separator />
+
+        <div>
+          <Label className="text-xs uppercase tracking-wide text-muted-foreground">Price</Label>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {PRICE_OPTIONS.map(({ level, label }) => (
+              <Button
+                key={label}
+                type="button"
+                variant={discover.priceLevel === level ? "default" : "outline"}
+                size="sm"
+                onClick={() => setDiscover({ priceLevel: level })}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        <Separator />
+
+        <div className="space-y-3">
+          <Label className="text-xs uppercase tracking-wide text-muted-foreground">Quick filters</Label>
+          {[
+            { id: "openNow", label: "Open now", checked: discover.openNow },
+            { id: "verified", label: "Scout verified", checked: discover.recentlyVerified },
+            { id: "cash", label: "Cash-friendly", checked: discover.cashOnly },
+          ].map(({ id, label, checked }) => (
+            <div key={id} className="flex items-center gap-2">
+              <Checkbox
+                id={id}
+                checked={checked}
+                onCheckedChange={(v) =>
+                  setDiscover({
+                    [id === "openNow"
+                      ? "openNow"
+                      : id === "verified"
+                        ? "recentlyVerified"
+                        : "cashOnly"]: Boolean(v),
+                  })
+                }
+              />
+              <Label htmlFor={id} className="cursor-pointer text-sm font-normal">
+                {label}
+              </Label>
+            </div>
           ))}
         </div>
-      </div>
 
-      <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--web-muted)]">Price</p>
-        <div className="flex flex-wrap gap-2">
-          {PRICE_OPTIONS.map(({ level, label }) => (
-            <button
-              key={label}
-              type="button"
-              onClick={() => setDiscover({ priceLevel: level })}
-              className={webPillClass(discover.priceLevel === level)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--web-muted)]">Quick filters</p>
-        <div className="space-y-2">
-          <label className="flex cursor-pointer items-center gap-2 text-sm text-[var(--web-brown-dark)]">
-            <input
-              type="checkbox"
-              checked={discover.openNow}
-              onChange={(e) => setDiscover({ openNow: e.target.checked })}
-              className="rounded border-[var(--web-border)] text-[var(--web-olive)]"
-            />
-            Open now
-          </label>
-          <label className="flex cursor-pointer items-center gap-2 text-sm text-[var(--web-brown-dark)]">
-            <input
-              type="checkbox"
-              checked={discover.recentlyVerified}
-              onChange={(e) => setDiscover({ recentlyVerified: e.target.checked })}
-              className="rounded border-[var(--web-border)] text-[var(--web-olive)]"
-            />
-            Scout verified
-          </label>
-          <label className="flex cursor-pointer items-center gap-2 text-sm text-[var(--web-brown-dark)]">
-            <input
-              type="checkbox"
-              checked={discover.cashOnly}
-              onChange={(e) => setDiscover({ cashOnly: e.target.checked })}
-              className="rounded border-[var(--web-border)] text-[var(--web-olive)]"
-            />
-            Cash-friendly
-          </label>
-        </div>
-      </div>
-
-      <button
-        type="button"
-        onClick={() =>
-          setDiscover({
-            neighborhood: null,
-            priceLevel: null,
-            openNow: false,
-            recentlyVerified: false,
-            cashOnly: false,
-            quickCategory: null,
-            query: "",
-          })
-        }
-        className="web-btn-ghost w-full justify-center text-xs"
-      >
-        Clear all filters
-      </button>
-    </div>
+        <Button
+          type="button"
+          variant="ghost"
+          className="w-full"
+          onClick={() =>
+            setDiscover({
+              neighborhood: null,
+              priceLevel: null,
+              openNow: false,
+              recentlyVerified: false,
+              cashOnly: false,
+              quickCategory: null,
+              query: "",
+            })
+          }
+        >
+          Clear all filters
+        </Button>
+      </CardContent>
+    </Card>
   );
 }

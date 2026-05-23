@@ -5,6 +5,7 @@ import morgan from "morgan";
 import adminRoutes from "./modules/admin.routes";
 import authRoutes from "./modules/auth.routes";
 import businessRoutes from "./modules/business.routes";
+import meRoutes from "./modules/me.routes";
 import placesRoutes from "./modules/places.routes";
 import scoutRoutes from "./modules/scout.routes";
 import tripsRoutes from "./modules/trips.routes";
@@ -22,6 +23,7 @@ export function createApp() {
   });
 
   app.use("/api/auth", authRoutes);
+  app.use("/api/me", meRoutes);
   app.use("/api/places", placesRoutes);
   app.use("/api/trips", tripsRoutes);
   app.use("/api/scout", scoutRoutes);

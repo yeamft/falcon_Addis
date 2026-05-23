@@ -1,8 +1,14 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { ChevronDown, Compass, MapPin, Search } from "lucide-react";
+import { LanguageToggle } from "@/components/LanguageToggle";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
 import { useAppStore } from "@/hooks/use-app-store";
 import { useI18n } from "@/i18n/context";
-import { LanguageToggle } from "@/components/LanguageToggle";
 
 const navLinks = [
   { to: "/", label: "Discover", exact: true },
@@ -21,78 +27,90 @@ export function WebHeader({
 }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { user } = useAppStore();
-  const { language } = useI18n();
+  const { user, discover, setDiscover } = useAppStore();
+  const { lang } = useI18n();
   const avatarInitial = (user?.name?.[0] ?? "G").toUpperCase();
+  const query = searchQuery ?? discover.query;
+  const onQueryChange = onSearchChange ?? ((q: string) => setDiscover({ query: q }));
+
+  const submitSearch = () => {
+    if (pathname !== "/") navigate({ to: "/" });
+  };
 
   return (
-    <header className="web-header-bar sticky top-0 z-50">
-      <div className="web-container flex h-[4.25rem] items-center gap-6 lg:gap-8">
-        <Link to="/" className="flex shrink-0 items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--web-olive)] text-white shadow-sm">
-            <Compass className="h-5 w-5" strokeWidth={2.25} />
-          </span>
-          <span className="font-display text-lg font-bold tracking-tight text-[var(--web-brown-dark)]">
-            dsf
-          </span>
-          <span className="hidden text-xs font-medium text-[var(--web-muted)] sm:inline">Addis</span>
-        </Link>
+    <header className="sticky top-0 z-50 border-b bg-background/95 shadow-sm backdrop-blur-md supports-[backdrop-filter]:bg-background/80">
+      <div className="web-container flex h-16 items-center gap-4 lg:gap-6">
+        <Button variant="ghost" className="h-auto gap-2.5 px-2 hover:bg-transparent" asChild>
+          <Link to="/">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+              <Compass className="h-5 w-5" strokeWidth={2.25} />
+            </span>
+            <span className="font-display text-lg font-bold tracking-tight">sd
+              
+            </span>
+            <Badge variant="secondary" className="hidden font-normal sm:inline-flex">
+              Addis
+            </Badge>
+          </Link>
+        </Button>
 
-        <button
-          type="button"
-          className="web-btn-secondary hidden !rounded-full !py-2 md:inline-flex"
-        >
-          <MapPin className="h-4 w-4 text-[var(--web-olive)]" />
+        <Button variant="outline" size="sm" className="hidden rounded-full md:inline-flex">
+          <MapPin className="h-4 w-4 text-primary" />
           Addis Ababa
           <ChevronDown className="h-4 w-4 opacity-50" />
-        </button>
+        </Button>
 
         <nav className="hidden flex-1 items-center justify-center gap-1 md:flex">
-          {navLinks.map(({ to, label, exact }) => {
+          {navLinks.map((link) => {
+            const { to, label } = link;
+            const exact = "exact" in link && link.exact;
             const active = exact ? pathname === to : pathname.startsWith(to);
             return (
-              <Link
+              <Button
                 key={to}
-                to={to}
-                className={`web-nav-link px-3 py-2 ${active ? "web-nav-link-active" : ""}`}
+                variant={active ? "secondary" : "ghost"}
+                size="sm"
+                className={cn("font-medium", active && "shadow-sm")}
+                asChild
               >
-                {label}
-              </Link>
+                <Link to={to}>{label}</Link>
+              </Button>
             );
           })}
         </nav>
 
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
-          <LanguageToggle className="hidden border-0 bg-transparent p-2 text-sm font-medium text-[var(--web-muted)] hover:text-[var(--web-brown-dark)] sm:flex" />
-          <span className="hidden text-xs font-semibold text-[var(--web-muted)] sm:inline">
-            {language === "am" ? "አማ" : "EN"}
-          </span>
+          <LanguageToggle className="hidden border-0 bg-transparent p-2 text-sm font-medium text-muted-foreground hover:text-foreground sm:flex" />
+          <Badge variant="outline" className="hidden font-semibold sm:inline-flex">
+            {lang === "am" ? "አማ" : "EN"}
+          </Badge>
+
+          <Separator orientation="vertical" className="hidden h-6 sm:block" />
 
           <div className="relative hidden sm:block">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--web-muted)]" />
-            <input
-              value={searchQuery ?? ""}
-              onChange={(e) => onSearchChange?.(e.target.value)}
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={query}
+              onChange={(e) => onQueryChange(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") navigate({ to: "/" });
+                if (e.key === "Enter") submitSearch();
               }}
               placeholder="Search places…"
-              className="web-input !w-44 lg:!w-52"
+              className="h-9 w-44 pl-9 lg:w-52"
               aria-label="Search"
             />
           </div>
 
-          <Link
-            to="/profile"
-            className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--web-brown-dark)] text-xs font-bold text-white ring-2 ring-[var(--web-surface)] transition hover:ring-[var(--web-tan-muted)]"
-            title={user?.name ?? "Profile"}
-          >
-            {user?.avatar ? (
-              <img src={user.avatar} alt="" className="h-full w-full object-cover" />
-            ) : (
-              avatarInitial
-            )}
-          </Link>
+          <Button variant="ghost" size="icon" className="rounded-full" asChild>
+            <Link to="/profile" title={user?.name ?? "Profile"}>
+              <Avatar className="h-9 w-9 ring-2 ring-border">
+                {user?.avatar ? <AvatarImage src={user.avatar} alt="" /> : null}
+                <AvatarFallback className="bg-primary text-xs font-bold text-primary-foreground">
+                  {avatarInitial}
+                </AvatarFallback>
+              </Avatar>
+            </Link>
+          </Button>
         </div>
       </div>
     </header>

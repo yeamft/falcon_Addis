@@ -3,8 +3,11 @@ import type {
   AuthUser,
   Bounty,
   BusinessListing,
+  CheckInRecord,
   Place,
+  PlaceReviewRecord,
   ReportIssue,
+  SavedPlaceRecord,
   ScoutSubmission,
   Trip,
 } from "../types";
@@ -166,4 +169,7 @@ export const db = {
     },
   ] as BusinessListing[],
   reports: [] as ReportIssue[],
+  savedPlaces: [] as SavedPlaceRecord[],
+  placeReviews: [] as PlaceReviewRecord[],
+  checkIns: [] as CheckInRecord[],
 };

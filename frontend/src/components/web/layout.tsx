@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { Card, CardContent } from "@/components/ui/card";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { useDesktopWeb } from "@/hooks/use-desktop-web";
 import { WebFooter } from "./WebFooter";
 import { WebHeader } from "./WebHeader";
 
@@ -14,11 +17,13 @@ export function WebAppLayout({
   onSearchChange?: (q: string) => void;
 }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-[var(--web-bg)]">
-      <WebHeader searchQuery={searchQuery} onSearchChange={onSearchChange} />
-      <main className="flex-1">{children}</main>
-      <WebFooter />
-    </div>
+    <TooltipProvider delayDuration={200}>
+      <div className="flex min-h-dvh flex-col bg-background">
+        <WebHeader searchQuery={searchQuery} onSearchChange={onSearchChange} />
+        <main className="flex-1">{children}</main>
+        <WebFooter />
+      </div>
+    </TooltipProvider>
   );
 }
 
@@ -35,12 +40,13 @@ export function ResponsiveLayout({
   web: ReactNode;
   mobile: ReactNode;
 }) {
-  return (
-    <>
-      <div className="hidden min-h-dvh w-full bg-[var(--web-bg)] md:block">{web}</div>
-      <div className="md:hidden">{mobile}</div>
-    </>
-  );
+  const isDesktop = useDesktopWeb();
+
+  if (isDesktop) {
+    return <div className="min-h-dvh w-full bg-[var(--web-bg)]">{web}</div>;
+  }
+
+  return <div className="min-h-dvh w-full">{mobile}</div>;
 }
 
 export function WebSectionHeader({
@@ -127,10 +133,14 @@ export function WebPageShell({
 
 export function WebStatCard({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="web-card p-5">
-      <p className="font-display text-2xl font-bold tracking-tight text-[var(--web-brown-dark)]">{value}</p>
-      <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--web-muted)]">{label}</p>
-    </div>
+    <Card>
+      <CardContent className="p-5">
+        <p className="font-display text-2xl font-bold tracking-tight">{value}</p>
+        <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          {label}
+        </p>
+      </CardContent>
+    </Card>
   );
 }
 

@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import {
-  ChevronRight,
+  ArrowRight,
   Coffee,
   Hotel,
   Landmark,
@@ -16,8 +16,10 @@ import { useAppStore } from "@/hooks/use-app-store";
 import { useApiHealth } from "@/hooks/use-api-sync";
 import { filterDestinations, popularAreas, quickCategories } from "@/lib/mock-data";
 import { usePlacesCatalog } from "@/lib/places-catalog";
-import { WebHeader } from "./WebHeader";
+import { WebAppLayout } from "./layout";
+import { WebPlaceCard } from "./WebPlaceCard";
 import { WebPlaceRow } from "./WebPlaceRow";
+import { WebSectionHeader, webPillClass } from "./layout";
 
 const categoryIcons = {
   utensils: Utensils,
@@ -30,10 +32,10 @@ const categoryIcons = {
   map: Map,
 } as const;
 
-const toneClasses = {
-  tan: "bg-[var(--web-tan)] text-white",
-  green: "bg-[var(--web-olive)] text-white",
-  brown: "bg-[var(--web-brown)] text-white",
+const categoryAccent = {
+  tan: "bg-[var(--web-tan-muted)] text-[var(--web-brown)]",
+  green: "bg-[var(--web-olive-muted)] text-[var(--web-olive)]",
+  brown: "bg-[#ebe4dc] text-[var(--web-brown-dark)]",
 };
 
 const HERO_IMAGE =
@@ -57,68 +59,72 @@ export function WebDiscover() {
   });
 
   const areaFilter = discover.neighborhood ?? popularAreas[0].name;
-  const popularList = filtered
-    .filter((d) => d.neighborhood === areaFilter)
-    .slice(0, 4);
-  const topWeek = [...filtered]
-    .sort((a, b) => b.rating - a.rating)
-    .slice(0, 4);
+  const popularList = filtered.filter((d) => d.neighborhood === areaFilter).slice(0, 3);
+  const topWeek = [...filtered].sort((a, b) => b.rating - a.rating).slice(0, 6);
 
   return (
-    <div className="min-h-dvh bg-[var(--web-bg)]">
-      <WebHeader searchQuery={discover.query} onSearchChange={(query) => setDiscover({ query })} />
-
-      <div className="mx-auto max-w-7xl px-6 py-6 lg:px-8">
+    <WebAppLayout searchQuery={discover.query} onSearchChange={(query) => setDiscover({ query })}>
+      <div className="web-container py-8 lg:py-10">
         {!apiOnline && (
-          <p className="mb-4 rounded-xl bg-amber-50 px-4 py-2 text-sm text-amber-900 ring-1 ring-amber-200">
-            API offline — showing local data. Run{" "}
-            <code className="rounded bg-amber-100 px-1">npm run dev:api</code> in frontend.
+          <p className="mb-6 rounded-lg border border-amber-200/80 bg-amber-50/90 px-4 py-3 text-sm text-amber-950">
+            API offline — showing cached listings. Start the backend with{" "}
+            <code className="rounded bg-amber-100/80 px-1.5 py-0.5 font-mono text-xs">npm run dev</code> in{" "}
+            <span className="font-medium">backend/</span>.
           </p>
         )}
 
-        <section className="relative overflow-hidden rounded-3xl">
+        <section className="relative overflow-hidden rounded-2xl shadow-[var(--web-shadow-lg)]">
           <div
             className="absolute inset-0 bg-cover bg-center"
             style={{ backgroundImage: `url(${HERO_IMAGE})` }}
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/35 to-black/20" />
-          <div className="relative px-8 py-14 md:py-20">
-            <span className="text-xs font-medium uppercase tracking-widest text-white/70">Hero</span>
-            <h1 className="mt-2 max-w-xl font-display text-4xl font-extrabold leading-tight text-white md:text-5xl">
-              Discover Addis Ababa Like a Local
-            </h1>
-            <p className="mt-3 max-w-md text-sm text-white/85">
-              Scout-verified places, landmark navigation, and trips built for how Addis actually works.
-            </p>
-            <div className="mx-auto mt-10 flex max-w-2xl items-center gap-3 rounded-full bg-white px-5 py-3.5 shadow-lg">
-              <Search className="h-5 w-5 shrink-0 text-[var(--web-muted)]" />
+          <div className="absolute inset-0 bg-gradient-to-br from-[#2c241c]/85 via-[#2c241c]/50 to-transparent" />
+          <div className="relative grid gap-10 px-8 py-14 lg:grid-cols-2 lg:items-center lg:px-12 lg:py-16">
+            <div>
+              <p className="web-eyebrow !text-white/70">Scout-verified city guide</p>
+              <h1 className="mt-3 font-display text-4xl font-bold leading-[1.08] tracking-tight text-white xl:text-5xl">
+                Discover Addis Ababa like a local
+              </h1>
+              <p className="mt-4 max-w-md text-sm leading-relaxed text-white/85 lg:text-base">
+                Verified places, landmark navigation, and day trips built for how the city actually works.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link to="/places" className="web-btn-primary">
+                  Browse places
+                </Link>
+                <Link to="/events" className="web-btn-secondary !border-white/30 !bg-white/10 !text-white hover:!bg-white/20">
+                  See events
+                </Link>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-white p-2 shadow-[var(--web-shadow-lg)]">
+              <Search className="ml-3 h-5 w-5 shrink-0 text-[var(--web-muted)]" />
               <input
                 value={discover.query}
                 onChange={(e) => setDiscover({ query: e.target.value })}
                 placeholder="Where do you want to go?"
-                className="flex-1 bg-transparent text-sm outline-none"
+                className="flex-1 bg-transparent py-3 text-sm text-[var(--web-brown-dark)] outline-none"
               />
-              <button type="button" className="text-[var(--web-muted)]" aria-label="Voice search">
+              <button type="button" className="web-btn-primary !rounded-lg !px-5">
+                Search
+              </button>
+              <button type="button" className="mr-1 p-2 text-[var(--web-muted)]" aria-label="Voice search">
                 <Mic className="h-5 w-5" />
               </button>
             </div>
           </div>
         </section>
 
-        <section className="mt-10">
-          <div className="mb-4 flex items-center gap-2">
-            <h2 className="font-display text-xl font-bold text-[var(--web-brown-dark)]">
-              Quick Categories
-            </h2>
-            <button
-              type="button"
-              className="flex h-7 w-7 items-center justify-center rounded-full bg-white ring-1 ring-[var(--web-border)]"
-              aria-label="See all categories"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <section className="mt-12">
+          <WebSectionHeader
+            title="Browse by category"
+            action={
+              <Link to="/places" className="web-btn-ghost text-xs">
+                All places <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            }
+          />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
             {quickCategories.map((cat) => {
               const Icon = categoryIcons[cat.icon];
               const active = discover.quickCategory === cat.id;
@@ -132,42 +138,68 @@ export function WebDiscover() {
                       chip: "All",
                     })
                   }
-                  className={`flex flex-col items-center justify-center gap-3 rounded-2xl px-4 py-8 transition ${toneClasses[cat.tone]} ${
-                    active ? "ring-4 ring-[var(--web-brown-dark)]/30" : "hover:opacity-90"
+                  className={`web-card web-card-hover flex flex-col items-center gap-2 px-3 py-5 text-center ${
+                    active ? "ring-2 ring-[var(--web-olive)] ring-offset-2 ring-offset-[var(--web-bg)]" : ""
                   }`}
                 >
-                  <Icon className="h-7 w-7" strokeWidth={1.75} />
-                  <span className="text-sm font-semibold">{cat.label}</span>
+                  <span
+                    className={`flex h-10 w-10 items-center justify-center rounded-lg ${categoryAccent[cat.tone]}`}
+                  >
+                    <Icon className="h-5 w-5" strokeWidth={1.75} />
+                  </span>
+                  <span className="text-xs font-semibold text-[var(--web-brown-dark)]">{cat.label}</span>
                 </button>
               );
             })}
           </div>
         </section>
 
-        <div className="mt-10 grid gap-8 lg:grid-cols-2">
-          <section>
-            <div className="mb-4 flex items-center gap-2">
-              <h2 className="font-display text-xl font-bold text-[var(--web-brown-dark)]">
-                Popular Areas
-              </h2>
+        <section className="mt-12">
+          <WebSectionHeader
+            title="Top rated this week"
+            action={
+              <Link to="/for-you" className="web-btn-ghost text-xs">
+                Personalized picks <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            }
+          />
+          <div className="mb-5 flex flex-wrap gap-2">
+            {[
+              { label: "Scout verified", key: "verified" as const },
+              { label: "Open now", key: "open" as const },
+            ].map(({ label, key }) => (
               <button
+                key={label}
                 type="button"
-                className="flex h-7 w-7 items-center justify-center rounded-full bg-white ring-1 ring-[var(--web-border)]"
+                onClick={() => {
+                  if (key === "open") setDiscover({ openNow: !discover.openNow });
+                  if (key === "verified") setDiscover({ recentlyVerified: !discover.recentlyVerified });
+                }}
+                className={webPillClass(
+                  (key === "open" && discover.openNow) || (key === "verified" && discover.recentlyVerified),
+                )}
               >
-                <ChevronRight className="h-4 w-4" />
+                {label}
               </button>
-            </div>
-            <div className="mb-4 flex flex-wrap gap-2">
+            ))}
+          </div>
+          <div className="web-grid-places">
+            {topWeek.map((place) => (
+              <WebPlaceCard key={`top-${place.id}`} place={place} />
+            ))}
+          </div>
+        </section>
+
+        <div className="mt-12 grid gap-10 xl:grid-cols-2">
+          <section>
+            <WebSectionHeader title="Popular areas" />
+            <div className="mb-5 flex flex-wrap gap-2">
               {popularAreas.map((area) => (
                 <button
                   key={area.name}
                   type="button"
                   onClick={() => setDiscover({ neighborhood: area.name })}
-                  className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
-                    areaFilter === area.name
-                      ? "bg-[var(--web-tan)] text-white"
-                      : "bg-white text-[var(--web-brown-dark)] ring-1 ring-[var(--web-border)]"
-                  }`}
+                  className={webPillClass(areaFilter === area.name)}
                 >
                   {area.name}
                 </button>
@@ -180,53 +212,40 @@ export function WebDiscover() {
             </div>
           </section>
 
-          <section>
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="font-display text-xl font-bold text-[var(--web-brown-dark)]">
-                Top Places This Week
-              </h2>
-              <Link to="/for-you" className="text-xs font-semibold text-[var(--web-brown)]">
-                See all →
+          <section className="web-card p-6">
+            <h2 className="web-section-title">Plan your day</h2>
+            <p className="mt-2 text-sm text-[var(--web-muted)]">
+              Build a multi-stop route with scout-verified venues and share with friends.
+            </p>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <Link to="/trips/build" className="web-btn-primary">
+                Build a trip
+              </Link>
+              <Link to="/map" className="web-btn-secondary">
+                Open map
               </Link>
             </div>
-            <div className="mb-4 flex flex-wrap gap-2">
-              {["Scout verified", "Open now", "Near you"].map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  onClick={() => {
-                    if (tag === "Open now") setDiscover({ openNow: !discover.openNow });
-                    if (tag === "Scout verified") setDiscover({ recentlyVerified: !discover.recentlyVerified });
-                  }}
-                  className="rounded-full bg-white px-4 py-1.5 text-sm font-medium text-[var(--web-brown-dark)] ring-1 ring-[var(--web-border)]"
-                >
-                  {tag}
-                </button>
-              ))}
-            </div>
-            <div className="space-y-3">
-              {topWeek.map((place) => (
-                <WebPlaceRow key={`top-${place.id}`} place={place} />
-              ))}
-            </div>
+            <ul className="mt-6 space-y-2 border-t border-[var(--web-border)] pt-6 text-sm text-[var(--web-muted)]">
+              <li>· Landmark navigation when streets are unclear</li>
+              <li>· Live open hours and crowd signals</li>
+              <li>· Scout bounties to keep listings fresh</li>
+            </ul>
           </section>
         </div>
 
         {savedPlaceIds.length > 0 && (
-          <section className="mt-10">
-            <h2 className="mb-4 font-display text-xl font-bold text-[var(--web-brown-dark)]">
-              Your saved places
-            </h2>
-            <div className="grid gap-3 sm:grid-cols-2">
+          <section className="mt-12">
+            <WebSectionHeader title="Your saved places" />
+            <div className="web-grid-places">
               {destinations
                 .filter((d) => savedPlaceIds.includes(d.id))
                 .map((place) => (
-                  <WebPlaceRow key={`saved-${place.id}`} place={place} />
+                  <WebPlaceCard key={`saved-${place.id}`} place={place} />
                 ))}
             </div>
           </section>
         )}
       </div>
-    </div>
+    </WebAppLayout>
   );
 }

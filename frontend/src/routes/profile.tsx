@@ -115,7 +115,7 @@ function ProfilePage() {
               signOut();
               toast.success("Signed out");
             }}
-            className="rounded-full bg-white px-4 py-2 text-sm font-semibold ring-1 ring-[var(--web-border)]"
+            className="web-btn-secondary"
           >
             Sign out
           </button>

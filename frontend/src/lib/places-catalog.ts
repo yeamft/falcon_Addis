@@ -20,31 +20,62 @@ function categoryToType(category: string): Destination["type"] {
   return apiPlaceType({ id: "", name: "", neighborhood: "", category });
 }
 
+function hashSeed(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+
 function stubFromApi(place: ApiPlace): Destination {
   const type = apiPlaceType(place);
+  const cat = place.category.toLowerCase();
+  const seed = hashSeed(place.id);
+  const priceLevel = ((seed % 4) + 1) as 1 | 2 | 3 | 4;
+  const crowds: Destination["crowd"][] = ["quiet", "lively", "packed"];
+  const crowd = crowds[seed % 3];
+  const tags = [
+    ...new Set(
+      cat
+        .split(/[\s,/]+/)
+        .map((t) => t.trim())
+        .filter((t) => t.length > 1),
+    ),
+  ];
+  if (type === "event") tags.push("tonight");
+  if (cat.includes("museum")) tags.push("museum", "attraction");
+  if (cat.includes("market")) tags.push("market", "shopping");
+  if (cat.includes("park")) tags.push("park", "nature", "attraction");
+  if (cat.includes("cafe") || cat.includes("coffee")) tags.push("wifi");
+  if (cat.includes("restaurant") || cat.includes("ethiopian")) tags.push("groups");
+  const cuisine =
+    cat.includes("ethiopian") ? "Ethiopian" : cat.includes("international") ? "International" : undefined;
+
   return {
     id: place.id,
     type,
     name: place.name,
     tagline: place.description?.slice(0, 80) ?? `${place.category} in ${place.neighborhood}`,
     neighborhood: place.neighborhood,
+    cuisine,
     image: place1,
     gallery: [place1],
-    rating: 4.2,
-    reviewCount: 12,
-    priceLevel: 2,
+    rating: 3.8 + (seed % 12) / 10,
+    reviewCount: 20 + (seed % 400),
+    priceLevel,
     isOpen: true,
-    hours: "Hours vary",
-    verifiedAgo: "Recently",
+    hours: type === "event" ? "Doors vary" : "Hours vary — confirm with venue",
+    verifiedAgo: "Recently listed",
     scoutVerified: false,
-    difficulty: "moderate",
-    crowd: "lively",
-    tags: [place.category.toLowerCase()],
-    description: `${place.name} — ${place.neighborhood}, Addis Ababa.`,
+    difficulty: seed % 5 === 0 ? "tricky" : seed % 3 === 0 ? "moderate" : "easy",
+    crowd,
+    tags: tags.length ? tags : [place.category.toLowerCase()],
+    description:
+      place.description?.trim() ||
+      `${place.name} is a ${place.category.toLowerCase()} in ${place.neighborhood}. Scout details are being filled in.`,
     nearestLandmark: place.neighborhood,
-    walkFromLandmark: "Ask locally",
-    lat: 9.03,
-    lng: 38.76,
+    walkFromLandmark: "Ask locally or use in-app navigation",
+    lat: 9.03 + (seed % 100) / 10000,
+    lng: 38.76 + (seed % 100) / 10000,
     checkpoints: [],
     eventDate: place.eventDate,
     eventPrice: place.eventPrice,

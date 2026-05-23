@@ -21,6 +21,7 @@ import { Route as EventsRouteImport } from './routes/events'
 import { Route as BusinessRouteImport } from './routes/business'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as TripsIndexRouteImport } from './routes/trips.index'
 import { Route as PlacesIndexRouteImport } from './routes/places.index'
 import { Route as TripsBuildRouteImport } from './routes/trips.build'
 import { Route as TripsIdRouteImport } from './routes/trips.$id'
@@ -87,6 +88,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TripsIndexRoute = TripsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => TripsRoute,
+} as any)
 const PlacesIndexRoute = PlacesIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -131,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/trips/$id': typeof TripsIdRoute
   '/trips/build': typeof TripsBuildRoute
   '/places/': typeof PlacesIndexRoute
+  '/trips/': typeof TripsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -143,12 +150,12 @@ export interface FileRoutesByTo {
   '/profile': typeof ProfileRoute
   '/scout': typeof ScoutRoute
   '/settings': typeof SettingsRoute
-  '/trips': typeof TripsRouteWithChildren
   '/navigate/$id': typeof NavigateIdRoute
   '/places/$id': typeof PlacesIdRoute
   '/trips/$id': typeof TripsIdRoute
   '/trips/build': typeof TripsBuildRoute
   '/places': typeof PlacesIndexRoute
+  '/trips': typeof TripsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -169,6 +176,7 @@ export interface FileRoutesById {
   '/trips/$id': typeof TripsIdRoute
   '/trips/build': typeof TripsBuildRoute
   '/places/': typeof PlacesIndexRoute
+  '/trips/': typeof TripsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -190,6 +198,7 @@ export interface FileRouteTypes {
     | '/trips/$id'
     | '/trips/build'
     | '/places/'
+    | '/trips/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -202,12 +211,12 @@ export interface FileRouteTypes {
     | '/profile'
     | '/scout'
     | '/settings'
-    | '/trips'
     | '/navigate/$id'
     | '/places/$id'
     | '/trips/$id'
     | '/trips/build'
     | '/places'
+    | '/trips'
   id:
     | '__root__'
     | '/'
@@ -227,6 +236,7 @@ export interface FileRouteTypes {
     | '/trips/$id'
     | '/trips/build'
     | '/places/'
+    | '/trips/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -331,6 +341,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/trips/': {
+      id: '/trips/'
+      path: '/'
+      fullPath: '/trips/'
+      preLoaderRoute: typeof TripsIndexRouteImport
+      parentRoute: typeof TripsRoute
+    }
     '/places/': {
       id: '/places/'
       path: '/'
@@ -385,11 +402,13 @@ const PlacesRouteWithChildren =
 interface TripsRouteChildren {
   TripsIdRoute: typeof TripsIdRoute
   TripsBuildRoute: typeof TripsBuildRoute
+  TripsIndexRoute: typeof TripsIndexRoute
 }
 
 const TripsRouteChildren: TripsRouteChildren = {
   TripsIdRoute: TripsIdRoute,
   TripsBuildRoute: TripsBuildRoute,
+  TripsIndexRoute: TripsIndexRoute,
 }
 
 const TripsRouteWithChildren = TripsRoute._addFileChildren(TripsRouteChildren)

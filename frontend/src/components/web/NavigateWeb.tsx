@@ -10,8 +10,7 @@ import {
   ThumbsUp,
 } from "lucide-react";
 import { toast } from "sonner";
-import { WebHeader } from "./WebHeader";
-import { webCard } from "./layout";
+import { WebAppLayout, webCard } from "./layout";
 import type { Destination } from "@/lib/mock-data";
 import { enrichPlace } from "@/lib/enrich-place";
 import { useAppStore } from "@/hooks/use-app-store";
@@ -37,9 +36,8 @@ export function NavigateWeb({ d }: { d: Destination }) {
 
   if (arrived) {
     return (
-      <div className="min-h-dvh bg-[var(--web-bg)]">
-        <WebHeader />
-        <div className="mx-auto flex max-w-lg flex-col items-center px-6 py-20 text-center">
+      <WebAppLayout>
+        <div className="web-container flex max-w-lg flex-col items-center py-20 text-center">
           <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[var(--web-olive)]/20">
             <Flag className="h-10 w-10 text-[var(--web-olive)]" />
           </div>
@@ -85,14 +83,13 @@ export function NavigateWeb({ d }: { d: Destination }) {
             Back to {d.name}
           </Link>
         </div>
-      </div>
+      </WebAppLayout>
     );
   }
 
   return (
-    <div className="min-h-dvh bg-[var(--web-bg)]">
-      <WebHeader />
-      <div className="mx-auto max-w-4xl px-6 py-8 lg:px-8">
+    <WebAppLayout>
+      <div className="web-container py-8 lg:py-10">
         <p className="text-xs font-semibold uppercase tracking-wider text-[var(--web-muted)]">
           Guiding you to
         </p>
@@ -184,6 +181,6 @@ export function NavigateWeb({ d }: { d: Destination }) {
           ← Place details
         </Link>
       </div>
-    </div>
+    </WebAppLayout>
   );
 }

@@ -1,7 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { Star } from "lucide-react";
+import { ChevronRight, ShieldCheck, Star } from "lucide-react";
 import type { Destination } from "@/lib/mock-data";
 import { useAppStore } from "@/hooks/use-app-store";
+
+const PRICE = ["$", "$$", "$$$", "$$$$"] as const;
 
 function Stars({ rating }: { rating: number }) {
   return (
@@ -9,7 +11,7 @@ function Stars({ rating }: { rating: number }) {
       {Array.from({ length: 5 }).map((_, i) => (
         <Star
           key={i}
-          className={`h-3.5 w-3.5 ${i < Math.round(rating) ? "fill-[var(--web-tan)] text-[var(--web-tan)]" : "text-[var(--web-border)]"}`}
+          className={`h-3 w-3 ${i < Math.round(rating) ? "fill-[var(--web-tan)] text-[var(--web-tan)]" : "text-[var(--web-border)]"}`}
         />
       ))}
     </div>
@@ -23,7 +25,7 @@ export function WebPlaceRow({ place }: { place: Destination }) {
   const walkMin = 8 + (place.id.length % 20);
 
   return (
-    <article className="flex items-center gap-4 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-[var(--web-border)] transition hover:ring-[var(--web-tan)]">
+    <article className="web-card web-card-hover group flex items-center gap-4 p-3">
       <Link
         to="/places/$id"
         params={{ id: place.id }}
@@ -32,18 +34,29 @@ export function WebPlaceRow({ place }: { place: Destination }) {
         <img
           src={place.image}
           alt=""
-          className="h-20 w-20 shrink-0 rounded-xl object-cover"
+          className="h-[4.5rem] w-[4.5rem] shrink-0 rounded-lg object-cover"
           loading="lazy"
         />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-display text-base font-bold text-[var(--web-brown-dark)]">
-            {place.name}
-          </h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="truncate font-display text-[15px] font-bold text-[var(--web-brown-dark)]">
+              {place.name}
+            </h3>
+            {place.scoutVerified && (
+              <span className="web-badge web-badge-olive">
+                <ShieldCheck className="h-3 w-3" />
+                Verified
+              </span>
+            )}
+          </div>
           <Stars rating={place.rating} />
           <p className="mt-1 text-xs text-[var(--web-muted)]">
-            {distanceKm} km · {walkMin} min walk · {place.neighborhood}
+            <span className="font-medium text-[var(--web-brown)]">{PRICE[place.priceLevel - 1]}</span>
+            <span className="mx-1.5 text-[var(--web-border)]">·</span>
+            {distanceKm} km · {walkMin} min · {place.neighborhood}
           </p>
         </div>
+        <ChevronRight className="h-5 w-5 shrink-0 text-[var(--web-border)] transition group-hover:text-[var(--web-tan)]" />
       </Link>
       <button
         type="button"
@@ -52,11 +65,7 @@ export function WebPlaceRow({ place }: { place: Destination }) {
           e.stopPropagation();
           toggleSave(place.id);
         }}
-        className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition ${
-          saved
-            ? "bg-[var(--web-olive)] text-white"
-            : "bg-[var(--web-brown)] text-white hover:bg-[var(--web-brown-dark)]"
-        }`}
+        className={saved ? "web-btn-primary !px-3 !py-2 !text-xs" : "web-btn-secondary !px-3 !py-2 !text-xs"}
       >
         {saved ? "Saved" : "Save"}
       </button>

@@ -1,16 +1,31 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { WebFooter } from "./WebFooter";
 import { WebHeader } from "./WebHeader";
 
-export const webCard =
-  "rounded-2xl bg-white shadow-sm ring-1 ring-[var(--web-border)]";
+/** Desktop shell: sticky header, growing main, footer */
+export function WebAppLayout({
+  children,
+  searchQuery,
+  onSearchChange,
+}: {
+  children: ReactNode;
+  searchQuery?: string;
+  onSearchChange?: (q: string) => void;
+}) {
+  return (
+    <div className="flex min-h-dvh flex-col bg-[var(--web-bg)]">
+      <WebHeader searchQuery={searchQuery} onSearchChange={onSearchChange} />
+      <main className="flex-1">{children}</main>
+      <WebFooter />
+    </div>
+  );
+}
+
+export const webCard = "web-card";
 
 export function webPillClass(active: boolean) {
-  return `rounded-full px-4 py-1.5 text-sm font-medium transition ${
-    active
-      ? "bg-[var(--web-tan)] text-white"
-      : "bg-white text-[var(--web-brown-dark)] ring-1 ring-[var(--web-border)] hover:ring-[var(--web-tan)]"
-  }`;
+  return `web-pill ${active ? "web-pill-active" : ""}`;
 }
 
 export function ResponsiveLayout({
@@ -22,9 +37,26 @@ export function ResponsiveLayout({
 }) {
   return (
     <>
-      <div className="hidden min-h-dvh bg-[var(--web-bg)] lg:block">{web}</div>
-      <div className="lg:hidden">{mobile}</div>
+      <div className="hidden min-h-dvh w-full bg-[var(--web-bg)] md:block">{web}</div>
+      <div className="md:hidden">{mobile}</div>
     </>
+  );
+}
+
+export function WebSectionHeader({
+  title,
+  action,
+  className = "",
+}: {
+  title: string;
+  action?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`mb-5 flex items-center justify-between gap-4 ${className}`}>
+      <h2 className="web-section-title">{title}</h2>
+      {action}
+    </div>
   );
 }
 
@@ -35,6 +67,9 @@ export function WebPageShell({
   headerExtra,
   searchQuery,
   onSearchChange,
+  breadcrumb,
+  sidebar,
+  fullWidth,
 }: {
   children: ReactNode;
   title: string;
@@ -42,34 +77,59 @@ export function WebPageShell({
   headerExtra?: ReactNode;
   searchQuery?: string;
   onSearchChange?: (q: string) => void;
+  breadcrumb?: { label: string; to?: string }[];
+  /** Sticky filter column (lg+) */
+  sidebar?: ReactNode;
+  /** Skip inner max-width constraint on main (e.g. full-bleed map) */
+  fullWidth?: boolean;
 }) {
   return (
-    <div className="min-h-dvh bg-[var(--web-bg)]">
-      <WebHeader searchQuery={searchQuery} onSearchChange={onSearchChange} />
-      <div className="mx-auto max-w-7xl px-6 py-8 lg:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+    <WebAppLayout searchQuery={searchQuery} onSearchChange={onSearchChange}>
+      <div className={`web-container py-8 lg:py-10 ${fullWidth ? "" : ""}`}>
+        {breadcrumb && breadcrumb.length > 0 && (
+          <nav className="mb-4 flex flex-wrap items-center gap-1.5 text-sm" aria-label="Breadcrumb">
+            {breadcrumb.map((item, i) => (
+              <span key={item.label} className="flex items-center gap-1.5">
+                {i > 0 && <span className="text-[var(--web-border)]">/</span>}
+                {item.to ? (
+                  <Link
+                    to={item.to}
+                    className="font-medium text-[var(--web-muted)] transition hover:text-[var(--web-brown-dark)]"
+                  >
+                    {item.label}
+                  </Link>
+                ) : (
+                  <span className="font-medium text-[var(--web-brown-dark)]">{item.label}</span>
+                )}
+              </span>
+            ))}
+          </nav>
+        )}
+        <div className="flex flex-wrap items-end justify-between gap-6 border-b border-[var(--web-border)] pb-8">
           <div>
-            <p className="text-xs font-medium uppercase tracking-widest text-[var(--web-muted)]">
-              Addis Ababa
-            </p>
-            <h1 className="font-display text-3xl font-bold text-[var(--web-brown-dark)]">{title}</h1>
-            {subtitle && <p className="mt-1 text-sm text-[var(--web-muted)]">{subtitle}</p>}
+            <p className="web-eyebrow">Addis Ababa</p>
+            <h1 className="web-page-title mt-1">{title}</h1>
+            {subtitle && (
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--web-muted)]">{subtitle}</p>
+            )}
           </div>
           {headerExtra}
         </div>
-        <div className="mt-6">{children}</div>
+
+        <div className={`mt-8 ${sidebar ? "grid gap-8 md:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)]" : ""}`}>
+          {sidebar && <aside className="hidden md:block">{sidebar}</aside>}
+          <div className={fullWidth ? "min-w-0" : "min-w-0"}>{children}</div>
+        </div>
       </div>
-    </div>
+    </WebAppLayout>
   );
 }
 
 export function WebStatCard({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className={`${webCard} p-4 text-center`}>
-      <p className="font-display text-2xl font-bold text-[var(--web-brown-dark)]">{value}</p>
-      <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--web-muted)]">
-        {label}
-      </p>
+    <div className="web-card p-5">
+      <p className="font-display text-2xl font-bold tracking-tight text-[var(--web-brown-dark)]">{value}</p>
+      <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--web-muted)]">{label}</p>
     </div>
   );
 }
@@ -91,15 +151,14 @@ export function WebGateCard({
 }) {
   return (
     <WebPageShell title={title} subtitle={description}>
-      <div className={`${webCard} mx-auto max-w-md p-8 text-center`}>
-        <button
-          type="button"
-          onClick={onAction}
-          className="w-full rounded-full bg-[var(--web-brown)] py-3 text-sm font-semibold text-white hover:bg-[var(--web-brown-dark)]"
-        >
+      <div className="web-card mx-auto max-w-md p-10 text-center">
+        <button type="button" onClick={onAction} className="web-btn-primary w-full">
           {actionLabel}
         </button>
-        <Link to={backTo} className="mt-4 inline-block text-sm font-semibold text-[var(--web-tan)]">
+        <Link
+          to={backTo}
+          className="mt-5 inline-block text-sm font-semibold text-[var(--web-brown)] hover:text-[var(--web-brown-dark)]"
+        >
           {backLabel}
         </Link>
       </div>

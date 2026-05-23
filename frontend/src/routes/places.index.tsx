@@ -2,8 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { PlaceCard } from "@/components/PlaceCard";
+import { WebFiltersPanel } from "@/components/web/WebFiltersPanel";
+import { WebPlaceCard } from "@/components/web/WebPlaceCard";
 import { ResponsiveLayout, WebPageShell } from "@/components/web/layout";
-import { WebPlaceRow } from "@/components/web/WebPlaceRow";
 import { useAppStore } from "@/hooks/use-app-store";
 import { filterDestinations } from "@/lib/mock-data";
 import { usePlacesCatalog } from "@/lib/places-catalog";
@@ -31,15 +32,23 @@ function PlacesPage() {
   const web = (
     <WebPageShell
       title="Places"
-      subtitle={`${filtered.length} places in Addis Ababa`}
+      subtitle={`${filtered.length} scout-listed venues across Addis Ababa`}
       searchQuery={discover.query}
       onSearchChange={(query) => setDiscover({ query })}
+      sidebar={<WebFiltersPanel resultCount={filtered.length} />}
     >
-      <div className="grid gap-3 sm:grid-cols-2">
-        {filtered.map((d) => (
-          <WebPlaceRow key={d.id} place={d} />
-        ))}
-      </div>
+      {filtered.length === 0 ? (
+        <div className="web-card flex flex-col items-center justify-center p-16 text-center">
+          <p className="font-semibold text-[var(--web-brown-dark)]">No places match your filters</p>
+          <p className="mt-2 text-sm text-[var(--web-muted)]">Try clearing filters or a different neighborhood.</p>
+        </div>
+      ) : (
+        <div className="web-grid-places">
+          {filtered.map((d) => (
+            <WebPlaceCard key={d.id} place={d} />
+          ))}
+        </div>
+      )}
     </WebPageShell>
   );
 

@@ -1,17 +1,18 @@
 import type { Destination } from "@/lib/mock-data";
+import {
+  PLACE_PROFILES,
+  servicesForPlace,
+  type MenuItem,
+  type PlaceService,
+} from "@/lib/place-profiles";
 
-export interface MenuItem {
-  name: string;
-  description?: string;
-  priceEtb: number;
-  category: string;
-  tags?: string[];
-}
+export type { MenuItem, PlaceService };
 
 export interface PlaceDetails {
   priceRangeLabel: string;
   priceLevelLabel: string;
   avgSpendPerPerson?: number;
+  services: PlaceService[];
   vibe: {
     crowd: string;
     noise: string;
@@ -63,49 +64,6 @@ function avgSpend(level: Destination["priceLevel"], type: Destination["type"]): 
   };
   return mid[level];
 }
-
-const RESTAURANT_MENUS: Record<string, MenuItem[]> = {
-  "yod-abyssinia": [
-    { category: "Sharing platters", name: "Yod Special Beyaynetu", description: "Mixed wot selection for 2–3", priceEtb: 890, tags: ["signature"] },
-    { category: "Sharing platters", name: "Vegetarian fasting platter", description: "Shiro, gomen, atkilt — no animal products", priceEtb: 650, tags: ["fasting-friendly"] },
-    { category: "Mains", name: "Tibs (beef or lamb)", description: "Sizzling plate with injera", priceEtb: 520 },
-    { category: "Mains", name: "Doro wat", description: "Spicy chicken stew — order ahead on busy nights", priceEtb: 480 },
-    { category: "Drinks", name: "St. George / Dashen beer", priceEtb: 85 },
-    { category: "Drinks", name: "Honey wine (tej)", description: "Small clay pot", priceEtb: 120 },
-    { category: "Drinks", name: "Fresh juice", priceEtb: 95 },
-  ],
-  "sky-lounge": [
-    { category: "Small plates", name: "Samosas & dips", priceEtb: 280 },
-    { category: "Mains", name: "Grilled sea bass", priceEtb: 780 },
-    { category: "Mains", name: "Rooftop burger", priceEtb: 520 },
-    { category: "Cocktails", name: "Sunset spritz", priceEtb: 350, tags: ["signature"] },
-    { category: "Cocktails", name: "Gin & tonic", priceEtb: 280 },
-    { category: "Wine", name: "House wine (glass)", priceEtb: 320 },
-  ],
-};
-
-const CAFE_MENUS: Record<string, MenuItem[]> = {
-  "kaldis-bole": [
-    { category: "Coffee", name: "Macchiato", priceEtb: 45 },
-    { category: "Coffee", name: "Pour-over (single origin)", priceEtb: 95, tags: ["signature"] },
-    { category: "Coffee", name: "Iced latte", priceEtb: 75 },
-    { category: "Pastries", name: "Croissant", priceEtb: 65 },
-    { category: "Pastries", name: "Local honey cake", priceEtb: 85 },
-    { category: "Light bites", name: "Avocado toast", priceEtb: 180 },
-    { category: "Light bites", name: "Shiro breakfast wrap", priceEtb: 120, tags: ["fasting-friendly"] },
-  ],
-  "tomoca": [
-    { category: "Coffee", name: "Macchiato (standing bar)", priceEtb: 35 },
-    { category: "Coffee", name: "Dark roast cup", priceEtb: 40 },
-    { category: "Pastries", name: "Dabo (bread roll)", priceEtb: 25 },
-  ],
-  "garden-cafe": [
-    { category: "Coffee", name: "Garden macchiato", priceEtb: 55 },
-    { category: "Brunch", name: "Full breakfast plate", priceEtb: 220 },
-    { category: "Brunch", name: "Fasting platter", priceEtb: 165, tags: ["fasting-friendly"] },
-    { category: "Juices", name: "Seasonal fresh juice", priceEtb: 80 },
-  ],
-};
 
 function defaultRestaurantMenu(d: Destination): MenuItem[] {
   const cuisine = d.cuisine ?? "Ethiopian";
@@ -192,6 +150,10 @@ function seatingFor(d: Destination): PlaceDetails["seating"] {
 }
 
 function menuFor(d: Destination): { menu: MenuItem[]; menuNote?: string } {
+  const profile = PLACE_PROFILES[d.id];
+  if (profile?.menu?.length) {
+    return { menu: profile.menu, menuNote: profile.menuNote };
+  }
   if (d.type === "event") {
     return {
       menu: [
@@ -214,10 +176,32 @@ function menuFor(d: Destination): { menu: MenuItem[]; menuNote?: string } {
       menuNote: "On-site café prices are approximate.",
     };
   }
-  if (d.type === "cafe") {
-    return { menu: CAFE_MENUS[d.id] ?? defaultCafeMenu(d) };
+  if (d.tags.includes("market")) {
+    return {
+      menu: [
+        { category: "Spices", name: "Berbere (per kg)", priceEtb: 150 + d.priceLevel * 30 },
+        { category: "Spices", name: "Mitmita blend", priceEtb: 40 + d.priceLevel * 10 },
+        { category: "Coffee", name: "Green coffee beans", priceEtb: 100 },
+        { category: "Street food", name: "Snack plate", priceEtb: 70 },
+        { category: "Drinks", name: "Fresh juice", priceEtb: 40 },
+      ],
+      menuNote: "Stall prices vary — bargain respectfully.",
+    };
   }
-  return { menu: RESTAURANT_MENUS[d.id] ?? defaultRestaurantMenu(d) };
+  if (d.tags.includes("park") || d.tags.includes("nature")) {
+    return {
+      menu: [
+        { category: "Entry", name: "Day pass", priceEtb: 50 },
+        { category: "Activities", name: "Guided walk", priceEtb: 200 },
+        { category: "Food", name: "Kiosk coffee", priceEtb: 45 },
+        { category: "Food", name: "Restaurant platter", priceEtb: 380 + d.priceLevel * 80 },
+      ],
+    };
+  }
+  if (d.type === "cafe") {
+    return { menu: defaultCafeMenu(d) };
+  }
+  return { menu: defaultRestaurantMenu(d) };
 }
 
 function amenitiesFor(d: Destination, details: Partial<PlaceDetails>): { label: string; detail: string }[] {
@@ -286,35 +270,6 @@ function bestForTags(d: Destination): string[] {
   return tags.slice(0, 4);
 }
 
-const OVERRIDES: Partial<Record<string, Partial<PlaceDetails>>> = {
-  "yod-abyssinia": {
-    vibe: {
-      crowd: "Lively — groups and celebrations",
-      noise: "Live music evenings",
-      atmosphere: "Traditional cultural dining, colorful decor",
-      music: "Azmari live music nightly from ~20:00",
-      bestFor: ["Cultural night out", "Groups", "Visitors", "Live music"],
-    },
-    dressCode: "Smart casual — no strict code",
-    fastingFriendly: true,
-    groupFriendly: true,
-  },
-  "kaldis-bole": {
-    vibe: {
-      crowd: "Busy mornings, steadier afternoons",
-      noise: "Espresso machines + background music",
-      atmosphere: "Modern café, reliable for work",
-      bestFor: ["Coffee", "Remote work", "Quick meetings"],
-    },
-    fastingFriendly: true,
-    groupFriendly: false,
-  },
-  "sky-lounge": {
-    dressCode: "Smart casual — no sportswear on rooftop",
-    groupFriendly: true,
-  },
-};
-
 export function buildPlaceDetails(d: Destination): PlaceDetails {
   const { noise, atmosphere } = crowdNoise(d.crowd);
   const { menu, menuNote } = menuFor(d);
@@ -339,6 +294,7 @@ export function buildPlaceDetails(d: Destination): PlaceDetails {
     menu,
     menuNote,
     amenities: [],
+    services: servicesForPlace(d),
     goodToKnow: goodToKnowFor(d),
     dressCode: d.priceLevel >= 3 ? "Smart casual recommended" : undefined,
     fastingFriendly,
@@ -347,17 +303,20 @@ export function buildPlaceDetails(d: Destination): PlaceDetails {
 
   base.amenities = amenitiesFor(d, base);
 
-  const override = OVERRIDES[d.id];
-  if (!override) return base;
+  const profile = PLACE_PROFILES[d.id];
+  if (!profile) return base;
 
   return {
     ...base,
-    ...override,
-    vibe: { ...base.vibe, ...override.vibe },
-    seating: { ...base.seating, ...override.seating },
-    amenities: override.amenities ?? base.amenities,
-    goodToKnow: override.goodToKnow ?? base.goodToKnow,
-    menu: override.menu ?? base.menu,
+    vibe: profile.vibe ? { ...base.vibe, ...profile.vibe } : base.vibe,
+    seating: profile.seating ? { ...base.seating, ...profile.seating } : base.seating,
+    menu: profile.menu ?? base.menu,
+    menuNote: profile.menuNote ?? base.menuNote,
+    services: profile.services ?? base.services,
+    goodToKnow: profile.goodToKnow ?? base.goodToKnow,
+    dressCode: profile.dressCode ?? base.dressCode,
+    fastingFriendly: profile.fastingFriendly ?? base.fastingFriendly,
+    groupFriendly: profile.groupFriendly ?? base.groupFriendly,
   };
 }
 

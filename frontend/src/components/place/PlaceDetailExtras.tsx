@@ -1,12 +1,15 @@
 import {
   Armchair,
   Banknote,
+  Check,
   Clock,
   Music,
   Sparkles,
   Users,
   UtensilsCrossed,
   Volume2,
+  Wrench,
+  X,
 } from "lucide-react";
 import type { Destination } from "@/lib/mock-data";
 import { buildPlaceDetails, menuByCategory } from "@/lib/place-details";
@@ -14,25 +17,25 @@ import type { EnrichedDestination } from "@/lib/enrich-place";
 
 type Variant = "web" | "mobile";
 
-const cardWeb = "rounded-2xl bg-white p-5 shadow-sm ring-1 ring-[var(--web-border)]";
+const cardWeb = "web-card p-6";
 const cardMobile = "rounded-2xl bg-card p-4 ring-1 ring-border";
 
 export function PlaceDetailExtras({
   place,
   enriched,
   variant = "web",
+  layout = "stack",
 }: {
   place: Destination;
   enriched?: EnrichedDestination;
   variant?: Variant;
+  /** Web only: two-column dashboard grid */
+  layout?: "stack" | "grid";
 }) {
   const details = buildPlaceDetails(place);
   const menuGroups = menuByCategory(details.menu);
   const card = variant === "web" ? cardWeb : cardMobile;
-  const titleClass =
-    variant === "web"
-      ? "font-display text-lg font-bold text-[var(--web-brown-dark)]"
-      : "font-display text-base font-bold";
+  const titleClass = variant === "web" ? "web-section-title flex items-center gap-2" : "font-display text-base font-bold";
   const mutedClass = variant === "web" ? "text-[var(--web-muted)]" : "text-muted-foreground";
   const textClass = variant === "web" ? "text-[var(--web-brown-dark)]" : "text-foreground";
 
@@ -40,13 +43,22 @@ export function PlaceDetailExtras({
   const menuTitle =
     place.type === "event" ? "Tickets & pricing" : place.tags.includes("museum") ? "Entry & fees" : "Menu & prices";
 
+  const wrapClass =
+    variant === "web" && layout === "grid"
+      ? "grid gap-5 md:grid-cols-2"
+      : variant === "web"
+        ? "space-y-5"
+        : "mt-6 space-y-5";
+
+  const spanFull = variant === "web" && layout === "grid" ? "md:col-span-2" : "";
+
   return (
-    <div className={variant === "web" ? "mt-10 space-y-6" : "mt-6 space-y-5"}>
+    <div className={wrapClass}>
       {/* Pricing snapshot */}
       <section className={card}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className={`${titleClass} flex items-center gap-2`}>
+            <h2 className={titleClass}>
               <Banknote className="h-5 w-5 text-[var(--web-tan)]" />
               Pricing
             </h2>
@@ -69,7 +81,7 @@ export function PlaceDetailExtras({
 
       {/* Vibe check */}
       <section className={card}>
-        <h2 className={`${titleClass} flex items-center gap-2`}>
+        <h2 className={titleClass}>
           <Sparkles className="h-5 w-5 text-[var(--web-olive)]" />
           Vibe check
         </h2>
@@ -94,7 +106,7 @@ export function PlaceDetailExtras({
                 key={tag}
                 className={
                   variant === "web"
-                    ? "rounded-full bg-[var(--web-bg)] px-3 py-1 text-xs font-medium text-[var(--web-brown-dark)] ring-1 ring-[var(--web-border)]"
+                    ? "web-pill !py-1 !text-xs"
                     : "rounded-full bg-secondary px-3 py-1 text-xs font-medium"
                 }
               >
@@ -112,7 +124,7 @@ export function PlaceDetailExtras({
 
       {/* Seating */}
       <section className={card}>
-        <h2 className={`${titleClass} flex items-center gap-2`}>
+        <h2 className={titleClass}>
           <Armchair className="h-5 w-5 text-[var(--web-tan)]" />
           Seating & waits
         </h2>
@@ -141,14 +153,41 @@ export function PlaceDetailExtras({
         </ul>
       </section>
 
-      {/* Menu */}
+      {/* Services */}
       <section className={card}>
-        <h2 className={`${titleClass} flex items-center gap-2`}>
+        <h2 className={titleClass}>
+          <Wrench className="h-5 w-5 text-[var(--web-olive)]" />
+          Services & offerings
+        </h2>
+        <ul className={`mt-4 space-y-3 ${variant === "web" ? "sm:grid sm:grid-cols-2 sm:gap-4 sm:space-y-0" : ""}`}>
+          {details.services.map((svc) => (
+            <li key={svc.name} className="flex gap-3 text-sm">
+              <span className="mt-0.5 shrink-0" aria-hidden>
+                {svc.available ? (
+                  <Check className="h-4 w-4 text-[var(--web-olive)]" />
+                ) : (
+                  <X className="h-4 w-4 text-muted-foreground/60" />
+                )}
+              </span>
+              <div className="min-w-0">
+                <p className={`font-semibold ${svc.available ? textClass : mutedClass}`}>{svc.name}</p>
+                <p className={`text-xs ${mutedClass}`}>{svc.detail}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Menu */}
+      <section className={`${card} ${spanFull}`}>
+        <h2 className={titleClass}>
           <UtensilsCrossed className="h-5 w-5 text-[var(--web-brown)]" />
           {menuTitle}
         </h2>
         {details.menuNote && <p className={`mt-2 text-xs ${mutedClass}`}>{details.menuNote}</p>}
-        <div className="mt-4 space-y-5">
+        <div
+          className={`mt-4 ${variant === "web" && layout === "grid" ? "grid gap-6 lg:grid-cols-2" : "space-y-5"}`}
+        >
           {Object.entries(menuGroups).map(([category, items]) => (
             <div key={category}>
               <p className={`text-xs font-bold uppercase tracking-wider ${mutedClass}`}>{category}</p>
@@ -162,7 +201,7 @@ export function PlaceDetailExtras({
                 {items.map((item) => (
                   <li
                     key={`${category}-${item.name}`}
-                    className="flex items-start justify-between gap-3 py-3"
+                    className="flex items-start justify-between gap-4 py-3"
                   >
                     <div className="min-w-0">
                       <p className={`text-sm font-semibold ${textClass}`}>
@@ -197,7 +236,7 @@ export function PlaceDetailExtras({
       </section>
 
       {/* Amenities & practical */}
-      <section className={card}>
+      <section className={`${card} ${spanFull}`}>
         <h2 className={titleClass}>Good to know</h2>
         <ul className={`mt-3 space-y-3 ${variant === "web" ? "sm:grid sm:grid-cols-2 sm:gap-4 sm:space-y-0" : ""}`}>
           {details.amenities.map((a) => (
@@ -230,7 +269,9 @@ function VibeRow({
   const muted = variant === "web" ? "text-[var(--web-muted)]" : "text-muted-foreground";
   const text = variant === "web" ? "text-[var(--web-brown-dark)]" : "text-foreground";
   return (
-    <div className={`rounded-xl p-3 ${variant === "web" ? "bg-[var(--web-bg)]" : "bg-secondary/50"}`}>
+    <div
+      className={`rounded-lg p-3 ${variant === "web" ? "border border-[var(--web-border)] bg-[var(--web-bg)]" : "bg-secondary/50"}`}
+    >
       <p className={`flex items-center gap-2 text-xs font-semibold uppercase tracking-wide ${muted}`}>
         {icon}
         {label}

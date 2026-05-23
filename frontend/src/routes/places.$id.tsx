@@ -97,7 +97,7 @@ function PlaceDetail() {
     markVisited(d.id);
   }, [d.id, markVisited]);
 
-  return (
+  const mobile = (
     <AppShell hideNav>
       {/* Hero */}
       <div className="relative">

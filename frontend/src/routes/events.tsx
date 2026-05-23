@@ -1,11 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, type DependencyList } from "react";
 import type { Destination } from "@/lib/mock-data";
-import { Calendar, ChevronRight } from "lucide-react";
+import { Calendar } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { PlaceCard } from "@/components/PlaceCard";
-import { WebEventRow } from "@/components/web/WebEventRow";
-import { ResponsiveLayout, WebPageShell, webPillClass } from "@/components/web/layout";
+import { WebEventCard } from "@/components/web/WebEventCard";
+import { ResponsiveLayout, WebPageShell, WebSectionHeader, webPillClass } from "@/components/web/layout";
 import { usePlacesCatalog } from "@/lib/places-catalog";
 import { useAppStore } from "@/hooks/use-app-store";
 
@@ -49,7 +49,7 @@ function EventsPage() {
       title="Events"
       subtitle="Live now and coming up across the city"
       headerExtra={
-        <span className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-[var(--web-brown-dark)] ring-1 ring-[var(--web-border)]">
+        <span className="web-badge web-badge-tan !px-4 !py-2 !text-sm">
           {filteredEvents.length} {filteredEvents.length === 1 ? "event" : "events"}
         </span>
       }
@@ -68,42 +68,35 @@ function EventsPage() {
       </div>
 
       <section className="mt-8">
-            <div className="mb-4 flex items-center gap-2">
-              <h2 className="font-display text-xl font-bold text-[var(--web-brown-dark)]">
-                {activeEventFilter === "Tonight" ? "Happening tonight" : activeEventFilter}
-              </h2>
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white ring-1 ring-[var(--web-border)]">
-                <ChevronRight className="h-4 w-4" />
-              </span>
-            </div>
+        <WebSectionHeader
+          title={activeEventFilter === "Tonight" ? "Happening tonight" : activeEventFilter}
+        />
 
-            {filteredEvents.length === 0 ? (
-              <p className="rounded-2xl bg-white p-8 text-center text-sm text-[var(--web-muted)] ring-1 ring-[var(--web-border)]">
-                No events match this filter.
-              </p>
-            ) : (
-              <div className="grid gap-4 lg:grid-cols-2">
-                {filteredEvents.map((e) => (
-                  <WebEventRow key={e.id} event={e} />
-                ))}
-              </div>
-            )}
-          </section>
+        {filteredEvents.length === 0 ? (
+          <div className="web-card p-16 text-center text-sm text-[var(--web-muted)]">
+            No events match this filter.
+          </div>
+        ) : (
+          <div className="web-grid-places">
+            {filteredEvents.map((e) => (
+              <WebEventCard key={e.id} event={e} />
+            ))}
+          </div>
+        )}
+      </section>
 
-          {filteredEvents.length > 0 && activeEventFilter !== "This week" && (
-            <section className="mt-10">
-              <h2 className="mb-4 font-display text-xl font-bold text-[var(--web-brown-dark)]">
-                More this week
-              </h2>
-              <div className="grid gap-4 lg:grid-cols-2">
-                {events
-                  .filter((e) => !filteredEvents.some((f) => f.id === e.id))
-                  .map((e) => (
-                    <WebEventRow key={`more-${e.id}`} event={e} />
-                  ))}
-              </div>
-            </section>
-          )}
+      {filteredEvents.length > 0 && activeEventFilter !== "This week" && (
+        <section className="mt-12">
+          <WebSectionHeader title="More this week" />
+          <div className="web-grid-places">
+            {events
+              .filter((e) => !filteredEvents.some((f) => f.id === e.id))
+              .map((e) => (
+                <WebEventCard key={`more-${e.id}`} event={e} />
+              ))}
+          </div>
+        </section>
+      )}
     </WebPageShell>
   );
 

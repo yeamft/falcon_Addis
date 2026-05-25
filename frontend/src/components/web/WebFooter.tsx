@@ -19,9 +19,9 @@ const planLinks = [
 ] as const;
 
 const hostLinks = [
-  { to: "/business", label: "Business portal" },
+  { to: "/business-login", label: "Business login" },
   { to: "/organizer", label: "Event organizer" },
-  { to: "/admin", label: "Admin" },
+  { to: "/admin-login", label: "Admin login" },
 ] as const;
 
 const accountLinks = [

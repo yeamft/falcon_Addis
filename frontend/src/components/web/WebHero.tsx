@@ -68,11 +68,11 @@ export function WebHero({
 
         <div className="web-hero-grid">
           <div className="web-hero-col-copy">
-            <h1 className="web-hero-title">Discover Addis Ababa like a local</h1>
-            <p className="web-hero-lead">
+            {/* <h1 className="web-hero-title">Discover Addis Ababa like a local</h1> */}
+            {/* <p className="web-hero-lead">
               Trusted restaurants, cafés, and events — with landmark navigation when street names
               aren&apos;t enough.
-            </p>
+            </p> */}
           </div>
 
           <div className="web-hero-col-search">

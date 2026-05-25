@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Calendar, Lock, Shield, Store } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "@/hooks/use-app-store";
@@ -14,6 +14,7 @@ const portalMeta = {
     demo: DEMO_ADMIN,
     role: "admin" as const,
     welcome: "Admin",
+    dashboardTo: "/admin" as const,
   },
   business: {
     icon: Store,
@@ -22,6 +23,7 @@ const portalMeta = {
     demo: DEMO_BUSINESS,
     role: "business" as const,
     welcome: "Business owner",
+    dashboardTo: "/business" as const,
   },
   organizer: {
     icon: Calendar,
@@ -30,24 +32,32 @@ const portalMeta = {
     demo: DEMO_ORGANIZER,
     role: "organizer" as const,
     welcome: "Organizer",
+    dashboardTo: "/organizer" as const,
   },
 };
+
+type DashboardRoute = (typeof portalMeta)[keyof typeof portalMeta]["dashboardTo"];
 
 export function RoleLoginPanel({
   portal,
   variant = "card",
+  redirectTo,
 }: {
   portal: keyof typeof portalMeta;
   variant?: "card" | "web";
+  redirectTo?: DashboardRoute;
 }) {
   const { user, signInWithRole, signOut } = useAppStore();
+  const navigate = useNavigate();
   const meta = portalMeta[portal];
   const Icon = meta.icon;
+  const dashboardTo = redirectTo ?? meta.dashboardTo;
   const [email, setEmail] = useState(meta.demo.email);
   const [password, setPassword] = useState(meta.demo.password);
   const [loading, setLoading] = useState(false);
 
   const wrongRole = user && user.role !== meta.role;
+  const signedInForPortal = user?.role === meta.role;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,6 +66,7 @@ export function RoleLoginPanel({
       if (wrongRole) signOut();
       await signInWithRole(email, password, meta.role);
       toast.success(`Welcome, ${meta.welcome}`);
+      await navigate({ to: dashboardTo });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Sign in failed");
     } finally {
@@ -89,6 +100,43 @@ export function RoleLoginPanel({
           {meta.description}
         </p>
       </div>
+
+      {signedInForPortal && (
+        <div
+          className={`mb-4 rounded-xl px-4 py-3 text-sm ${
+            variant === "web"
+              ? "bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200"
+              : "bg-success/15 text-success-foreground"
+          }`}
+        >
+          <p>
+            You are signed in as <strong>{user.name}</strong>.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Link
+              to={dashboardTo}
+              className={
+                variant === "web"
+                  ? "rounded-full bg-[var(--web-brown)] px-4 py-2 text-xs font-semibold text-white"
+                  : "rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
+              }
+            >
+              Open dashboard
+            </Link>
+            <button
+              type="button"
+              onClick={() => signOut()}
+              className={
+                variant === "web"
+                  ? "rounded-full border border-[var(--web-border)] px-4 py-2 text-xs font-semibold text-[var(--web-brown-dark)]"
+                  : "rounded-lg bg-secondary px-4 py-2 text-xs font-semibold"
+              }
+            >
+              Sign in with another account
+            </button>
+          </div>
+        </div>
+      )}
 
       {wrongRole && (
         <div

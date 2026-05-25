@@ -235,6 +235,8 @@ type Store = AppState & {
   submitNavFeedback: (placeId: string, result: "worked" | "lost", issue?: string) => void;
   cacheOffline: (placeId: string) => void;
   reportIssue: (placeId: string, type: string, message: string) => void;
+  resolveReport: (reportId: string) => void;
+  createBountyFromReport: (reportId: string, reportFallback?: Pick<ReportIssue, "placeId" | "type">) => void;
   updateBusinessListing: (placeId: string, patch: Partial<BusinessListing>) => void;
   approveBounty: (bountyId: string) => void;
   markNotificationRead: (id: string) => void;
@@ -719,6 +721,39 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         ],
       }));
     };
+    const resolveReport = (reportId: string) => {
+      update((s) => ({
+        ...s,
+        reports: s.reports.filter((report) => report.id !== reportId),
+      }));
+    };
+    const createBountyFromReport = (reportId: string, reportFallback?: Pick<ReportIssue, "placeId" | "type">) => {
+      update((s) => {
+        const report = s.reports.find((item) => item.id === reportId);
+        const reportDetails = report ?? reportFallback;
+        if (!reportDetails || report?.bountyCreated) return s;
+
+        const bounty: BountyTask = {
+          id: `b-report-${Date.now()}`,
+          title: `Re-verify ${reportDetails.placeId}`,
+          titleAm: "የተጠቆመውን ቦታ ያረጋግጡ",
+          type: reportDetails.type === "navigation" ? "route" : "verification",
+          neighborhood: "Addis",
+          placeId: reportDetails.placeId,
+          reward: 45,
+          urgency: `Reported ${reportDetails.type}`,
+          status: "open",
+        };
+
+        return {
+          ...s,
+          bounties: [bounty, ...s.bounties],
+          reports: s.reports.map((item) =>
+            item.id === reportId ? { ...item, bountyCreated: true } : item,
+          ),
+        };
+      });
+    };
     const updateBusinessListing = (placeId: string, patch: Partial<BusinessListing>) => {
       void apiClient
         .updateBusinessListing(placeId, patch)
@@ -821,6 +856,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       submitNavFeedback,
       cacheOffline,
       reportIssue,
+      resolveReport,
+      createBountyFromReport,
       updateBusinessListing,
       approveBounty,
       approveSubmission,

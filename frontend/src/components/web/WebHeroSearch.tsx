@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { MapPin, Search, Sparkles } from "lucide-react";
+import { MapPin, Search, Shield, Sparkles, Store } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,7 +27,7 @@ export function WebHeroSearch({
   return (
     <Card className="border-white/40 bg-card/95 shadow-2xl backdrop-blur-md">
       <CardHeader className="pb-4">
-        <CardTitle className="font-display text-xl tracking-tight">Find places & events</CardTitle>
+        {/* <CardTitle className="font-display text-xl tracking-tight">Find places & events</CardTitle> */}
         <CardDescription>
           Search by neighborhood, cuisine, vibe, or venue name across Addis Ababa.
         </CardDescription>
@@ -99,6 +99,20 @@ export function WebHeroSearch({
           <Link to="/map">
             <MapPin className="h-3.5 w-3.5" />
             Map view
+          </Link>
+        </Button>
+        <Separator orientation="vertical" className="hidden h-4 sm:block" />
+        <Button variant="link" className="h-auto gap-1 p-0" asChild>
+          <Link to="/business-login">
+            <Store className="h-3.5 w-3.5" />
+            Business login
+          </Link>
+        </Button>
+        <Separator orientation="vertical" className="hidden h-4 sm:block" />
+        <Button variant="link" className="h-auto gap-1 p-0" asChild>
+          <Link to="/admin-login">
+            <Shield className="h-3.5 w-3.5" />
+            Admin login
           </Link>
         </Button>
       </CardFooter>

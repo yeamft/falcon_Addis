@@ -18,7 +18,9 @@ import { Route as OrganizerRouteImport } from './routes/organizer'
 import { Route as MapRouteImport } from './routes/map'
 import { Route as ForYouRouteImport } from './routes/for-you'
 import { Route as EventsRouteImport } from './routes/events'
+import { Route as BusinessLoginRouteImport } from './routes/business-login'
 import { Route as BusinessRouteImport } from './routes/business'
+import { Route as AdminLoginRouteImport } from './routes/admin-login'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as TripsIndexRouteImport } from './routes/trips.index'
@@ -73,9 +75,19 @@ const EventsRoute = EventsRouteImport.update({
   path: '/events',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BusinessLoginRoute = BusinessLoginRouteImport.update({
+  id: '/business-login',
+  path: '/business-login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BusinessRoute = BusinessRouteImport.update({
   id: '/business',
   path: '/business',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminLoginRoute = AdminLoginRouteImport.update({
+  id: '/admin-login',
+  path: '/admin-login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -122,7 +134,9 @@ const NavigateIdRoute = NavigateIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/admin-login': typeof AdminLoginRoute
   '/business': typeof BusinessRoute
+  '/business-login': typeof BusinessLoginRoute
   '/events': typeof EventsRoute
   '/for-you': typeof ForYouRoute
   '/map': typeof MapRoute
@@ -142,7 +156,9 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/admin-login': typeof AdminLoginRoute
   '/business': typeof BusinessRoute
+  '/business-login': typeof BusinessLoginRoute
   '/events': typeof EventsRoute
   '/for-you': typeof ForYouRoute
   '/map': typeof MapRoute
@@ -161,7 +177,9 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/admin-login': typeof AdminLoginRoute
   '/business': typeof BusinessRoute
+  '/business-login': typeof BusinessLoginRoute
   '/events': typeof EventsRoute
   '/for-you': typeof ForYouRoute
   '/map': typeof MapRoute
@@ -183,7 +201,9 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/admin-login'
     | '/business'
+    | '/business-login'
     | '/events'
     | '/for-you'
     | '/map'
@@ -203,7 +223,9 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/admin-login'
     | '/business'
+    | '/business-login'
     | '/events'
     | '/for-you'
     | '/map'
@@ -221,7 +243,9 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
+    | '/admin-login'
     | '/business'
+    | '/business-login'
     | '/events'
     | '/for-you'
     | '/map'
@@ -242,7 +266,9 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  AdminLoginRoute: typeof AdminLoginRoute
   BusinessRoute: typeof BusinessRoute
+  BusinessLoginRoute: typeof BusinessLoginRoute
   EventsRoute: typeof EventsRoute
   ForYouRoute: typeof ForYouRoute
   MapRoute: typeof MapRoute
@@ -320,11 +346,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EventsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/business-login': {
+      id: '/business-login'
+      path: '/business-login'
+      fullPath: '/business-login'
+      preLoaderRoute: typeof BusinessLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/business': {
       id: '/business'
       path: '/business'
       fullPath: '/business'
       preLoaderRoute: typeof BusinessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin-login': {
+      id: '/admin-login'
+      path: '/admin-login'
+      fullPath: '/admin-login'
+      preLoaderRoute: typeof AdminLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -416,7 +456,9 @@ const TripsRouteWithChildren = TripsRoute._addFileChildren(TripsRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  AdminLoginRoute: AdminLoginRoute,
   BusinessRoute: BusinessRoute,
+  BusinessLoginRoute: BusinessLoginRoute,
   EventsRoute: EventsRoute,
   ForYouRoute: ForYouRoute,
   MapRoute: MapRoute,

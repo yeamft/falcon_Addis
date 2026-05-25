@@ -1,13 +1,33 @@
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { LogOut, Shield } from "lucide-react";
+import {
+  Activity,
+  AlertTriangle,
+  BarChart3,
+  ClipboardCheck,
+  FileWarning,
+  Landmark,
+  ListChecks,
+  Shield,
+  type LucideIcon,
+  Users,
+} from "lucide-react";
 import { toast } from "sonner";
-import { AppShell } from "@/components/AppShell";
-import { RoleLoginPanel } from "@/components/RoleLoginPanel";
-import { ResponsiveLayout, WebPageShell, WebStatCard, webCard } from "@/components/web/layout";
 import { ManageListingsPanel } from "@/components/portal/ManageListingsPanel";
+import { PortalAccessGate, PortalDashboardShell, type PortalNavItem } from "@/components/portal/PortalDashboardShell";
 import { useAdminDashboard } from "@/hooks/use-admin-dashboard";
 import { useAppStore } from "@/hooks/use-app-store";
 import { usePlacesCatalog } from "@/lib/places-catalog";
+
+const adminNavItems: PortalNavItem[] = [
+  { label: "Overview", href: "#overview", icon: BarChart3 },
+  { label: "Listings", href: "#listings", icon: Landmark },
+  { label: "Scout payouts", href: "#payouts", icon: ClipboardCheck },
+  { label: "Moderation", href: "#moderation", icon: FileWarning },
+  { label: "Controls", href: "#controls", icon: ListChecks },
+];
+
+const dashboardCard = "rounded-3xl border border-slate-200 bg-white shadow-sm";
 
 export const Route = createFileRoute("/admin")({
   component: AdminPage,
@@ -15,26 +35,36 @@ export const Route = createFileRoute("/admin")({
 });
 
 function AdminPage() {
-  const { user, signOut, bounties, reports, scoutSubmissions, approveSubmission, approveBounty, syncFromApi } =
-    useAppStore();
+  const {
+    user,
+    signOut,
+    bounties,
+    reports,
+    scoutSubmissions,
+    approveSubmission,
+    approveBounty,
+    resolveReport,
+    createBountyFromReport,
+    syncFromApi,
+  } = useAppStore();
+  const [activeSection, setActiveSection] = useState(adminNavItems[0].href);
+  const [resolvedReportIds, setResolvedReportIds] = useState<Set<string>>(() => new Set());
+  const [escalatedReportIds, setEscalatedReportIds] = useState<Set<string>>(() => new Set());
   const isAdmin = user?.role === "admin";
   const { getById } = usePlacesCatalog();
   const { data: adminData, refresh, isLoading } = useAdminDashboard(isAdmin);
 
   if (!isAdmin) {
-    const loginWeb = (
-      <WebPageShell title="Admin portal" subtitle="Restricted to admin accounts">
-        <RoleLoginPanel portal="admin" variant="web" />
-      </WebPageShell>
+    return (
+      <PortalAccessGate
+        brand="Admin"
+        title="Admin dashboard"
+        description="A separate operations workspace for moderation, platform listings, reports, scout payouts, and system health."
+        loginTo="/admin-login"
+        loginLabel="Admin login"
+        icon={Shield}
+      />
     );
-    const loginMobile = (
-      <AppShell hideNav>
-        <div className="px-4 py-8">
-          <RoleLoginPanel portal="admin" />
-        </div>
-      </AppShell>
-    );
-    return <ResponsiveLayout web={loginWeb} mobile={loginMobile} />;
   }
 
   const stats = adminData?.stats;
@@ -66,7 +96,7 @@ function AdminPage() {
     bounty_created?: boolean;
     bountyCreated?: boolean;
   }[];
-  const displayReports =
+  const allDisplayReports =
     apiReports.length > 0
       ? apiReports.map((r, i) => ({
           id: r.id ?? `api-r-${i}`,
@@ -76,191 +106,297 @@ function AdminPage() {
           bountyCreated: r.bounty_created ?? r.bountyCreated ?? false,
         }))
       : reports;
+  const displayReports = allDisplayReports.filter((report) => !resolvedReportIds.has(report.id));
 
-  const signOutBtn = (
-    <button
-      type="button"
-      onClick={() => {
-        signOut();
-        toast.success("Signed out");
-      }}
-      className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold ring-1 ring-[var(--web-border)] hover:bg-[var(--web-bg)]"
-    >
-      <LogOut className="h-4 w-4" />
-      Sign out
-    </button>
-  );
+  const handleSignOut = () => {
+    signOut();
+    toast.success("Signed out");
+  };
+
+  const handleResolveReport = (reportId: string) => {
+    resolveReport(reportId);
+    setResolvedReportIds((current) => new Set(current).add(reportId));
+    toast.success("Report marked resolved");
+  };
+
+  const handleEscalateReport = (report: (typeof displayReports)[number]) => {
+    createBountyFromReport(report.id, { placeId: report.placeId, type: report.type });
+    setEscalatedReportIds((current) => new Set(current).add(report.id));
+    toast.success("Scout re-verification bounty created");
+  };
 
   const dashboard = (
-    <>
-      <div className={`${webCard} mb-6 flex flex-wrap items-center justify-between gap-3 p-4`}>
-        <div className="flex items-center gap-3">
-          <Shield className="h-5 w-5 text-[var(--web-olive)]" />
+    <div className="space-y-8">
+      {activeSection === "#overview" && (
+        <>
+          <section id="overview" className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(20rem,0.6fr)]">
+            <div className={`${dashboardCard} overflow-hidden bg-slate-950 p-6 text-white`}>
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-white/50">
+                    Operations overview
+                  </p>
+                  <h2 className="mt-3 font-display text-3xl font-bold tracking-tight">
+                    Platform control center
+                  </h2>
+                  <p className="mt-2 max-w-2xl text-sm leading-6 text-white/60">
+                    Review incoming listings, resolve community reports, approve scout payouts, and keep the
+                    Addis catalog healthy from one separate admin workspace.
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-white/10 px-4 py-3 text-sm">
+                  {isLoading ? "Syncing live data..." : "Live data ready"}
+                </div>
+              </div>
+            </div>
+
+            <div className={`${dashboardCard} p-6`}>
+              <div className="flex items-center gap-3">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100">
+                  <Shield className="h-5 w-5" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold">{user.name}</p>
+                  <p className="text-xs text-slate-500">{user.email}</p>
+                </div>
+              </div>
+              <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
+                <StatusPill label="Role" value="Admin" />
+                <StatusPill label="Access" value="Full" />
+              </div>
+            </div>
+          </section>
+
+          <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+            <DashboardMetric label="Users" value={stats?.users ?? "—"} icon={Users} />
+            <DashboardMetric label="Places" value={stats?.places ?? "—"} icon={Landmark} />
+            <DashboardMetric label="Reports" value={stats?.reports ?? displayReports.length} icon={FileWarning} />
+            <DashboardMetric
+              label="Open bounties"
+              value={bounties.filter((b) => b.status === "open").length}
+              icon={Activity}
+            />
+            <DashboardMetric label="Pending review" value={stats?.pendingSubmissions ?? pending.length} icon={ClipboardCheck} />
+            <DashboardMetric label="Places pending" value={(stats as { pendingPlaces?: number })?.pendingPlaces ?? 0} icon={AlertTriangle} />
+          </section>
+        </>
+      )}
+
+      {activeSection === "#listings" && (
+        <section id="listings" className={`${dashboardCard} p-5 md:p-6`}>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="font-semibold text-[var(--web-brown-dark)]">{user.name}</p>
-            <p className="text-xs text-[var(--web-muted)]">{user.email}</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
+              Listing operations
+            </p>
+            <h2 className="mt-1 font-display text-xl font-bold">Manage every place and event</h2>
           </div>
+          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+            Admin scope
+          </span>
         </div>
-        {isLoading && <span className="text-xs text-[var(--web-muted)]">Syncing…</span>}
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <WebStatCard
-          label="Users"
-          value={stats?.users ?? "—"}
-        />
-        <WebStatCard label="Places" value={stats?.places ?? "—"} />
-        <WebStatCard label="Reports" value={stats?.reports ?? displayReports.length} />
-        <WebStatCard label="Open bounties" value={bounties.filter((b) => b.status === "open").length} />
-        <WebStatCard label="Pending review" value={stats?.pendingSubmissions ?? pending.length} />
-        <WebStatCard
-          label="Places pending"
-          value={(stats as { pendingPlaces?: number })?.pendingPlaces ?? 0}
-        />
-      </div>
-
-      <div className="mt-8">
         <ManageListingsPanel
           mode="admin"
           role="admin"
           variant="web"
           onChanged={() => void refresh()}
         />
-      </div>
+      </section>
+      )}
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-2">
-        <section>
-          <h2 className="mb-4 font-display text-xl font-bold text-[var(--web-brown-dark)]">
-            Scout submissions
-          </h2>
+      {activeSection === "#payouts" && (
+        <section id="payouts" className={`${dashboardCard} p-5 md:p-6`}>
+          <div className="mb-5 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
+                Scout payouts
+              </p>
+              <h2 className="mt-1 font-display text-xl font-bold">Pending submissions</h2>
+            </div>
+            <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+              {pending.length} pending
+            </span>
+          </div>
           {pending.length === 0 ? (
-            <p className={`${webCard} p-4 text-sm text-[var(--web-muted)]`}>No pending submissions.</p>
+            <EmptyState>No pending scout submissions.</EmptyState>
           ) : (
-            pending.map((s) => (
-              <div key={s.id ?? s.bountyId + s.note} className={`${webCard} mb-3 p-4`}>
-                <p className="font-semibold text-[var(--web-brown-dark)]">{s.missionTitle}</p>
-                <p className="text-sm text-[var(--web-muted)]">{s.note}</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (s.id) approveSubmission(s.id);
-                    else approveBounty(s.bountyId);
-                    void refresh();
-                    void syncFromApi();
-                    toast.success(`Approved +${s.reward} ETB`);
-                  }}
-                  className="mt-3 rounded-full bg-[var(--web-olive)] px-4 py-1.5 text-xs font-semibold text-white"
-                >
-                  Approve & pay TeleBirr
-                </button>
-              </div>
-            ))
+            <div className="space-y-3">
+              {pending.map((s) => (
+                <div key={s.id ?? s.bountyId + s.note} className="rounded-2xl border border-slate-200 p-4">
+                  <p className="font-semibold">{s.missionTitle}</p>
+                  <p className="mt-1 text-sm text-slate-500">{s.note}</p>
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                    <span className="text-sm font-semibold text-slate-700">{s.reward} ETB payout</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (s.id) approveSubmission(s.id);
+                        else approveBounty(s.bountyId);
+                        void refresh();
+                        void syncFromApi();
+                        toast.success(`Approved +${s.reward} ETB`);
+                      }}
+                      className="rounded-full bg-slate-950 px-4 py-2 text-xs font-semibold text-white"
+                    >
+                      Approve & pay TeleBirr
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
           )}
         </section>
-        <section>
-          <h2 className="mb-4 font-display text-xl font-bold text-[var(--web-brown-dark)]">
-            Content moderation
-          </h2>
-          {displayReports.length === 0 ? (
-            <p className={`${webCard} p-4 text-sm text-[var(--web-muted)]`}>No reports yet.</p>
-          ) : (
-            displayReports.map((r) => (
-              <div key={r.id} className={`${webCard} mb-3 p-4 text-sm`}>
-                <p className="font-semibold text-[var(--web-brown-dark)]">
-                  {getById(r.placeId)?.name ?? r.placeId}
-                </p>
-                <p className="text-[var(--web-muted)]">
-                  {r.type}: {r.message}
-                </p>
-                {r.bountyCreated && (
-                  <p className="mt-1 text-xs text-[var(--web-tan)]">Auto-bounty created</p>
-                )}
-              </div>
-            ))
-          )}
-        </section>
-      </div>
+      )}
 
-      <p className="mt-8 text-center text-xs text-[var(--web-muted)]">
-        <Link to="/" className="font-semibold text-[var(--web-tan)]">
-          Return to public site
-        </Link>
-      </p>
-    </>
+      {activeSection === "#moderation" && (
+        <section id="moderation" className={`${dashboardCard} p-5 md:p-6`}>
+          <div className="mb-5 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
+                Moderation
+              </p>
+              <h2 className="mt-1 font-display text-xl font-bold">Content reports</h2>
+            </div>
+            <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
+              {displayReports.length} reports
+            </span>
+          </div>
+          {displayReports.length === 0 ? (
+            <EmptyState>No reports yet.</EmptyState>
+          ) : (
+            <div className="space-y-3">
+              {displayReports.map((r) => (
+                <div key={r.id} className="rounded-2xl border border-slate-200 p-4 text-sm">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="font-semibold">{getById(r.placeId)?.name ?? r.placeId}</p>
+                      <p className="mt-1 text-slate-500">
+                        {r.type}: {r.message}
+                      </p>
+                    </div>
+                    {r.bountyCreated && (
+                      <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+                        Auto-bounty
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleResolveReport(r.id)}
+                      className="rounded-full bg-slate-950 px-4 py-2 text-xs font-semibold text-white"
+                    >
+                      Mark resolved
+                    </button>
+                    <button
+                      type="button"
+                      disabled={r.bountyCreated || escalatedReportIds.has(r.id)}
+                      onClick={() => handleEscalateReport(r)}
+                      className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {r.bountyCreated || escalatedReportIds.has(r.id) ? "Bounty created" : "Create scout bounty"}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {activeSection === "#controls" && (
+      <section id="controls" className={`${dashboardCard} p-5 md:p-6`}>
+        <div className="mb-5">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
+            Controls
+          </p>
+          <h2 className="mt-1 font-display text-xl font-bold">Admin workspace tools</h2>
+        </div>
+        <div className="grid gap-3 md:grid-cols-3">
+          {[
+            ["Role permissions", "Admin-only approval and moderation actions are enforced by the API."],
+            ["Catalog quality", "Review pending listings and keep public discovery data clean."],
+            ["Scout operations", "Approve valid submissions and trigger payout workflows."],
+          ].map(([title, description]) => (
+            <div key={title} className="rounded-2xl border border-slate-200 p-4">
+              <p className="font-semibold">{title}</p>
+              <p className="mt-2 text-sm leading-6 text-slate-500">{description}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      )}
+    </div>
   );
 
-  const web = (
-    <WebPageShell
+  return (
+    <PortalDashboardShell
+      brand="Admin"
       title="Admin dashboard"
-      subtitle="Moderation, scout payouts, and platform health"
-      headerExtra={signOutBtn}
+      subtitle="Moderation, approvals, scout payouts, and platform health"
+      userName={user.name}
+      userEmail={user.email}
+      icon={Shield}
+      navItems={adminNavItems}
+      activeHref={activeSection}
+      onNavigate={(item) => setActiveSection(item.href)}
+      onSignOut={handleSignOut}
+      actions={
+        <>
+          <button
+            type="button"
+            onClick={() => void refresh()}
+            className="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            {isLoading ? "Syncing..." : "Refresh data"}
+          </button>
+          <Link
+            to="/"
+            className="rounded-2xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+          >
+            Public site
+          </Link>
+        </>
+      }
     >
       {dashboard}
-    </WebPageShell>
+    </PortalDashboardShell>
   );
-
-  const mobile = (
-    <AppShell hideNav>
-      <header className="flex items-center justify-between px-5 pt-6">
-        <div className="flex items-center gap-2">
-          <Shield className="h-5 w-5 text-primary" />
-          <h1 className="font-display text-2xl font-bold">Admin</h1>
-        </div>
-        <button type="button" onClick={() => signOut()} className="text-xs font-semibold text-primary">
-          Sign out
-        </button>
-      </header>
-      <p className="px-5 text-xs text-muted-foreground">{user.email}</p>
-      <div className="mx-4 mt-4 grid grid-cols-2 gap-2">
-        <Stat label="Users" value={stats?.users ?? "—"} />
-        <Stat label="Reports" value={stats?.reports ?? displayReports.length} />
-        <Stat label="Pending" value={stats?.pendingSubmissions ?? pending.length} />
-        <Stat label="Places" value={stats?.places ?? "—"} />
-      </div>
-      <section className="mt-6 px-4">
-        <h2 className="mb-2 font-bold">Scout submissions</h2>
-        {pending.map((s) => (
-          <div key={s.id ?? `${s.bountyId}-${s.note}`} className="mb-2 rounded-xl bg-card p-3 ring-1 ring-border">
-            <p className="text-sm font-semibold">{s.missionTitle}</p>
-            <p className="text-xs text-muted-foreground">{s.note}</p>
-            <button
-              type="button"
-              onClick={() => {
-                if (s.id) approveSubmission(s.id);
-                else approveBounty(s.bountyId);
-                void refresh();
-                void syncFromApi();
-                toast.success(`Approved +${s.reward} ETB`);
-              }}
-              className="mt-2 rounded-lg bg-success px-3 py-1 text-xs font-semibold text-success-foreground"
-            >
-              Approve
-            </button>
-          </div>
-        ))}
-      </section>
-      <section className="mt-6 px-4 pb-8">
-        <h2 className="mb-2 font-bold">Reports</h2>
-        {displayReports.map((r) => (
-          <div key={r.id} className="mb-2 rounded-xl bg-card p-3 text-sm ring-1 ring-border">
-            <p className="font-semibold">{getById(r.placeId)?.name ?? r.placeId}</p>
-            <p className="text-muted-foreground">
-              {r.type}: {r.message}
-            </p>
-          </div>
-        ))}
-      </section>
-    </AppShell>
-  );
-
-  return <ResponsiveLayout web={web} mobile={mobile} />;
 }
 
-function Stat({ label, value }: { label: string; value: string | number }) {
+function DashboardMetric({
+  label,
+  value,
+  icon: Icon,
+}: {
+  label: string;
+  value: string | number;
+  icon: LucideIcon;
+}) {
   return (
-    <div className="rounded-xl bg-card p-3 text-center ring-1 ring-border">
-      <p className="font-display text-xl font-bold">{value}</p>
-      <p className="text-[10px] uppercase text-muted-foreground">{label}</p>
+    <div className={`${dashboardCard} p-5`}>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">{label}</p>
+        <Icon className="h-4 w-4 text-slate-400" />
+      </div>
+      <p className="mt-4 font-display text-3xl font-bold tracking-tight">{value}</p>
+    </div>
+  );
+}
+
+function StatusPill({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl bg-slate-100 px-3 py-2">
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{label}</p>
+      <p className="mt-1 text-sm font-semibold">{value}</p>
+    </div>
+  );
+}
+
+function EmptyState({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+      {children}
     </div>
   );
 }

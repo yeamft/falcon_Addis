@@ -1,9 +1,16 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { ChevronDown, Compass, MapPin, Search } from "lucide-react";
+import { Calendar, ChevronDown, Compass, MapPin, Search, Store } from "lucide-react";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
@@ -16,6 +23,11 @@ const navLinks = [
   { to: "/events", label: "Events" },
   { to: "/trips", label: "Trips" },
   { to: "/map", label: "Map" },
+] as const;
+
+const partnerLinks = [
+  { to: "/business-register", label: "Register business", icon: Store },
+  { to: "/organizer-register", label: "Register organizer", icon: Calendar },
 ] as const;
 
 export function WebHeader({
@@ -80,6 +92,26 @@ export function WebHeader({
         </nav>
 
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" className="hidden gap-1.5 font-medium lg:inline-flex">
+                Partners
+                <ChevronDown className="h-4 w-4 opacity-60" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel>Partner access</DropdownMenuLabel>
+              {partnerLinks.map(({ to, label, icon: Icon }) => (
+                <DropdownMenuItem key={to} asChild>
+                  <Link to={to}>
+                    <Icon className="h-4 w-4" />
+                    {label}
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
           <LanguageToggle className="hidden border-0 bg-transparent p-2 text-sm font-medium text-muted-foreground hover:text-foreground sm:flex" />
           <Badge variant="outline" className="hidden font-semibold sm:inline-flex">
             {lang === "am" ? "አማ" : "EN"}

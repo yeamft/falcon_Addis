@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { MapPin, Search, Shield, Sparkles, Store } from "lucide-react";
+import { Calendar, MapPin, Search, Shield, Sparkles, Store } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -103,9 +103,16 @@ export function WebHeroSearch({
         </Button>
         <Separator orientation="vertical" className="hidden h-4 sm:block" />
         <Button variant="link" className="h-auto gap-1 p-0" asChild>
-          <Link to="/business-login">
+          <Link to="/business-register">
             <Store className="h-3.5 w-3.5" />
-            Business login
+            Register business
+          </Link>
+        </Button>
+        <Separator orientation="vertical" className="hidden h-4 sm:block" />
+        <Button variant="link" className="h-auto gap-1 p-0" asChild>
+          <Link to="/organizer-register">
+            <Calendar className="h-3.5 w-3.5" />
+            Register organizer
           </Link>
         </Button>
         <Separator orientation="vertical" className="hidden h-4 sm:block" />

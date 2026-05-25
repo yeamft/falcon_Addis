@@ -17,10 +17,12 @@ import { ManageListingsPanel } from "@/components/portal/ManageListingsPanel";
 import { PortalAccessGate, PortalDashboardShell, type PortalNavItem } from "@/components/portal/PortalDashboardShell";
 import { useAdminDashboard } from "@/hooks/use-admin-dashboard";
 import { useAppStore } from "@/hooks/use-app-store";
+import { apiClient } from "@/lib/api-client";
 import { usePlacesCatalog } from "@/lib/places-catalog";
 
 const adminNavItems: PortalNavItem[] = [
   { label: "Overview", href: "#overview", icon: BarChart3 },
+  { label: "Applications", href: "#applications", icon: Users },
   { label: "Listings", href: "#listings", icon: Landmark },
   { label: "Scout payouts", href: "#payouts", icon: ClipboardCheck },
   { label: "Moderation", href: "#moderation", icon: FileWarning },
@@ -50,6 +52,7 @@ function AdminPage() {
   const [activeSection, setActiveSection] = useState(adminNavItems[0].href);
   const [resolvedReportIds, setResolvedReportIds] = useState<Set<string>>(() => new Set());
   const [escalatedReportIds, setEscalatedReportIds] = useState<Set<string>>(() => new Set());
+  const [processedApplicationIds, setProcessedApplicationIds] = useState<Set<string>>(() => new Set());
   const isAdmin = user?.role === "admin";
   const { getById } = usePlacesCatalog();
   const { data: adminData, refresh, isLoading } = useAdminDashboard(isAdmin);
@@ -107,6 +110,9 @@ function AdminPage() {
         }))
       : reports;
   const displayReports = allDisplayReports.filter((report) => !resolvedReportIds.has(report.id));
+  const roleApplications = (adminData?.roleApplications ?? []).filter(
+    (application) => !processedApplicationIds.has(application.id),
+  );
 
   const handleSignOut = () => {
     signOut();
@@ -123,6 +129,20 @@ function AdminPage() {
     createBountyFromReport(report.id, { placeId: report.placeId, type: report.type });
     setEscalatedReportIds((current) => new Set(current).add(report.id));
     toast.success("Scout re-verification bounty created");
+  };
+
+  const handleApproveApplication = async (applicationId: string) => {
+    await apiClient.approveRoleApplication(applicationId);
+    setProcessedApplicationIds((current) => new Set(current).add(applicationId));
+    void refresh();
+    toast.success("Account approved. User can now log in.");
+  };
+
+  const handleRejectApplication = async (applicationId: string) => {
+    await apiClient.rejectRoleApplication(applicationId);
+    setProcessedApplicationIds((current) => new Set(current).add(applicationId));
+    void refresh();
+    toast.success("Application rejected");
   };
 
   const dashboard = (
@@ -171,6 +191,7 @@ function AdminPage() {
             <DashboardMetric label="Users" value={stats?.users ?? "—"} icon={Users} />
             <DashboardMetric label="Places" value={stats?.places ?? "—"} icon={Landmark} />
             <DashboardMetric label="Reports" value={stats?.reports ?? displayReports.length} icon={FileWarning} />
+            <DashboardMetric label="Applications" value={roleApplications.length} icon={Users} />
             <DashboardMetric
               label="Open bounties"
               value={bounties.filter((b) => b.status === "open").length}
@@ -180,6 +201,70 @@ function AdminPage() {
             <DashboardMetric label="Places pending" value={(stats as { pendingPlaces?: number })?.pendingPlaces ?? 0} icon={AlertTriangle} />
           </section>
         </>
+      )}
+
+      {activeSection === "#applications" && (
+        <section id="applications" className={`${dashboardCard} p-5 md:p-6`}>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
+                Account approvals
+              </p>
+              <h2 className="mt-1 font-display text-xl font-bold">
+                Business and event organizer applications
+              </h2>
+            </div>
+            <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+              {roleApplications.length} pending
+            </span>
+          </div>
+          {roleApplications.length === 0 ? (
+            <EmptyState>No pending business or organizer applications.</EmptyState>
+          ) : (
+            <div className="grid gap-3 xl:grid-cols-2">
+              {roleApplications.map((application) => (
+                <div key={application.id} className="rounded-2xl border border-slate-200 p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="font-semibold">{application.organizationName}</p>
+                      <p className="mt-1 text-sm text-slate-500">
+                        {application.name} · {application.email}
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold capitalize text-slate-600">
+                      {application.requestedRole}
+                    </span>
+                  </div>
+                  <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+                    <InfoItem label="Neighborhood" value={application.neighborhood ?? "Not provided"} />
+                    <InfoItem label="Phone" value={application.phone ?? "Not provided"} />
+                  </dl>
+                  {application.notes && (
+                    <p className="mt-4 rounded-2xl bg-slate-50 p-3 text-sm leading-6 text-slate-600">
+                      {application.notes}
+                    </p>
+                  )}
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleApproveApplication(application.id)}
+                      className="rounded-full bg-slate-950 px-4 py-2 text-xs font-semibold text-white"
+                    >
+                      Approve account
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleRejectApplication(application.id)}
+                      className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       )}
 
       {activeSection === "#listings" && (
@@ -389,6 +474,15 @@ function StatusPill({ label, value }: { label: string; value: string }) {
     <div className="rounded-2xl bg-slate-100 px-3 py-2">
       <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{label}</p>
       <p className="mt-1 text-sm font-semibold">{value}</p>
+    </div>
+  );
+}
+
+function InfoItem({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl bg-slate-50 px-3 py-2">
+      <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{label}</dt>
+      <dd className="mt-1 font-semibold text-slate-800">{value}</dd>
     </div>
   );
 }

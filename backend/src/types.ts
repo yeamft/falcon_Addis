@@ -8,6 +8,22 @@ export interface AuthUser {
   role: UserRole;
 }
 
+export interface RoleApplication {
+  id: string;
+  name: string;
+  email: string;
+  passwordHash: string;
+  requestedRole: Extract<UserRole, "business" | "organizer">;
+  organizationName: string;
+  phone?: string;
+  neighborhood?: string;
+  notes?: string;
+  status: "pending" | "approved" | "rejected";
+  createdAt: string;
+  reviewedAt?: string;
+  reviewedBy?: string;
+}
+
 export type PlaceKind = "place" | "event";
 export type PlaceStatus = "active" | "pending";
 

@@ -212,6 +212,12 @@ function ScoutPage() {
         </div>
         <p className="mt-3 text-xs opacity-90">{t("telebirr")}: {user?.telebirrPhone ?? "+251911234567"}</p>
       </div>
+      {user?.role === "scout" && (
+        <section className="mt-6 px-4">
+          <h2 className="mb-3 font-display text-lg font-bold">Register place data</h2>
+          <ManageListingsPanel mode="scout" role="scout" variant="card" />
+        </section>
+      )}
       <section className="mt-6 px-4">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-display text-lg font-bold">Bounty marketplace</h2>

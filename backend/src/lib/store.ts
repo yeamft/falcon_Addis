@@ -7,6 +7,7 @@ import type {
   Place,
   PlaceReviewRecord,
   ReportIssue,
+  RoleApplication,
   SavedPlaceRecord,
   ScoutSubmission,
   Trip,
@@ -77,6 +78,7 @@ export const db = {
       role: "organizer",
     },
   ] as AuthUser[],
+  roleApplications: [] as RoleApplication[],
   places: [
     seedPlace({
       id: "yod-abyssinia",

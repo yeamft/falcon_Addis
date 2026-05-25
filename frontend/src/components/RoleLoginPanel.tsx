@@ -24,6 +24,7 @@ const portalMeta = {
     role: "business" as const,
     welcome: "Business owner",
     dashboardTo: "/business" as const,
+    registerTo: "/business-register" as const,
   },
   organizer: {
     icon: Calendar,
@@ -33,6 +34,7 @@ const portalMeta = {
     role: "organizer" as const,
     welcome: "Organizer",
     dashboardTo: "/organizer" as const,
+    registerTo: "/organizer-register" as const,
   },
 };
 
@@ -207,6 +209,17 @@ export function RoleLoginPanel({
       >
         Demo: {meta.demo.email} / {meta.demo.password}
       </p>
+
+      {"registerTo" in meta && (
+        <Link
+          to={meta.registerTo}
+          className={`mt-3 block text-center text-sm font-semibold ${
+            variant === "web" ? "text-[var(--web-brown-dark)]" : "text-primary"
+          }`}
+        >
+          Need access? Register for admin approval
+        </Link>
+      )}
 
       <Link
         to="/"

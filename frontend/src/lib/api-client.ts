@@ -13,6 +13,21 @@ export interface ApiUser {
   neighborhood?: string;
 }
 
+export interface ApiRoleApplication {
+  id: string;
+  name: string;
+  email: string;
+  requestedRole: "business" | "organizer";
+  organizationName: string;
+  phone?: string;
+  neighborhood?: string;
+  notes?: string;
+  status: "pending" | "approved" | "rejected";
+  createdAt: string;
+  reviewedAt?: string;
+  reviewedBy?: string;
+}
+
 export type ApiPlaceKind = "place" | "event";
 export type ApiPlaceStatus = "active" | "pending";
 
@@ -107,6 +122,21 @@ export const apiClient = {
     return data;
   },
 
+  applyForRole: (input: {
+    name: string;
+    email: string;
+    password: string;
+    requestedRole: "business" | "organizer";
+    organizationName: string;
+    phone?: string;
+    neighborhood?: string;
+    notes?: string;
+  }) =>
+    request<{ application: ApiRoleApplication }>("/auth/role-applications", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+
   me: () => request<{ user: ApiUser }>("/auth/me"),
 
   loginAsRole: async (role: UserRole) => {
@@ -150,9 +180,16 @@ export const apiClient = {
 
   getAdminDashboard: () =>
     request<{
-      stats: { users: number; places: number; reports: number; pendingSubmissions: number };
+      stats: {
+        users: number;
+        places: number;
+        reports: number;
+        pendingSubmissions: number;
+        pendingRoleApplications?: number;
+      };
       reports: unknown[];
       submissions: { id: string; bountyId: string; note: string; status: string }[];
+      roleApplications?: ApiRoleApplication[];
     }>("/admin/dashboard"),
 
   claimBounty: (bountyId: string) => request(`/scout/bounties/${bountyId}/claim`, { method: "POST" }),
@@ -165,6 +202,18 @@ export const apiClient = {
 
   approveSubmission: (submissionId: string) =>
     request(`/admin/submissions/${submissionId}/approve`, { method: "POST" }),
+
+  approveRoleApplication: (applicationId: string) =>
+    request<{ application: ApiRoleApplication; user: ApiUser }>(
+      `/admin/role-applications/${applicationId}/approve`,
+      { method: "POST" },
+    ),
+
+  rejectRoleApplication: (applicationId: string) =>
+    request<{ application: ApiRoleApplication }>(
+      `/admin/role-applications/${applicationId}/reject`,
+      { method: "POST" },
+    ),
 
   reportPlace: (placeId: string, type: string, message: string) =>
     request(`/places/${placeId}/reports`, { method: "POST", body: JSON.stringify({ type, message }) }),

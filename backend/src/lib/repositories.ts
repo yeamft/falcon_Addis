@@ -10,6 +10,7 @@ import type {
   Place,
   PlaceReviewRecord,
   ReportIssue,
+  RoleApplication,
   ScoutSubmission,
   Trip,
   UserActivity,
@@ -185,6 +186,80 @@ export const repositories = {
           console.warn(`ensureDemoPasswords ${demo.email}:`, err);
         }
       }
+    },
+  },
+
+  roleApplications: {
+    async allPending() {
+      return db.roleApplications.filter((application) => application.status === "pending");
+    },
+    async findPendingByEmail(email: string) {
+      const normalized = email.toLowerCase();
+      return (
+        db.roleApplications.find(
+          (application) =>
+            application.email.toLowerCase() === normalized && application.status === "pending",
+        ) ?? null
+      );
+    },
+    async create(input: {
+      name: string;
+      email: string;
+      passwordHash: string;
+      requestedRole: RoleApplication["requestedRole"];
+      organizationName: string;
+      phone?: string;
+      neighborhood?: string;
+      notes?: string;
+    }) {
+      const application: RoleApplication = {
+        id: `role-app-${Date.now()}`,
+        name: input.name,
+        email: input.email.toLowerCase(),
+        passwordHash: input.passwordHash,
+        requestedRole: input.requestedRole,
+        organizationName: input.organizationName,
+        phone: input.phone,
+        neighborhood: input.neighborhood,
+        notes: input.notes,
+        status: "pending",
+        createdAt: new Date().toISOString(),
+      };
+      db.roleApplications.unshift(application);
+      return application;
+    },
+    async approve(id: string, adminId: string) {
+      const application = db.roleApplications.find((item) => item.id === id);
+      if (!application || application.status !== "pending") return null;
+
+      const existing = await repositories.users.findByEmail(application.email);
+      if (existing) {
+        application.status = "rejected";
+        application.reviewedAt = new Date().toISOString();
+        application.reviewedBy = adminId;
+        throw new Error("Email already registered");
+      }
+
+      const user = await repositories.users.create({
+        name: application.name,
+        email: application.email,
+        passwordHash: application.passwordHash,
+        role: application.requestedRole,
+        neighborhood: application.neighborhood,
+      });
+
+      application.status = "approved";
+      application.reviewedAt = new Date().toISOString();
+      application.reviewedBy = adminId;
+      return { application, user };
+    },
+    async reject(id: string, adminId: string) {
+      const application = db.roleApplications.find((item) => item.id === id);
+      if (!application || application.status !== "pending") return null;
+      application.status = "rejected";
+      application.reviewedAt = new Date().toISOString();
+      application.reviewedBy = adminId;
+      return application;
     },
   },
 

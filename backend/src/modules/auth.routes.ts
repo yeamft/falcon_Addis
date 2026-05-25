@@ -22,6 +22,17 @@ const registerSchema = z.object({
   neighborhood: z.string().optional(),
 });
 
+const roleApplicationSchema = z.object({
+  name: z.string().min(2),
+  email: z.string().email(),
+  password: z.string().min(6),
+  requestedRole: z.enum(["business", "organizer"]),
+  organizationName: z.string().min(2),
+  phone: z.string().optional(),
+  neighborhood: z.string().optional(),
+  notes: z.string().optional(),
+});
+
 router.post("/register", validateBody(registerSchema), async (req, res) => {
   const { name, email, password, neighborhood } = req.body as z.infer<typeof registerSchema>;
   const existing = await repositories.users.findByEmail(email);
@@ -41,6 +52,39 @@ router.post("/register", validateBody(registerSchema), async (req, res) => {
   });
   const { passwordHash: _passwordHash, ...safeUser } = user;
   return res.status(201).json({ token, user: safeUser });
+});
+
+router.post("/role-applications", validateBody(roleApplicationSchema), async (req, res) => {
+  const {
+    name,
+    email,
+    password,
+    requestedRole,
+    organizationName,
+    phone,
+    neighborhood,
+    notes,
+  } = req.body as z.infer<typeof roleApplicationSchema>;
+
+  const existing = await repositories.users.findByEmail(email);
+  if (existing) return res.status(409).json({ message: "Email already registered" });
+
+  const pending = await repositories.roleApplications.findPendingByEmail(email);
+  if (pending) return res.status(409).json({ message: "Application already pending admin approval" });
+
+  const passwordHash = await bcrypt.hash(password, 10);
+  const application = await repositories.roleApplications.create({
+    name,
+    email,
+    passwordHash,
+    requestedRole,
+    organizationName,
+    phone,
+    neighborhood,
+    notes,
+  });
+  const { passwordHash: _passwordHash, ...safeApplication } = application;
+  return res.status(201).json({ application: safeApplication });
 });
 
 router.post("/login", validateBody(loginSchema), async (req, res, next) => {

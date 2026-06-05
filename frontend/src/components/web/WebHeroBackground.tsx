@@ -1,27 +1,35 @@
-import { useState } from "react";
+import eventOne from "@/assets/event-1.jpg";
+import placeOne from "@/assets/place-1.jpg";
+import placeTwo from "@/assets/place-2.jpg";
+import placeThree from "@/assets/place-3.jpg";
+import placeFour from "@/assets/place-4.jpg";
 
-/** Bundled first (works offline); then CDN fallbacks */
-const HERO_IMAGES = [
-  "/images/hero-addis.jpg",
-  "https://images.unsplash.com/photo-1578662996442-48f60103fc96?auto=format&fit=crop&w=1920&q=85",
-  "https://images.unsplash.com/photo-1548013146-72479768bada?auto=format&fit=crop&w=1920&q=85",
+const TRENDING_BACKGROUNDS = [
+  { src: placeOne, label: "Trending café in Addis Ababa" },
+  { src: placeTwo, label: "Popular restaurant in Addis Ababa" },
+  { src: eventOne, label: "Live event in Addis Ababa" },
+  { src: placeThree, label: "Scout verified cultural place" },
+  { src: placeFour, label: "Trending outdoor destination" },
 ] as const;
 
-export function WebHeroBackground() {
-  const [index, setIndex] = useState(0);
+const SCROLLING_BACKGROUNDS = [...TRENDING_BACKGROUNDS, ...TRENDING_BACKGROUNDS];
 
+export function WebHeroBackground() {
   return (
     <div className="web-hero-media" aria-hidden>
-      <img
-        src={HERO_IMAGES[index]}
-        alt=""
-        className="web-hero-media__img"
-        fetchPriority="high"
-        decoding="async"
-        onError={() => {
-          setIndex((i) => (i < HERO_IMAGES.length - 1 ? i + 1 : i));
-        }}
-      />
+      <div className="web-hero-media__track">
+        {SCROLLING_BACKGROUNDS.map((image, index) => (
+          <div className="web-hero-media__panel" key={`${image.label}-${index}`}>
+            <img
+              src={image.src}
+              alt=""
+              className="web-hero-media__img"
+              fetchPriority={index === 0 ? "high" : "auto"}
+              decoding="async"
+            />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

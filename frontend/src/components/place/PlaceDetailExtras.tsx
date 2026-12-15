@@ -35,7 +35,7 @@ export function PlaceDetailExtras({
   const details = buildPlaceDetails(place);
   const menuGroups = menuByCategory(details.menu);
   const card = variant === "web" ? cardWeb : cardMobile;
-  const titleClass = variant === "web" ? "web-section-title flex items-center gap-2" : "font-display text-base font-bold";
+  const titleClass = variant === "web" ? "web-section-title flex items-center gap-2" : "flex items-center gap-2 font-display text-base font-bold";
   const mutedClass = variant === "web" ? "text-[var(--web-muted)]" : "text-muted-foreground";
   const textClass = variant === "web" ? "text-[var(--web-brown-dark)]" : "text-foreground";
 

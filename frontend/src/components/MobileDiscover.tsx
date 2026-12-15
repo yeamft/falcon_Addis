@@ -1,18 +1,23 @@
 import { Link } from "@tanstack/react-router";
-import { Search, MapPin, X } from "lucide-react";
+import {
+  CalendarDays,
+  Landmark,
+  type LucideIcon,
+  Route,
+  Search,
+  UtensilsCrossed,
+  X,
+} from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { DiscoverFiltersBar } from "@/components/DiscoverFilters";
-import { MapExplorer } from "@/components/MapExplorer";
 import { PlaceCard } from "@/components/PlaceCard";
+import { PlaceRow } from "@/components/PlaceRow";
 import { useAppStore } from "@/hooks/use-app-store";
-import { useI18n } from "@/i18n/context";
 import { buildHomeShelves } from "@/lib/home-shelves";
 import { filterDestinations } from "@/lib/mock-data";
 import { usePlacesCatalog } from "@/lib/places-catalog";
 
 export function MobileDiscover() {
   const { user, discover, setDiscover } = useAppStore();
-  const { t } = useI18n();
   const { destinations, events } = usePlacesCatalog();
 
   const filteredDestinations = filterDestinations(destinations, {
@@ -27,16 +32,8 @@ export function MobileDiscover() {
     vibe: discover.vibe,
   });
 
-  const filteredEvents = filterDestinations(events, {
-    query: discover.query,
-    neighborhood: discover.neighborhood,
-    chip: "All",
-  });
-
-  const showEventsOnly = discover.chip === "Events";
   const browsing = Boolean(
     discover.query ||
-    (discover.chip && discover.chip !== "All") ||
     discover.quickCategory ||
     discover.neighborhood ||
     discover.priceLevel ||
@@ -47,119 +44,169 @@ export function MobileDiscover() {
   );
   const shelves = browsing ? [] : buildHomeShelves(destinations, events);
   const avatarInitial = (user?.name?.[0] ?? "G").toUpperCase();
-  const center: [number, number] = [8.995, 38.79];
 
   return (
     <AppShell>
-      <header className="px-5 pb-3 pt-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              {user ? `${t("selam")}, ${user.name.split(" ")[0]} 👋` : `${t("selam")} 👋`}
-            </p>
-          </div>
+      <header className="px-5 pt-5">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="font-display text-[28px] leading-tight font-bold">
+            {user ? `Hi, ${user.name.split(" ")[0]}` : "Where to?"}
+          </h1>
           <Link
-            to="/profile"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary"
+            to={user ? "/profile" : "/login"}
+            aria-label={user ? "Your account" : "Sign in"}
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
           >
-            <span className="text-sm font-semibold">{avatarInitial}</span>
+            {avatarInitial}
           </Link>
         </div>
-        <div className="mt-4 flex items-center gap-2 rounded-2xl bg-secondary px-4 py-3">
+        <div className="mt-4 flex items-center gap-2 rounded-2xl bg-secondary px-4">
           <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
           <input
+            type="search"
             value={discover.query}
             onChange={(e) => setDiscover({ query: e.target.value })}
-            placeholder={t("searchPlaceholder")}
-            className="flex-1 bg-transparent text-sm outline-none"
+            placeholder="Search places in Addis"
+            aria-label="Search places"
+            className="h-12 flex-1 bg-transparent text-[15px] outline-none"
           />
+          {discover.query && (
+            <button
+              type="button"
+              onClick={() => setDiscover({ query: "" })}
+              aria-label="Clear search"
+              className="grid h-7 w-7 place-items-center rounded-full text-muted-foreground"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
       </header>
 
-      {discover.neighborhood && (
-        <div className="mx-4 mb-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-3 py-1 text-xs font-semibold text-primary">
-            <MapPin className="h-3 w-3" />
-            {discover.neighborhood}
-            <button type="button" onClick={() => setDiscover({ neighborhood: null })}>
-              <X className="h-3 w-3" />
+      {browsing ? (
+        <section className="mt-5 px-4 pb-6">
+          <div className="mb-3 flex items-center justify-between px-1">
+            <h2 className="font-display text-lg font-bold">
+              {filteredDestinations.length} {filteredDestinations.length === 1 ? "place" : "places"}
+            </h2>
+            <button
+              type="button"
+              onClick={() =>
+                setDiscover({
+                  query: "",
+                  quickCategory: null,
+                  neighborhood: null,
+                  priceLevel: null,
+                  openNow: false,
+                  recentlyVerified: false,
+                  cashOnly: false,
+                  vibe: null,
+                })
+              }
+              className="text-sm font-semibold text-primary"
+            >
+              Clear
             </button>
-          </span>
-        </div>
-      )}
-
-      <DiscoverFiltersBar filters={discover} onChange={setDiscover} />
-
-      {discover.viewMode === "map" && !showEventsOnly ? (
-        <div className="mx-4 mt-4 h-[50vh] min-h-[300px] overflow-hidden rounded-2xl ring-1 ring-border">
-          <MapExplorer
-            places={filteredDestinations}
-            center={center}
-            userLat={center[0]}
-            userLng={center[1]}
-          />
-        </div>
-      ) : showEventsOnly ? (
-        <Section title="Events" subtitle={`${filteredEvents.length} near you`} seeAllTo="/events">
-          <div className="space-y-4 px-4 pb-6">
-            {filteredEvents.map((e) => (
-              <PlaceCard key={e.id} d={e} large />
-            ))}
           </div>
-        </Section>
-      ) : browsing ? (
-        <Section title="Results" subtitle={`${filteredDestinations.length} places`}>
           {filteredDestinations.length === 0 ? (
-            <div className="mx-4 rounded-2xl bg-card p-6 text-center ring-1 ring-border">
-              <p className="font-semibold">No places match your search</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Try a different word or remove a filter.
-              </p>
-            </div>
+            <p className="rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground ring-1 ring-border">
+              No places match.
+            </p>
           ) : (
-            <div className="grid grid-cols-2 gap-3 px-4 pb-6 md:grid-cols-3">
+            <ul className="space-y-2.5">
               {filteredDestinations.map((d) => (
-                <PlaceCard key={d.id} d={d} />
+                <li key={d.id}>
+                  <PlaceRow d={d} />
+                </li>
               ))}
-            </div>
+            </ul>
           )}
-        </Section>
+        </section>
       ) : (
         <>
-          <p className="mx-5 mt-3 text-[11px] text-muted-foreground">
-            Demo listings: names, prices and ratings are examples.
-          </p>
+          <nav aria-label="Shortcuts" className="mt-4 grid grid-cols-4 gap-2 px-4">
+            {SHORTCUTS.map((s) => (
+              <Link
+                key={s.label}
+                to={s.to}
+                onClick={() =>
+                  s.category && setDiscover({ quickCategory: s.category, chip: "All" })
+                }
+                className="flex flex-col items-center gap-1.5 rounded-2xl py-2 text-center text-xs font-semibold"
+              >
+                <span className={`grid h-14 w-14 place-items-center rounded-2xl ${s.tint}`}>
+                  <s.icon className="h-6 w-6" />
+                </span>
+                {s.label}
+              </Link>
+            ))}
+          </nav>
+
           {shelves.map((shelf) => (
             <Section
               key={shelf.id}
               title={shelf.title}
-              subtitle={shelf.subtitle}
               seeAllTo={shelf.id === "events" ? "/events" : "/places"}
             >
               <div className="no-scrollbar flex snap-x gap-3 overflow-x-auto px-4 pb-1">
                 {shelf.items.map((d) => (
-                  <div key={d.id} className="w-[62%] shrink-0 snap-start sm:w-[40%]">
+                  <div key={d.id} className="w-[72%] shrink-0 snap-start sm:w-[42%]">
                     <PlaceCard d={d} />
                   </div>
                 ))}
               </div>
             </Section>
           ))}
-          <div className="h-6" />
+          <p className="mx-5 mt-6 mb-4 text-[11px] text-muted-foreground">
+            Demo listings: prices and ratings are examples.
+          </p>
         </>
       )}
     </AppShell>
   );
 }
 
+const SHORTCUTS: {
+  label: string;
+  to: "/places" | "/events" | "/trips/build";
+  icon: LucideIcon;
+  tint: string;
+  category?: string;
+}[] = [
+  {
+    label: "Eat & drink",
+    to: "/places",
+    icon: UtensilsCrossed,
+    tint: "bg-primary/10 text-primary",
+    category: "restaurants",
+  },
+  {
+    label: "Things to do",
+    to: "/places",
+    icon: Landmark,
+    tint: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+    category: "attractions",
+  },
+  {
+    label: "Events",
+    to: "/events",
+    icon: CalendarDays,
+    tint: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+  },
+  {
+    label: "Plan a day",
+    to: "/trips/build",
+    icon: Route,
+    tint: "bg-sky-500/10 text-sky-700 dark:text-sky-400",
+  },
+];
+
 function Section({
   title,
-  subtitle,
   children,
   seeAllTo,
 }: {
   title: string;
-  subtitle?: string;
   children: React.ReactNode;
   seeAllTo?: string;
 }) {
@@ -168,7 +215,6 @@ function Section({
       <div className="mb-3 flex items-end justify-between px-5">
         <div>
           <h2 className="font-display text-lg font-bold">{title}</h2>
-          {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
         </div>
         {seeAllTo && (
           <Link to={seeAllTo} className="text-xs font-semibold text-primary">

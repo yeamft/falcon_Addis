@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { PlaceCard } from "@/components/PlaceCard";
+import { MobileCategoryChips } from "@/components/MobileCategoryChips";
+import { PlaceRow } from "@/components/PlaceRow";
 import { WebFiltersPanel } from "@/components/web/WebFiltersPanel";
 import { WebPlaceCard } from "@/components/web/WebPlaceCard";
 import { ResponsiveLayout, WebPageShell } from "@/components/web/layout";
@@ -54,7 +55,7 @@ function PlacesPage() {
 
   const mobile = (
     <AppShell>
-      <header className="px-5 pb-3 pt-6">
+      <header className="px-5 pb-3 pt-5">
         <h1 className="font-display text-2xl font-bold">Places</h1>
         <div className="mt-4 flex items-center gap-2 rounded-2xl bg-secondary px-4 py-3">
           <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -66,11 +67,22 @@ function PlacesPage() {
           />
         </div>
       </header>
-      <div className="grid grid-cols-2 gap-3 px-4 pb-8">
-        {filtered.map((d) => (
-          <PlaceCard key={d.id} d={d} />
-        ))}
+      <div className="px-5 pb-3">
+        <MobileCategoryChips places={destinations} />
       </div>
+      {filtered.length === 0 ? (
+        <p className="mx-4 rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground ring-1 ring-border">
+          No places match.
+        </p>
+      ) : (
+        <ul className="space-y-2.5 px-4 pb-8">
+          {filtered.map((d) => (
+            <li key={d.id}>
+              <PlaceRow d={d} />
+            </li>
+          ))}
+        </ul>
+      )}
     </AppShell>
   );
 

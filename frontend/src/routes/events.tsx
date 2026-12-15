@@ -201,7 +201,7 @@ function EventsPage() {
   const mobile = (
     <AppShell>
       <h1 className="sr-only">Events</h1>
-      <div className="px-4 pt-16 pb-6">
+      <div className="px-4 pt-4 pb-6">
         <FeaturedEventsCarousel events={featured} compact />
       </div>
       <div className="px-4">

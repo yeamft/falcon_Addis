@@ -1,10 +1,10 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { Compass, Sparkles, Map, Route, User } from "lucide-react";
+import { CalendarDays, Compass, Map, Route, User } from "lucide-react";
 import { useI18n } from "@/i18n/context";
 
 export const tabs = [
   { to: "/", labelKey: "discover", icon: Compass },
-  { to: "/for-you", labelKey: "forYou", icon: Sparkles },
+  { to: "/events", labelKey: "events", icon: CalendarDays },
   { to: "/map", labelKey: "map", icon: Map },
   { to: "/trips", labelKey: "trips", icon: Route },
   { to: "/profile", labelKey: "profile", icon: User },

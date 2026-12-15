@@ -468,8 +468,8 @@ html.font-amharic {
     z-index: 1;
     pointer-events: none;
     background:
-      linear-gradient(180deg, rgb(28 24 20 / 0.55) 0%, rgb(28 24 20 / 0.75) 55%, rgb(28 24 20 / 0.88) 100%),
-      radial-gradient(ellipse at center, rgb(28 24 20 / 0.55) 0%, rgb(28 24 20 / 0.2) 70%);
+      linear-gradient(180deg, rgb(28 24 20 / 0.38) 0%, rgb(28 24 20 / 0.55) 55%, rgb(28 24 20 / 0.72) 100%),
+      radial-gradient(ellipse at center, rgb(28 24 20 / 0.4) 0%, rgb(28 24 20 / 0.12) 70%);
   }
 
   .web-hero-inner {

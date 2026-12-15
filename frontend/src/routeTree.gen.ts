@@ -17,8 +17,10 @@ import { Route as PlacesRouteImport } from './routes/places'
 import { Route as OrganizerRegisterRouteImport } from './routes/organizer-register'
 import { Route as OrganizerRouteImport } from './routes/organizer'
 import { Route as MapRouteImport } from './routes/map'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as ForYouRouteImport } from './routes/for-you'
 import { Route as EventsRouteImport } from './routes/events'
+import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as BusinessRegisterRouteImport } from './routes/business-register'
 import { Route as BusinessLoginRouteImport } from './routes/business-login'
 import { Route as BusinessRouteImport } from './routes/business'
@@ -30,7 +32,6 @@ import { Route as PlacesIndexRouteImport } from './routes/places.index'
 import { Route as TripsBuildRouteImport } from './routes/trips.build'
 import { Route as TripsIdRouteImport } from './routes/trips.$id'
 import { Route as PlacesIdRouteImport } from './routes/places.$id'
-import { Route as NavigateIdRouteImport } from './routes/navigate.$id'
 
 const TripsRoute = TripsRouteImport.update({
   id: '/trips',
@@ -72,6 +73,11 @@ const MapRoute = MapRouteImport.update({
   path: '/map',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ForYouRoute = ForYouRouteImport.update({
   id: '/for-you',
   path: '/for-you',
@@ -80,6 +86,11 @@ const ForYouRoute = ForYouRouteImport.update({
 const EventsRoute = EventsRouteImport.update({
   id: '/events',
   path: '/events',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardRoute = DashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BusinessRegisterRoute = BusinessRegisterRouteImport.update({
@@ -137,11 +148,6 @@ const PlacesIdRoute = PlacesIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => PlacesRoute,
 } as any)
-const NavigateIdRoute = NavigateIdRouteImport.update({
-  id: '/navigate/$id',
-  path: '/navigate/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -150,8 +156,10 @@ export interface FileRoutesByFullPath {
   '/business': typeof BusinessRoute
   '/business-login': typeof BusinessLoginRoute
   '/business-register': typeof BusinessRegisterRoute
+  '/dashboard': typeof DashboardRoute
   '/events': typeof EventsRoute
   '/for-you': typeof ForYouRoute
+  '/login': typeof LoginRoute
   '/map': typeof MapRoute
   '/organizer': typeof OrganizerRoute
   '/organizer-register': typeof OrganizerRegisterRoute
@@ -160,7 +168,6 @@ export interface FileRoutesByFullPath {
   '/scout': typeof ScoutRoute
   '/settings': typeof SettingsRoute
   '/trips': typeof TripsRouteWithChildren
-  '/navigate/$id': typeof NavigateIdRoute
   '/places/$id': typeof PlacesIdRoute
   '/trips/$id': typeof TripsIdRoute
   '/trips/build': typeof TripsBuildRoute
@@ -174,15 +181,16 @@ export interface FileRoutesByTo {
   '/business': typeof BusinessRoute
   '/business-login': typeof BusinessLoginRoute
   '/business-register': typeof BusinessRegisterRoute
+  '/dashboard': typeof DashboardRoute
   '/events': typeof EventsRoute
   '/for-you': typeof ForYouRoute
+  '/login': typeof LoginRoute
   '/map': typeof MapRoute
   '/organizer': typeof OrganizerRoute
   '/organizer-register': typeof OrganizerRegisterRoute
   '/profile': typeof ProfileRoute
   '/scout': typeof ScoutRoute
   '/settings': typeof SettingsRoute
-  '/navigate/$id': typeof NavigateIdRoute
   '/places/$id': typeof PlacesIdRoute
   '/trips/$id': typeof TripsIdRoute
   '/trips/build': typeof TripsBuildRoute
@@ -197,8 +205,10 @@ export interface FileRoutesById {
   '/business': typeof BusinessRoute
   '/business-login': typeof BusinessLoginRoute
   '/business-register': typeof BusinessRegisterRoute
+  '/dashboard': typeof DashboardRoute
   '/events': typeof EventsRoute
   '/for-you': typeof ForYouRoute
+  '/login': typeof LoginRoute
   '/map': typeof MapRoute
   '/organizer': typeof OrganizerRoute
   '/organizer-register': typeof OrganizerRegisterRoute
@@ -207,7 +217,6 @@ export interface FileRoutesById {
   '/scout': typeof ScoutRoute
   '/settings': typeof SettingsRoute
   '/trips': typeof TripsRouteWithChildren
-  '/navigate/$id': typeof NavigateIdRoute
   '/places/$id': typeof PlacesIdRoute
   '/trips/$id': typeof TripsIdRoute
   '/trips/build': typeof TripsBuildRoute
@@ -223,8 +232,10 @@ export interface FileRouteTypes {
     | '/business'
     | '/business-login'
     | '/business-register'
+    | '/dashboard'
     | '/events'
     | '/for-you'
+    | '/login'
     | '/map'
     | '/organizer'
     | '/organizer-register'
@@ -233,7 +244,6 @@ export interface FileRouteTypes {
     | '/scout'
     | '/settings'
     | '/trips'
-    | '/navigate/$id'
     | '/places/$id'
     | '/trips/$id'
     | '/trips/build'
@@ -247,15 +257,16 @@ export interface FileRouteTypes {
     | '/business'
     | '/business-login'
     | '/business-register'
+    | '/dashboard'
     | '/events'
     | '/for-you'
+    | '/login'
     | '/map'
     | '/organizer'
     | '/organizer-register'
     | '/profile'
     | '/scout'
     | '/settings'
-    | '/navigate/$id'
     | '/places/$id'
     | '/trips/$id'
     | '/trips/build'
@@ -269,8 +280,10 @@ export interface FileRouteTypes {
     | '/business'
     | '/business-login'
     | '/business-register'
+    | '/dashboard'
     | '/events'
     | '/for-you'
+    | '/login'
     | '/map'
     | '/organizer'
     | '/organizer-register'
@@ -279,7 +292,6 @@ export interface FileRouteTypes {
     | '/scout'
     | '/settings'
     | '/trips'
-    | '/navigate/$id'
     | '/places/$id'
     | '/trips/$id'
     | '/trips/build'
@@ -294,8 +306,10 @@ export interface RootRouteChildren {
   BusinessRoute: typeof BusinessRoute
   BusinessLoginRoute: typeof BusinessLoginRoute
   BusinessRegisterRoute: typeof BusinessRegisterRoute
+  DashboardRoute: typeof DashboardRoute
   EventsRoute: typeof EventsRoute
   ForYouRoute: typeof ForYouRoute
+  LoginRoute: typeof LoginRoute
   MapRoute: typeof MapRoute
   OrganizerRoute: typeof OrganizerRoute
   OrganizerRegisterRoute: typeof OrganizerRegisterRoute
@@ -304,7 +318,6 @@ export interface RootRouteChildren {
   ScoutRoute: typeof ScoutRoute
   SettingsRoute: typeof SettingsRoute
   TripsRoute: typeof TripsRouteWithChildren
-  NavigateIdRoute: typeof NavigateIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -365,6 +378,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MapRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/for-you': {
       id: '/for-you'
       path: '/for-you'
@@ -377,6 +397,13 @@ declare module '@tanstack/react-router' {
       path: '/events'
       fullPath: '/events'
       preLoaderRoute: typeof EventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard': {
+      id: '/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/business-register': {
@@ -456,13 +483,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlacesIdRouteImport
       parentRoute: typeof PlacesRoute
     }
-    '/navigate/$id': {
-      id: '/navigate/$id'
-      path: '/navigate/$id'
-      fullPath: '/navigate/$id'
-      preLoaderRoute: typeof NavigateIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -500,8 +520,10 @@ const rootRouteChildren: RootRouteChildren = {
   BusinessRoute: BusinessRoute,
   BusinessLoginRoute: BusinessLoginRoute,
   BusinessRegisterRoute: BusinessRegisterRoute,
+  DashboardRoute: DashboardRoute,
   EventsRoute: EventsRoute,
   ForYouRoute: ForYouRoute,
+  LoginRoute: LoginRoute,
   MapRoute: MapRoute,
   OrganizerRoute: OrganizerRoute,
   OrganizerRegisterRoute: OrganizerRegisterRoute,
@@ -510,7 +532,6 @@ const rootRouteChildren: RootRouteChildren = {
   ScoutRoute: ScoutRoute,
   SettingsRoute: SettingsRoute,
   TripsRoute: TripsRouteWithChildren,
-  NavigateIdRoute: NavigateIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

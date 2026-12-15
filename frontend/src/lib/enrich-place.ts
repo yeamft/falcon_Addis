@@ -13,10 +13,10 @@ export interface EnrichedDestination extends Destination {
   localWisdom: LocalWisdomTip[];
   paymentMethods: string[];
   cashOnly: boolean;
-  phone: string;
+  /** Only set when the venue has given a real number. */
+  phone?: string;
   wifi: boolean;
   power: boolean;
-  w3w: string;
   recentlyVerified: boolean;
   checkpointDistancesM: number[];
   checkpointsAm: Checkpoint[];
@@ -54,10 +54,8 @@ export function enrichPlace(d: Destination): EnrichedDestination {
     localWisdom: DEFAULT_WISDOM,
     paymentMethods: d.tags.includes("cash") ? ["Cash"] : ["Cash", "TeleBirr", "Card"],
     cashOnly: d.priceLevel === 1,
-    phone: "+251911000000",
     wifi: d.tags.includes("wifi"),
     power: true,
-    w3w: `///filled.count.soap`,
     recentlyVerified,
     checkpointDistancesM: d.checkpoints.map((_, i) => (i === 0 ? 0 : 80 + i * 45)),
     checkpointsAm: d.checkpoints.map((c) => ({

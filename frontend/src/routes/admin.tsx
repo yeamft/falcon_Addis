@@ -1,68 +1,179 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  Activity,
   AlertTriangle,
   BarChart3,
+  CheckCircle2,
   ClipboardCheck,
   FileWarning,
   Landmark,
-  ListChecks,
+  Loader2,
+  MapPin,
+  RefreshCw,
   Shield,
-  type LucideIcon,
   Users,
+  type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { ManageListingsPanel } from "@/components/portal/ManageListingsPanel";
-import { PortalAccessGate, PortalDashboardShell, type PortalNavItem } from "@/components/portal/PortalDashboardShell";
+import {
+  PortalAccessGate,
+  PortalDashboardShell,
+  type PortalNavItem,
+} from "@/components/portal/PortalDashboardShell";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { useAdminDashboard } from "@/hooks/use-admin-dashboard";
+import { useApiHealth } from "@/hooks/use-api-sync";
 import { useAppStore } from "@/hooks/use-app-store";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, type ApiRoleApplication } from "@/lib/api-client";
 import { usePlacesCatalog } from "@/lib/places-catalog";
-
-const adminNavItems: PortalNavItem[] = [
-  { label: "Overview", href: "#overview", icon: BarChart3 },
-  { label: "Applications", href: "#applications", icon: Users },
-  { label: "Listings", href: "#listings", icon: Landmark },
-  { label: "Scout payouts", href: "#payouts", icon: ClipboardCheck },
-  { label: "Moderation", href: "#moderation", icon: FileWarning },
-  { label: "Controls", href: "#controls", icon: ListChecks },
-];
-
-const dashboardCard = "rounded-3xl border border-slate-200 bg-white shadow-sm";
+import { timeAgo } from "@/lib/time-ago";
+import { cn } from "@/lib/utils";
+import {
+  Card,
+  ColumnChart,
+  Donut,
+  HBarChart,
+  Meter,
+  MiniColumns,
+  Segmented,
+  StatCard,
+  VIZ,
+  type Datum,
+} from "@/components/portal/admin-charts";
+import { TYPE_LABEL, TYPE_LABELS } from "@/lib/categories";
+import { cheapestPerPerson } from "@/lib/home-shelves";
+import {
+  formatEtb,
+  fromPriceLabel,
+  priceTrust,
+  PRICE_TRUST_LABEL,
+  type PriceTrust,
+} from "@/lib/pricing";
+import type { PlacePrice } from "@/lib/api-client";
+import { isRated } from "@/lib/rating";
+import { BRAND } from "@/lib/brand";
 
 export const Route = createFileRoute("/admin")({
   component: AdminPage,
-  head: () => ({ meta: [{ title: "Admin — TRIP" }] }),
+  head: () => ({ meta: [{ title: `Admin — ${BRAND}` }] }),
 });
+
+type Section = "#overview" | "#applications" | "#listings" | "#submissions" | "#reports";
+
+const card = "rounded-[10px] border border-[var(--pc-border-soft)] bg-white";
+
+const SECTION_META: Record<Section, { title: string; description: string }> = {
+  "#overview": {
+    title: "Analysis",
+    description: `Catalog, pricing and moderation at a glance for ${BRAND}.`,
+  },
+  "#applications": {
+    title: "Account applications",
+    description: "Approve businesses and event organizers before they can publish listings.",
+  },
+  "#listings": {
+    title: "Listings",
+    description: "Every place and event. Listings added by scouts stay hidden until approved.",
+  },
+  "#submissions": {
+    title: "Scout submissions",
+    description: "Check each scout's findings, then approve to credit their reward.",
+  },
+  "#reports": {
+    title: "Reports",
+    description: "Fix the listing yourself and resolve, or send a scout to check it in person.",
+  },
+};
+
+/** Cheapest cost per adult, in ETB; the last band catches everything above. */
+const PRICE_BANDS = [
+  { label: "Free", max: 0 },
+  { label: "Up to 100", max: 100 },
+  { label: "101–300", max: 300 },
+  { label: "301–1,000", max: 1000 },
+  { label: "Over 1,000", max: Infinity },
+];
+
+const TRUST_RANK: PriceTrust[] = ["verified", "owner_reported", "unverified", "stale"];
+const TRUST_TONE: Record<PriceTrust, TagTone> = {
+  verified: "success",
+  owner_reported: "info",
+  unverified: "default",
+  stale: "warning",
+};
+
+/** The most trustworthy status among a listing's prices. */
+function bestTrust(prices: PlacePrice[] | undefined): PriceTrust | null {
+  const found = new Set((prices ?? []).map(priceTrust));
+  return TRUST_RANK.find((t) => found.has(t)) ?? null;
+}
+
+const REPORT_TYPE_LABEL: Record<string, string> = {
+  hours: "Opening hours",
+  price: "Price",
+  navigation: "Directions",
+  closed: "Closed",
+  location: "Location",
+  photo: "Photos",
+};
+
+interface QueueSubmission {
+  id?: string;
+  bountyId: string;
+  title: string;
+  note: string;
+  reward: number;
+  placeId?: string;
+}
+
+interface QueueReport {
+  id: string;
+  placeId: string;
+  type: string;
+  message: string;
+  createdAt?: string;
+  bountyCreated: boolean;
+}
 
 function AdminPage() {
   const {
     user,
     signOut,
-    bounties,
-    reports,
-    scoutSubmissions,
-    approveSubmission,
-    approveBounty,
-    resolveReport,
-    createBountyFromReport,
+    bounties: localBounties,
+    reports: localReports,
+    scoutSubmissions: localSubmissions,
+    approveSubmission: approveLocalSubmission,
+    approveBounty: approveLocalBounty,
+    resolveReport: resolveLocalReport,
+    createBountyFromReport: createLocalBounty,
     syncFromApi,
   } = useAppStore();
-  const [activeSection, setActiveSection] = useState(adminNavItems[0].href);
-  const [resolvedReportIds, setResolvedReportIds] = useState<Set<string>>(() => new Set());
-  const [escalatedReportIds, setEscalatedReportIds] = useState<Set<string>>(() => new Set());
-  const [processedApplicationIds, setProcessedApplicationIds] = useState<Set<string>>(() => new Set());
+  const [section, setSection] = useState<Section>("#overview");
+  const [busyKey, setBusyKey] = useState<string | null>(null);
   const isAdmin = user?.role === "admin";
-  const { getById } = usePlacesCatalog();
-  const { data: adminData, refresh, isLoading } = useAdminDashboard(isAdmin);
+  const catalog = usePlacesCatalog();
+  const { getById } = catalog;
+  const [catalogTab, setCatalogTab] = useState<"category" | "neighborhood">("category");
+  const admin = useAdminDashboard(isAdmin);
+  const { data: apiOnline } = useApiHealth();
 
   if (!isAdmin) {
     return (
       <PortalAccessGate
         brand="Admin"
         title="Admin dashboard"
-        description="A separate operations workspace for moderation, platform listings, reports, scout payouts, and system health."
+        description={`Moderation, account approvals, listings and scout operations for ${BRAND}.`}
         loginTo="/admin-login"
         loginLabel="Admin login"
         icon={Shield}
@@ -70,427 +181,812 @@ function AdminPage() {
     );
   }
 
-  const stats = adminData?.stats;
-  const apiSubmissions = (adminData?.submissions ?? []).filter((s) => s.status === "pending");
-  const localPending = scoutSubmissions.filter((s) => s.status === "pending");
-  const pending =
-    apiSubmissions.length > 0
-      ? apiSubmissions.map((s) => ({
+  const data = admin.data;
+  // With live data, the API is the source of truth; otherwise fall back to this device's demo state.
+  const live = Boolean(data);
+  const bountyById = new Map((data?.bounties ?? localBounties).map((b) => [b.id, b]));
+
+  const submissions: QueueSubmission[] = live
+    ? data!.submissions
+        .filter((s) => s.status === "pending")
+        .map((s) => {
+          const bounty = bountyById.get(s.bountyId);
+          return {
+            id: s.id,
+            bountyId: s.bountyId,
+            note: s.note,
+            title: bounty?.title ?? "Scout mission",
+            reward: bounty?.reward ?? 0,
+            placeId: bounty?.placeId,
+          };
+        })
+    : localSubmissions
+        .filter((s) => s.status === "pending")
+        .map((s) => ({
           id: s.id,
           bountyId: s.bountyId,
           note: s.note,
-          missionTitle: `Submission ${s.bountyId.slice(0, 8)}`,
-          reward: bounties.find((b) => b.id === s.bountyId)?.reward ?? 0,
-        }))
-      : localPending.map((s) => ({
-          id: s.id,
-          bountyId: s.bountyId,
-          note: s.note,
-          missionTitle: s.missionTitle,
+          title: s.missionTitle,
           reward: s.reward,
+          placeId: bountyById.get(s.bountyId)?.placeId,
         }));
 
-  const apiReports = (adminData?.reports ?? []) as {
-    id?: string;
-    place_id?: string;
-    placeId?: string;
-    type?: string;
-    message?: string;
-    bounty_created?: boolean;
-    bountyCreated?: boolean;
-  }[];
-  const allDisplayReports =
-    apiReports.length > 0
-      ? apiReports.map((r, i) => ({
-          id: r.id ?? `api-r-${i}`,
-          placeId: r.place_id ?? r.placeId ?? "",
-          type: r.type ?? "report",
-          message: r.message ?? "",
-          bountyCreated: r.bounty_created ?? r.bountyCreated ?? false,
-        }))
-      : reports;
-  const displayReports = allDisplayReports.filter((report) => !resolvedReportIds.has(report.id));
-  const roleApplications = (adminData?.roleApplications ?? []).filter(
-    (application) => !processedApplicationIds.has(application.id),
-  );
+  const reports: QueueReport[] = live
+    ? data!.reports
+    : localReports.map((r) => ({ ...r, bountyCreated: r.bountyCreated ?? false }));
+  const applications: ApiRoleApplication[] = data?.roleApplications ?? [];
+  const pendingPlaces = data?.stats.pendingPlaces ?? data?.pendingPlaces?.length ?? 0;
+  const openBounties =
+    data?.stats.openBounties ?? localBounties.filter((b) => b.status === "open").length;
 
-  const handleSignOut = () => {
-    signOut();
-    toast.success("Signed out");
+  const queue = [
+    {
+      section: "#applications" as const,
+      label: "Account applications",
+      detail: "Businesses and organizers waiting for access",
+      count: applications.length,
+      icon: Users,
+    },
+    {
+      section: "#listings" as const,
+      label: "Listings to review",
+      detail: "Places added by scouts, not yet public",
+      count: pendingPlaces,
+      icon: Landmark,
+    },
+    {
+      section: "#submissions" as const,
+      label: "Scout submissions",
+      detail: "Completed missions waiting for approval",
+      count: submissions.length,
+      icon: ClipboardCheck,
+    },
+    {
+      section: "#reports" as const,
+      label: "Open reports",
+      detail: "Problems reported by visitors",
+      count: reports.length,
+      icon: FileWarning,
+    },
+  ];
+  const waiting = queue.reduce((sum, q) => sum + q.count, 0);
+
+  const navItems: PortalNavItem[] = [
+    { label: "Analysis", href: "#overview", icon: BarChart3, group: "Dashboard" },
+    {
+      label: "Applications",
+      href: "#applications",
+      icon: Users,
+      badge: applications.length,
+      group: "Moderation",
+    },
+    {
+      label: "Listings",
+      href: "#listings",
+      icon: Landmark,
+      badge: pendingPlaces,
+      group: "Moderation",
+    },
+    {
+      label: "Submissions",
+      href: "#submissions",
+      icon: ClipboardCheck,
+      badge: submissions.length,
+      group: "Moderation",
+    },
+    {
+      label: "Reports",
+      href: "#reports",
+      icon: FileWarning,
+      badge: reports.length,
+      group: "Moderation",
+    },
+  ];
+
+  /** Runs an admin action with a busy state, error toast and data refresh. */
+  const run = async (key: string, action: () => Promise<unknown>, success: string) => {
+    setBusyKey(key);
+    try {
+      await action();
+      toast.success(success);
+      await admin.refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+    } finally {
+      setBusyKey(null);
+    }
   };
 
-  const handleResolveReport = (reportId: string) => {
-    resolveReport(reportId);
-    setResolvedReportIds((current) => new Set(current).add(reportId));
-    toast.success("Report marked resolved");
+  const approveApplication = (a: ApiRoleApplication) =>
+    run(
+      `app-${a.id}`,
+      () => apiClient.approveRoleApplication(a.id),
+      `${a.organizationName} approved — they can now sign in`,
+    );
+  const rejectApplication = (a: ApiRoleApplication) =>
+    run(
+      `app-${a.id}`,
+      () => apiClient.rejectRoleApplication(a.id),
+      `${a.organizationName} rejected`,
+    );
+
+  const approveSubmission = (s: QueueSubmission) =>
+    run(
+      `sub-${s.id ?? s.bountyId}`,
+      async () => {
+        if (live && s.id) {
+          await apiClient.approveSubmission(s.id);
+          await syncFromApi();
+        } else if (s.id) approveLocalSubmission(s.id);
+        else approveLocalBounty(s.bountyId);
+      },
+      `Submission approved · ${s.reward} ETB reward`,
+    );
+
+  const resolveReport = (r: QueueReport) =>
+    run(
+      `rep-${r.id}`,
+      async () => {
+        if (live) await apiClient.resolveReport(r.id);
+        else resolveLocalReport(r.id);
+      },
+      "Report resolved",
+    );
+  const sendScout = (r: QueueReport) =>
+    run(
+      `rep-${r.id}`,
+      async () => {
+        if (live) await apiClient.createReportBounty(r.id);
+        else createLocalBounty(r.id, { placeId: r.placeId, type: r.type });
+      },
+      "Scout bounty created to re-check this place",
+    );
+
+  const placeName = (id?: string) => (id ? (getById(id)?.name ?? id) : undefined);
+
+  /* ------------------------------ sections ------------------------------ */
+
+  /* ------------------------------ analytics ------------------------------ */
+
+  const allItems = catalog.allItems;
+  const countBy = (keyOf: (d: (typeof allItems)[number]) => string): Datum[] => {
+    const counts = new Map<string, number>();
+    for (const d of allItems) counts.set(keyOf(d), (counts.get(keyOf(d)) ?? 0) + 1);
+    return [...counts]
+      .map(([label, value]) => ({ label, value }))
+      .sort((x, y) => y.value - x.value);
   };
+  const byCategory = countBy((d) => TYPE_LABELS[d.type]);
+  const byNeighborhoodAll = countBy((d) => d.neighborhood || "Unknown");
+  const byNeighborhood =
+    byNeighborhoodAll.length > 10
+      ? [
+          ...byNeighborhoodAll.slice(0, 9),
+          { label: "Other", value: byNeighborhoodAll.slice(9).reduce((t, d) => t + d.value, 0) },
+        ]
+      : byNeighborhoodAll;
 
-  const handleEscalateReport = (report: (typeof displayReports)[number]) => {
-    createBountyFromReport(report.id, { placeId: report.placeId, type: report.type });
-    setEscalatedReportIds((current) => new Set(current).add(report.id));
-    toast.success("Scout re-verification bounty created");
+  const trustCounts: Record<PriceTrust, number> = {
+    verified: 0,
+    owner_reported: 0,
+    unverified: 0,
+    stale: 0,
   };
+  for (const d of allItems) for (const pr of d.prices ?? []) trustCounts[priceTrust(pr)] += 1;
+  const trustData: Datum[] = (Object.keys(trustCounts) as PriceTrust[]).map((k) => ({
+    label: PRICE_TRUST_LABEL[k],
+    value: trustCounts[k],
+  }));
+  const pricedItems = allItems.filter((d) => (d.prices?.length ?? 0) > 0);
+  const coverage = allItems.length ? (pricedItems.length / allItems.length) * 100 : 0;
 
-  const handleApproveApplication = async (applicationId: string) => {
-    await apiClient.approveRoleApplication(applicationId);
-    setProcessedApplicationIds((current) => new Set(current).add(applicationId));
-    void refresh();
-    toast.success("Account approved. User can now log in.");
-  };
+  // Cheapest cost for one adult, only for listings that have real prices.
+  const bandCounts = PRICE_BANDS.map((band) => ({ label: band.label, value: 0 }));
+  for (const d of pricedItems) {
+    const cost = cheapestPerPerson(d);
+    const idx = PRICE_BANDS.findIndex((band) => cost <= band.max);
+    bandCounts[idx === -1 ? PRICE_BANDS.length - 1 : idx].value += 1;
+  }
+  const costBands: Datum[] = [
+    ...bandCounts,
+    { label: "No price yet", value: allItems.length - pricedItems.length },
+  ];
 
-  const handleRejectApplication = async (applicationId: string) => {
-    await apiClient.rejectRoleApplication(applicationId);
-    setProcessedApplicationIds((current) => new Set(current).add(applicationId));
-    void refresh();
-    toast.success("Application rejected");
-  };
+  const bounties = data?.bounties ?? localBounties;
+  const pipeline: Datum[] = (["open", "claimed", "submitted", "approved"] as const).map((st) => ({
+    label: st.charAt(0).toUpperCase() + st.slice(1),
+    value: bounties.filter((bo) => bo.status === st).length,
+  }));
+  const rewardsOnOffer = bounties
+    .filter((bo) => bo.status === "open")
+    .reduce((t, bo) => t + (bo.reward ?? 0), 0);
 
-  const dashboard = (
-    <div className="space-y-8">
-      {activeSection === "#overview" && (
-        <>
-          <section id="overview" className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(20rem,0.6fr)]">
-            <div className={`${dashboardCard} overflow-hidden bg-slate-950 p-6 text-white`}>
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-white/50">
-                    Operations overview
-                  </p>
-                  <h2 className="mt-3 font-display text-3xl font-bold tracking-tight">
-                    Platform control center
-                  </h2>
-                  <p className="mt-2 max-w-2xl text-sm leading-6 text-white/60">
-                    Review incoming listings, resolve community reports, approve scout payouts, and keep the
-                    Addis catalog healthy from one separate admin workspace.
-                  </p>
-                </div>
-                <div className="rounded-2xl bg-white/10 px-4 py-3 text-sm">
-                  {isLoading ? "Syncing live data..." : "Live data ready"}
-                </div>
-              </div>
-            </div>
+  const topRated = catalog.destinations
+    .filter(isRated)
+    .sort((x, y) => y.rating - x.rating || y.reviewCount - x.reviewCount)
+    .slice(0, 6);
 
-            <div className={`${dashboardCard} p-6`}>
-              <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100">
-                  <Shield className="h-5 w-5" />
-                </span>
-                <div>
-                  <p className="text-sm font-semibold">{user.name}</p>
-                  <p className="text-xs text-slate-500">{user.email}</p>
-                </div>
-              </div>
-              <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
-                <StatusPill label="Role" value="Admin" />
-                <StatusPill label="Access" value="Full" />
-              </div>
-            </div>
-          </section>
+  const overview = (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-24">
+      <div className="xl:col-span-6">
+        <StatCard
+          label="Listings in the app"
+          help="Places and events people can see, including the sample listings. Hover a column to see its category."
+          value={allItems.length.toLocaleString("en-US")}
+          note={`${pendingPlaces} awaiting review`}
+        >
+          <MiniColumns data={byCategory} unit="listings" />
+        </StatCard>
+      </div>
+      <div className="xl:col-span-6">
+        <StatCard
+          label="Waiting for review"
+          help="Applications, listings, scout submissions and reports that need an admin."
+          value={waiting}
+          note={waiting === 0 ? "All caught up" : "Across 4 queues"}
+        >
+          <MiniColumns
+            data={queue.map((q) => ({ label: q.label, value: q.count }))}
+            unit="waiting"
+          />
+        </StatCard>
+      </div>
+      <div className="xl:col-span-6">
+        <StatCard
+          label="Open scout bounties"
+          help="Missions scouts can pick up, and where the rest are in the pipeline."
+          value={openBounties}
+          note={`${formatEtb(rewardsOnOffer)} on offer`}
+        >
+          <MiniColumns data={pipeline} unit="bounties" />
+        </StatCard>
+      </div>
+      <div className="xl:col-span-6">
+        <StatCard
+          label="Price coverage"
+          help="Share of listings with at least one price. Visitors need prices to plan a trip within budget."
+          value={`${Math.round(coverage)}%`}
+          note={`${trustCounts.verified} verified prices`}
+        >
+          <Meter percent={coverage} label="Listings with a price" />
+        </StatCard>
+      </div>
 
-          <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-            <DashboardMetric label="Users" value={stats?.users ?? "—"} icon={Users} />
-            <DashboardMetric label="Places" value={stats?.places ?? "—"} icon={Landmark} />
-            <DashboardMetric label="Reports" value={stats?.reports ?? displayReports.length} icon={FileWarning} />
-            <DashboardMetric label="Applications" value={roleApplications.length} icon={Users} />
-            <DashboardMetric
-              label="Open bounties"
-              value={bounties.filter((b) => b.status === "open").length}
-              icon={Activity}
-            />
-            <DashboardMetric label="Pending review" value={stats?.pendingSubmissions ?? pending.length} icon={ClipboardCheck} />
-            <DashboardMetric label="Places pending" value={(stats as { pendingPlaces?: number })?.pendingPlaces ?? 0} icon={AlertTriangle} />
-          </section>
-        </>
-      )}
-
-      {activeSection === "#applications" && (
-        <section id="applications" className={`${dashboardCard} p-5 md:p-6`}>
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-                Account approvals
-              </p>
-              <h2 className="mt-1 font-display text-xl font-bold">
-                Business and event organizer applications
-              </h2>
-            </div>
-            <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-              {roleApplications.length} pending
-            </span>
-          </div>
-          {roleApplications.length === 0 ? (
-            <EmptyState>No pending business or organizer applications.</EmptyState>
-          ) : (
-            <div className="grid gap-3 xl:grid-cols-2">
-              {roleApplications.map((application) => (
-                <div key={application.id} className="rounded-2xl border border-slate-200 p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p className="font-semibold">{application.organizationName}</p>
-                      <p className="mt-1 text-sm text-slate-500">
-                        {application.name} · {application.email}
-                      </p>
-                    </div>
-                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold capitalize text-slate-600">
-                      {application.requestedRole}
-                    </span>
-                  </div>
-                  <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-                    <InfoItem label="Neighborhood" value={application.neighborhood ?? "Not provided"} />
-                    <InfoItem label="Phone" value={application.phone ?? "Not provided"} />
-                  </dl>
-                  {application.notes && (
-                    <p className="mt-4 rounded-2xl bg-slate-50 p-3 text-sm leading-6 text-slate-600">
-                      {application.notes}
-                    </p>
-                  )}
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void handleApproveApplication(application.id)}
-                      className="rounded-full bg-slate-950 px-4 py-2 text-xs font-semibold text-white"
-                    >
-                      Approve account
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleRejectApplication(application.id)}
-                      className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700"
-                    >
-                      Reject
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
-
-      {activeSection === "#listings" && (
-        <section id="listings" className={`${dashboardCard} p-5 md:p-6`}>
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-              Listing operations
-            </p>
-            <h2 className="mt-1 font-display text-xl font-bold">Manage every place and event</h2>
-          </div>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-            Admin scope
-          </span>
-        </div>
-        <ManageListingsPanel
-          mode="admin"
-          role="admin"
-          variant="web"
-          onChanged={() => void refresh()}
+      <Card
+        className="sm:col-span-2 xl:col-span-16"
+        title={catalogTab === "category" ? "Listings by category" : "Listings by neighborhood"}
+        extra={<span className="text-[var(--pc-text-3)]">{allItems.length} listings</span>}
+      >
+        <ColumnChart
+          data={catalogTab === "category" ? byCategory : byNeighborhood}
+          unit="listings"
         />
-      </section>
-      )}
+      </Card>
 
-      {activeSection === "#payouts" && (
-        <section id="payouts" className={`${dashboardCard} p-5 md:p-6`}>
-          <div className="mb-5 flex items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-                Scout payouts
-              </p>
-              <h2 className="mt-1 font-display text-xl font-bold">Pending submissions</h2>
-            </div>
-            <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-              {pending.length} pending
-            </span>
+      <Card className="sm:col-span-2 xl:col-span-8" title="Price trust">
+        <Donut data={trustData} colors={VIZ.series} centerLabel="Prices" unit="prices" />
+      </Card>
+
+      <Card className="sm:col-span-2 xl:col-span-10" title="Cost to visit, per person">
+        <HBarChart data={costBands} unit="listings" />
+      </Card>
+
+      <Card className="sm:col-span-2 xl:col-span-14" title="Top rated places" bodyClassName="p-0">
+        {topRated.length === 0 ? (
+          <Empty icon={MapPin} text="No reviewed places yet." />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-[var(--pc-hover)] text-left text-[var(--pc-text)]">
+                  <th className="px-4 py-2.5 font-medium">Place</th>
+                  <th className="hidden px-4 py-2.5 font-medium md:table-cell">Category</th>
+                  <th className="px-4 py-2.5 text-right font-medium">From</th>
+                  <th className="px-4 py-2.5 text-right font-medium">Rating</th>
+                  <th className="px-4 py-2.5 font-medium">Price status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {topRated.map((d) => {
+                  const from = fromPriceLabel(d.prices);
+                  const trust = bestTrust(d.prices);
+                  return (
+                    <tr key={d.id} className="border-t border-[var(--pc-border-soft)]">
+                      <td className="px-4 py-2.5">
+                        <Link
+                          to="/places/$id"
+                          params={{ id: d.id }}
+                          className="font-medium hover:text-[#1677ff]"
+                        >
+                          {d.name}
+                        </Link>
+                        <div className="text-xs text-[var(--pc-text-3)]">{d.neighborhood}</div>
+                      </td>
+                      <td className="hidden px-4 py-2.5 md:table-cell">{TYPE_LABEL[d.type]}</td>
+                      <td className="px-4 py-2.5 text-right whitespace-nowrap tabular-nums">
+                        {from ?? "—"}
+                      </td>
+                      <td className="px-4 py-2.5 text-right tabular-nums">
+                        {d.rating.toFixed(1)}
+                        <span className="ml-1 text-xs text-[var(--pc-text-3)]">({d.reviewCount})</span>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <Tag tone={trust ? TRUST_TONE[trust] : "default"}>
+                          {trust ? PRICE_TRUST_LABEL[trust] : "No price"}
+                        </Tag>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
-          {pending.length === 0 ? (
-            <EmptyState>No pending scout submissions.</EmptyState>
-          ) : (
-            <div className="space-y-3">
-              {pending.map((s) => (
-                <div key={s.id ?? s.bountyId + s.note} className="rounded-2xl border border-slate-200 p-4">
-                  <p className="font-semibold">{s.missionTitle}</p>
-                  <p className="mt-1 text-sm text-slate-500">{s.note}</p>
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                    <span className="text-sm font-semibold text-slate-700">{s.reward} ETB payout</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (s.id) approveSubmission(s.id);
-                        else approveBounty(s.bountyId);
-                        void refresh();
-                        void syncFromApi();
-                        toast.success(`Approved +${s.reward} ETB`);
-                      }}
-                      className="rounded-full bg-slate-950 px-4 py-2 text-xs font-semibold text-white"
-                    >
-                      Approve & pay TeleBirr
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
+        )}
+      </Card>
 
-      {activeSection === "#moderation" && (
-        <section id="moderation" className={`${dashboardCard} p-5 md:p-6`}>
-          <div className="mb-5 flex items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-                Moderation
-              </p>
-              <h2 className="mt-1 font-display text-xl font-bold">Content reports</h2>
-            </div>
-            <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
-              {displayReports.length} reports
-            </span>
-          </div>
-          {displayReports.length === 0 ? (
-            <EmptyState>No reports yet.</EmptyState>
-          ) : (
-            <div className="space-y-3">
-              {displayReports.map((r) => (
-                <div key={r.id} className="rounded-2xl border border-slate-200 p-4 text-sm">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p className="font-semibold">{getById(r.placeId)?.name ?? r.placeId}</p>
-                      <p className="mt-1 text-slate-500">
-                        {r.type}: {r.message}
-                      </p>
-                    </div>
-                    {r.bountyCreated && (
-                      <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-                        Auto-bounty
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleResolveReport(r.id)}
-                      className="rounded-full bg-slate-950 px-4 py-2 text-xs font-semibold text-white"
-                    >
-                      Mark resolved
-                    </button>
-                    <button
-                      type="button"
-                      disabled={r.bountyCreated || escalatedReportIds.has(r.id)}
-                      onClick={() => handleEscalateReport(r)}
-                      className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {r.bountyCreated || escalatedReportIds.has(r.id) ? "Bounty created" : "Create scout bounty"}
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
-
-      {activeSection === "#controls" && (
-      <section id="controls" className={`${dashboardCard} p-5 md:p-6`}>
-        <div className="mb-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-            Controls
-          </p>
-          <h2 className="mt-1 font-display text-xl font-bold">Admin workspace tools</h2>
-        </div>
-        <div className="grid gap-3 md:grid-cols-3">
-          {[
-            ["Role permissions", "Admin-only approval and moderation actions are enforced by the API."],
-            ["Catalog quality", "Review pending listings and keep public discovery data clean."],
-            ["Scout operations", "Approve valid submissions and trigger payout workflows."],
-          ].map(([title, description]) => (
-            <div key={title} className="rounded-2xl border border-slate-200 p-4">
-              <p className="font-semibold">{title}</p>
-              <p className="mt-2 text-sm leading-6 text-slate-500">{description}</p>
-            </div>
+      <Card
+        className="sm:col-span-2 xl:col-span-8"
+        title="Needs your attention"
+        bodyClassName="px-6 py-2"
+        extra={
+          <span className="text-[var(--pc-text-3)]">
+            {waiting === 0 ? "All caught up" : `${waiting} waiting`}
+          </span>
+        }
+      >
+        <ul className="divide-y divide-[var(--pc-border-soft)]">
+          {queue.map((q) => (
+            <li key={q.section} className="flex items-center gap-3 py-3">
+              <q.icon
+                className={cn(
+                  "h-4 w-4 shrink-0",
+                  q.count > 0 ? "text-[#a97620]" : "text-[var(--pc-text-3)]",
+                )}
+              />
+              <span className="min-w-0 flex-1 truncate">{q.label}</span>
+              <span
+                className={cn(
+                  "w-6 text-right font-semibold tabular-nums",
+                  q.count === 0 && "text-[var(--pc-text-3)]",
+                )}
+              >
+                {q.count}
+              </span>
+              <button
+                type="button"
+                onClick={() => setSection(q.section)}
+                disabled={q.count === 0}
+                className="text-[#1677ff] hover:text-[#4096ff] disabled:cursor-default disabled:text-[var(--pc-border-strong)]"
+              >
+                Review
+              </button>
+            </li>
           ))}
-        </div>
-      </section>
-      )}
+        </ul>
+      </Card>
+
+      <Card
+        className="sm:col-span-2 xl:col-span-10"
+        title="Latest reports"
+        bodyClassName="px-6 py-2"
+        extra={
+          reports.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSection("#reports")}
+              className="text-[#1677ff] hover:text-[#4096ff]"
+            >
+              View all
+            </button>
+          )
+        }
+      >
+        {reports.length === 0 ? (
+          <Empty icon={CheckCircle2} text="No open reports." />
+        ) : (
+          <ul className="divide-y divide-[var(--pc-border-soft)]">
+            {reports.slice(0, 4).map((r) => (
+              <li key={r.id} className="flex items-start gap-3 py-3">
+                <TypeTag type={r.type} />
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">{placeName(r.placeId)}</p>
+                  <p className="truncate text-[var(--pc-text-2)]">{r.message}</p>
+                </div>
+                <span className="shrink-0 text-xs text-[var(--pc-text-3)]">{timeAgo(r.createdAt)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card className="sm:col-span-2 xl:col-span-6" title="System status">
+        <dl className="space-y-3">
+          <StatusRow
+            label="API"
+            ok={Boolean(apiOnline)}
+            value={apiOnline ? "Online" : "Unreachable"}
+          />
+          <StatusRow
+            label="Admin data"
+            ok={live}
+            value={live ? "Live" : admin.isLoading ? "Loading…" : "Demo data"}
+          />
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-[var(--pc-text-2)]">Registered users</dt>
+            <dd className="font-medium tabular-nums">{data?.stats.users ?? "—"}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-[var(--pc-text-2)]">Last updated</dt>
+            <dd className="font-medium">
+              {admin.dataUpdatedAt ? timeAgo(new Date(admin.dataUpdatedAt).toISOString()) : "—"}
+            </dd>
+          </div>
+        </dl>
+      </Card>
     </div>
   );
+
+  const applicationsSection = (
+    <SectionCard title="Account applications" count={applications.length}>
+      {!live ? (
+        <Empty icon={AlertTriangle} text="Applications need the API. Refresh once it is online." />
+      ) : applications.length === 0 ? (
+        <Empty icon={CheckCircle2} text="No applications waiting." />
+      ) : (
+        <ul className="divide-y divide-slate-100">
+          {applications.map((a) => {
+            const busy = busyKey === `app-${a.id}`;
+            return (
+              <li key={a.id} className="grid gap-4 py-5 lg:grid-cols-[minmax(0,1fr)_auto]">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-semibold">{a.organizationName}</p>
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold capitalize text-slate-600">
+                      {a.requestedRole === "organizer" ? "Event organizer" : "Business"}
+                    </span>
+                    <span className="text-xs text-slate-400">Applied {timeAgo(a.createdAt)}</span>
+                  </div>
+                  <p className="mt-1 text-sm text-slate-600">
+                    {a.name} · {a.email}
+                    {a.phone ? ` · ${a.phone}` : ""}
+                    {a.neighborhood ? ` · ${a.neighborhood}` : ""}
+                  </p>
+                  {a.notes && <p className="mt-2 text-sm text-slate-500">“{a.notes}”</p>}
+                </div>
+                <div className="flex items-start gap-2">
+                  <ConfirmButton
+                    label="Reject"
+                    title={`Reject ${a.organizationName}?`}
+                    description="They won't get access, and will need to apply again."
+                    confirmLabel="Reject application"
+                    disabled={busy}
+                    onConfirm={() => void rejectApplication(a)}
+                  />
+                  <PrimaryButton busy={busy} onClick={() => void approveApplication(a)}>
+                    Approve
+                  </PrimaryButton>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </SectionCard>
+  );
+
+  const listingsSection = (
+    <SectionCard title="Listings" count={pendingPlaces} countLabel="to review">
+      <ManageListingsPanel
+        mode="admin"
+        role="admin"
+        variant="web"
+        onChanged={() => void admin.refresh()}
+      />
+    </SectionCard>
+  );
+
+  const submissionsSection = (
+    <SectionCard title="Scout submissions" count={submissions.length}>
+      {submissions.length === 0 ? (
+        <Empty icon={CheckCircle2} text="No submissions waiting." />
+      ) : (
+        <>
+          <ul className="divide-y divide-slate-100">
+            {submissions.map((s) => {
+              const key = `sub-${s.id ?? s.bountyId}`;
+              return (
+                <li
+                  key={key}
+                  className="grid gap-3 py-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center"
+                >
+                  <div className="min-w-0">
+                    <p className="font-semibold">{s.title}</p>
+                    {s.placeId && (
+                      <p className="text-xs text-slate-500">Place: {placeName(s.placeId)}</p>
+                    )}
+                    <p className="mt-2 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
+                      {s.note}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3 lg:flex-col lg:items-end">
+                    <span className="text-sm font-semibold">{s.reward} ETB reward</span>
+                    <PrimaryButton busy={busyKey === key} onClick={() => void approveSubmission(s)}>
+                      Approve
+                    </PrimaryButton>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-2 text-xs text-slate-500">
+            Approving records the reward for the scout. TeleBirr transfers are not sent
+            automatically yet.
+          </p>
+        </>
+      )}
+    </SectionCard>
+  );
+
+  const reportsSection = (
+    <SectionCard title="Reports" count={reports.length}>
+      {reports.length === 0 ? (
+        <Empty icon={CheckCircle2} text="No open reports." />
+      ) : (
+        <ul className="divide-y divide-slate-100">
+          {reports.map((r) => {
+            const busy = busyKey === `rep-${r.id}`;
+            return (
+              <li
+                key={r.id}
+                className="grid gap-3 py-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center"
+              >
+                <div className="flex min-w-0 items-start gap-3">
+                  <TypeTag type={r.type} />
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        to="/places/$id"
+                        params={{ id: r.placeId }}
+                        className="font-semibold hover:underline"
+                      >
+                        {placeName(r.placeId)}
+                      </Link>
+                      <span className="text-xs text-slate-400">{timeAgo(r.createdAt)}</span>
+                    </div>
+                    <p className="mt-1 text-sm text-slate-600">{r.message}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={busy || r.bountyCreated}
+                    onClick={() => void sendScout(r)}
+                    className={DEFAULT_BTN}
+                  >
+                    {r.bountyCreated ? "Scout sent" : "Send a scout"}
+                  </button>
+                  <PrimaryButton busy={busy} onClick={() => void resolveReport(r)}>
+                    Resolve
+                  </PrimaryButton>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </SectionCard>
+  );
+
+  const sections: Record<Section, ReactNode> = {
+    "#overview": overview,
+    "#applications": applicationsSection,
+    "#listings": listingsSection,
+    "#submissions": submissionsSection,
+    "#reports": reportsSection,
+  };
 
   return (
     <PortalDashboardShell
       brand="Admin"
-      title="Admin dashboard"
-      subtitle="Moderation, approvals, scout payouts, and platform health"
+      title={SECTION_META[section].title}
+      subtitle={SECTION_META[section].description}
       userName={user.name}
       userEmail={user.email}
       icon={Shield}
-      navItems={adminNavItems}
-      activeHref={activeSection}
-      onNavigate={(item) => setActiveSection(item.href)}
-      onSignOut={handleSignOut}
+      navItems={navItems}
+      activeHref={section}
+      onNavigate={(item) => setSection(item.href as Section)}
+      onSignOut={() => {
+        signOut();
+        toast.success("Signed out");
+      }}
       actions={
         <>
+          {section === "#overview" && (
+            <Segmented
+              label="Chart breakdown"
+              value={catalogTab}
+              onChange={setCatalogTab}
+              options={[
+                { value: "category", label: "Category" },
+                { value: "neighborhood", label: "Neighborhood" },
+              ]}
+            />
+          )}
           <button
             type="button"
-            onClick={() => void refresh()}
-            className="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            onClick={() => void admin.refresh()}
+            disabled={admin.isFetching}
+            className={DEFAULT_BTN}
           >
-            {isLoading ? "Syncing..." : "Refresh data"}
+            <RefreshCw className={cn("h-4 w-4", admin.isFetching && "animate-spin")} />
+            {admin.isFetching ? "Refreshing…" : "Refresh"}
           </button>
-          <Link
-            to="/"
-            className="rounded-2xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
-          >
-            Public site
-          </Link>
         </>
       }
     >
-      {dashboard}
+      {admin.isError && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#f0dcb0] bg-[#f8f0de] px-4 py-2.5 text-sm text-[#7a5418]">
+          <span>
+            Couldn't load live admin data
+            {admin.error instanceof Error ? ` (${admin.error.message})` : ""}. Showing this device's
+            demo data.
+          </span>
+          <button type="button" onClick={() => void admin.refresh()} className="font-semibold">
+            Try again
+          </button>
+        </div>
+      )}
+      {sections[section]}
     </PortalDashboardShell>
   );
 }
 
-function DashboardMetric({
-  label,
-  value,
-  icon: Icon,
+/* ------------------------------ building blocks ------------------------------ */
+
+function SectionCard({
+  title,
+  count,
+  countLabel = "waiting",
+  children,
 }: {
-  label: string;
-  value: string | number;
-  icon: LucideIcon;
+  title: string;
+  count: number;
+  countLabel?: string;
+  children: ReactNode;
 }) {
   return (
-    <div className={`${dashboardCard} p-5`}>
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">{label}</p>
-        <Icon className="h-4 w-4 text-slate-400" />
+    <section className={card}>
+      <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-[var(--pc-border-soft)] px-6">
+        <h2 className="text-base font-semibold">{title}</h2>
+        <Tag tone={count > 0 ? "warning" : "default"}>
+          {count} {countLabel}
+        </Tag>
       </div>
-      <p className="mt-4 font-display text-3xl font-bold tracking-tight">{value}</p>
-    </div>
+      <div className="px-6 pb-2">{children}</div>
+    </section>
   );
 }
 
-function StatusPill({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-2xl bg-slate-100 px-3 py-2">
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{label}</p>
-      <p className="mt-1 text-sm font-semibold">{value}</p>
-    </div>
-  );
-}
+type TagTone = "default" | "success" | "info" | "warning";
+const TAG_TONE: Record<TagTone, string> = {
+  default: "border-[var(--pc-border)] bg-[var(--pc-bg)] text-[var(--pc-text-2)]",
+  success: "border-[#cfe5dc] bg-[#e7f2ee] text-[#2f7d62]",
+  info: "border-[#cfe1ff] bg-[#e9f2ff] text-[#1677ff]",
+  warning: "border-[#f0dcb0] bg-[#f8f0de] text-[#a97620]",
+};
 
-function InfoItem({ label, value }: { label: string; value: string }) {
+/** Ant-style tag. */
+function Tag({ tone = "default", children }: { tone?: TagTone; children: ReactNode }) {
   return (
-    <div className="rounded-2xl bg-slate-50 px-3 py-2">
-      <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{label}</dt>
-      <dd className="mt-1 font-semibold text-slate-800">{value}</dd>
-    </div>
-  );
-}
-
-function EmptyState({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+    <span
+      className={cn(
+        "inline-block shrink-0 rounded border px-[7px] text-xs leading-5 whitespace-nowrap",
+        TAG_TONE[tone],
+      )}
+    >
       {children}
+    </span>
+  );
+}
+
+const DEFAULT_BTN =
+  "inline-flex h-8 items-center justify-center gap-2 rounded-md border border-[var(--pc-border)] bg-white px-[15px] text-sm text-[var(--pc-text)] transition-colors hover:border-[#1677ff] hover:text-[#1677ff] disabled:cursor-not-allowed disabled:opacity-50";
+
+function StatusRow({ label, ok, value }: { label: string; ok: boolean; value: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <dt className="text-[var(--pc-text-2)]">{label}</dt>
+      <dd className="flex items-center gap-2 font-medium">
+        <span
+          className={cn("h-2 w-2 rounded-full", ok ? "bg-[#2f7d62]" : "bg-[#a97620]")}
+          aria-hidden
+        />
+        {value}
+      </dd>
     </div>
+  );
+}
+
+function TypeTag({ type }: { type: string }) {
+  return (
+    <span className="mt-0.5">
+      <Tag tone="warning">
+        {REPORT_TYPE_LABEL[type] ?? type.charAt(0).toUpperCase() + type.slice(1)}
+      </Tag>
+    </span>
+  );
+}
+
+function Empty({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
+  return (
+    <div className="flex flex-col items-center gap-2 py-10 text-center text-sm text-[var(--pc-text-3)]">
+      <Icon className="h-8 w-8 text-[var(--pc-border-strong)]" />
+      {text}
+    </div>
+  );
+}
+
+function PrimaryButton({
+  busy,
+  onClick,
+  children,
+}: {
+  busy: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={busy}
+      className="inline-flex h-8 min-w-20 items-center justify-center gap-2 rounded-md bg-[#1677ff] px-[15px] text-sm text-white shadow-[0_2px_0_rgb(5_145_255/10%)] transition-colors hover:bg-[#4096ff] disabled:opacity-60"
+    >
+      {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+      {children}
+    </button>
+  );
+}
+
+/** Secondary button that asks for confirmation before a destructive action. */
+function ConfirmButton({
+  label,
+  title,
+  description,
+  confirmLabel,
+  disabled,
+  onConfirm,
+}: {
+  label: string;
+  title: string;
+  description: string;
+  confirmLabel: string;
+  disabled?: boolean;
+  onConfirm: () => void;
+}) {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <button type="button" disabled={disabled} className={DEFAULT_BTN}>
+          {label}
+        </button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={onConfirm}
+            className="bg-[#c63a28] text-white hover:bg-[#d9533f]"
+          >
+            {confirmLabel}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

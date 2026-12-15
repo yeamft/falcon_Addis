@@ -6,9 +6,7 @@ import { toast } from "sonner";
 import { apiClient, type ApiPlace, type CreatePlaceInput } from "@/lib/api-client";
 import { webCard } from "@/components/web/layout";
 import type { UserRole } from "@/types/app";
-
-const PLACE_CATEGORIES = ["Restaurant", "Cafe", "Hotel", "Attraction", "Park", "Market"] as const;
-const EVENT_CATEGORIES = ["Event", "Live music", "Nightlife"] as const;
+import { EVENT_CATEGORIES, PLACE_CATEGORIES } from "@/lib/categories";
 
 type PortalMode = "admin" | "business" | "organizer" | "scout";
 
@@ -179,7 +177,7 @@ export function ManageListingsPanel({
             resetForm();
             setShowForm(true);
           }}
-          className="inline-flex items-center gap-2 rounded-full bg-[var(--web-olive)] px-4 py-2 text-xs font-semibold text-white"
+          className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
         >
           <Plus className="h-4 w-4" />
           {meta.createLabel}
@@ -256,7 +254,7 @@ export function ManageListingsPanel({
           <div className="flex gap-2">
             <button
               type="submit"
-              className="rounded-full bg-[var(--web-brown)] px-4 py-2 text-xs font-semibold text-white"
+              className="rounded-full bg-foreground px-4 py-2 text-xs font-semibold text-background"
             >
               {editing ? "Save changes" : "Publish"}
             </button>
@@ -297,7 +295,7 @@ export function ManageListingsPanel({
                   <button
                     type="button"
                     onClick={() => void approve(p.id)}
-                    className="rounded-full bg-[var(--web-olive)] px-3 py-1 text-xs font-semibold text-white"
+                    className="rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground"
                   >
                     Approve
                   </button>

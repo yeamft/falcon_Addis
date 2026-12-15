@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Navigation, GripVertical } from "lucide-react";
+import { Navigation } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { ResponsiveLayout, WebPageShell, webCard } from "@/components/web/layout";
+import { ResponsiveLayout, WebPageShell } from "@/components/web/layout";
 import { useAppStore } from "@/hooks/use-app-store";
 import { usePlacesCatalog } from "@/lib/places-catalog";
+import { formatRange } from "@/lib/pricing";
+import { estimateTrip, withCostDefaults } from "@/lib/trip-cost";
 
 export const Route = createFileRoute("/trips/$id")({
   component: TripDetailPage,
@@ -32,52 +34,92 @@ function TripDetailPage() {
     );
   }
 
-  const budget = trip.stops.reduce((sum, s) => sum + (getById(s.placeId)?.priceLevel ?? 2) * 200, 0);
+  const places = [...trip.stops]
+    .sort((a, b) => a.order - b.order)
+    .map((stop) => getById(stop.placeId))
+    .filter((p): p is NonNullable<typeof p> => Boolean(p));
+  const cost = estimateTrip(places, withCostDefaults(trip.costSettings));
+  const summary = `${trip.stops.length} stop${trip.stops.length === 1 ? "" : "s"} · about ${formatRange(
+    cost.total,
+  )} for ${cost.people} ${cost.people === 1 ? "person" : "people"}, including transport`;
 
-  const stopsList = (
-    <ol className="space-y-3">
-      {trip.stops
-        .sort((a, b) => a.order - b.order)
-        .map((stop, i) => {
-          const place = getById(stop.placeId);
-          if (!place) return null;
-          return (
-            <li key={stop.placeId} className={`${webCard} flex gap-4 p-4`}>
-              <GripVertical className="h-5 w-5 shrink-0 text-[var(--web-muted)]" />
-              <img src={place.image} alt="" className="h-16 w-16 rounded-xl object-cover" />
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-[var(--web-tan)]">Stop {i + 1}</p>
-                <p className="font-semibold text-[var(--web-brown-dark)]">{place.name}</p>
-                <p className="text-sm text-[var(--web-muted)]">{place.neighborhood}</p>
-              </div>
-              <Link
-                to="/navigate/$id"
-                params={{ id: place.id }}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--web-olive)] text-white"
-              >
-                <Navigation className="h-5 w-5" />
-              </Link>
-            </li>
-          );
-        })}
-    </ol>
+  const first = places[0];
+  const directions = first ? (
+    <Link
+      to="/map"
+      search={{ to: first.id }}
+      className="inline-flex w-full max-w-md items-center justify-center gap-2 rounded-full bg-primary py-3 font-semibold text-primary-foreground"
+    >
+      <Navigation className="h-4 w-4" />
+      Directions to first stop
+    </Link>
+  ) : null;
+
+  const stopItems = places.map((place, i) => {
+    const stopCost = cost.stops[i];
+    return (
+      <li
+        key={place.id}
+        className="flex items-center gap-4 rounded-2xl bg-card p-4 ring-1 ring-border"
+      >
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+          {i + 1}
+        </span>
+        <img
+          src={place.image}
+          alt=""
+          className="hidden h-16 w-16 rounded-xl object-cover sm:block"
+        />
+        <div className="min-w-0 flex-1">
+          <Link
+            to="/places/$id"
+            params={{ id: place.id }}
+            className="block truncate font-semibold hover:underline"
+          >
+            {place.name}
+          </Link>
+          <p className="truncate text-sm text-muted-foreground">{place.neighborhood}</p>
+        </div>
+        {stopCost && (
+          <div className="shrink-0 text-right">
+            <p className="text-sm font-semibold">{formatRange(stopCost)}</p>
+            {stopCost.basis === "estimate" && (
+              <p className="text-[11px] text-muted-foreground">rough estimate</p>
+            )}
+          </div>
+        )}
+      </li>
+    );
+  });
+
+  const body = (
+    <>
+      {places.length === 0 ? (
+        <p className="rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground ring-1 ring-border">
+          This trip has no stops yet.
+        </p>
+      ) : (
+        <ol className="space-y-3">{stopItems}</ol>
+      )}
+      {places.length > 1 && (
+        <p className="mt-4 text-sm text-muted-foreground">
+          Transport between stops: about {formatRange(cost.transport)} by ride-hailing.
+        </p>
+      )}
+      <p className="mt-2 text-xs text-muted-foreground">
+        Prices are estimates and may be out of date. Bring cash and TeleBirr.
+      </p>
+      <div className="mt-6">{directions}</div>
+    </>
   );
 
   const web = (
     <WebPageShell
       title={trip.title}
-      subtitle={`Optimized route · ~${budget} ETB · bring cash & TeleBirr`}
+      breadcrumb={[{ label: "Trips", to: "/trips" }, { label: trip.title }]}
     >
-      <div className={`${webCard} mb-6 p-4 text-sm text-[var(--web-brown-dark)]`}>
-        Advisory: Light traffic on Bole Rd. Rain possible after 18:00 — indoor backup suggested.
-      </div>
-      {stopsList}
-      <button
-        type="button"
-        className="mt-8 w-full max-w-md rounded-full bg-[var(--web-brown)] py-3 font-semibold text-white"
-      >
-        Post-trip summary & review prompts
-      </button>
+      <p className="mb-6 text-sm text-[var(--web-muted)]">{summary}</p>
+      {body}
     </WebPageShell>
   );
 
@@ -85,46 +127,9 @@ function TripDetailPage() {
     <AppShell>
       <header className="px-5 pt-6">
         <h1 className="font-display text-2xl font-bold">{trip.title}</h1>
-        <p className="text-sm text-muted-foreground">
-          Optimized route · ~{budget} ETB · bring cash & TeleBirr
-        </p>
+        <p className="text-sm text-muted-foreground">{summary}</p>
       </header>
-      <div className="mx-4 mt-4 rounded-2xl bg-warning/15 p-3 text-xs">
-        Advisory: Light traffic on Bole Rd. Rain possible after 18:00 — indoor backup suggested.
-      </div>
-      <ol className="mt-4 space-y-3 px-4 pb-6">
-        {trip.stops
-          .sort((a, b) => a.order - b.order)
-          .map((stop, i) => {
-            const place = getById(stop.placeId);
-            if (!place) return null;
-            return (
-              <li key={stop.placeId} className="flex gap-3 rounded-2xl bg-card p-4 ring-1 ring-border">
-                <GripVertical className="h-5 w-5 shrink-0 text-muted-foreground" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs text-primary">Stop {i + 1}</p>
-                  <p className="font-semibold">{place.name}</p>
-                  <p className="text-xs text-muted-foreground">{place.neighborhood}</p>
-                </div>
-                <Link
-                  to="/navigate/$id"
-                  params={{ id: place.id }}
-                  className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground"
-                >
-                  <Navigation className="h-5 w-5" />
-                </Link>
-              </li>
-            );
-          })}
-      </ol>
-      <div className="px-4 pb-8">
-        <button
-          type="button"
-          className="w-full rounded-2xl bg-primary py-3 font-semibold text-primary-foreground"
-        >
-          Post-trip summary & review prompts
-        </button>
-      </div>
+      <div className="px-4 pb-8 pt-4">{body}</div>
     </AppShell>
   );
 

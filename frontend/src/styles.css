@@ -7,8 +7,8 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Addis Compass design system — warm parchment with earthy green primary
- * (leaf, olive, cream, deep coffee) on warm parchment backgrounds.
+ * App design system — ember red primary
+ * (ember, cream, deep coffee) on warm parchment backgrounds.
  */
 
 @theme inline {
@@ -53,38 +53,41 @@
 }
 
 :root {
-  --radius: 1rem;
-  /* TRIP web — professional warm neutral palette */
-  --web-bg: #f7f5f1;
-  --web-surface: #ffffff;
-  --web-tan: #b8895a;
-  --web-tan-muted: #e8d9c4;
-  --web-olive: #4f5d45;
-  --web-olive-muted: #e8ebe4;
-  --web-brown: #6b5340;
-  --web-brown-dark: #2c241c;
-  --web-border: #e4ddd3;
-  --web-muted: #6b6258;
-  --web-shadow-sm: 0 1px 2px rgb(44 36 28 / 0.04), 0 1px 3px rgb(44 36 28 / 0.06);
-  --web-shadow-md: 0 4px 12px rgb(44 36 28 / 0.06), 0 2px 4px rgb(44 36 28 / 0.04);
-  --web-shadow-lg: 0 12px 40px rgb(44 36 28 / 0.1);
+  --radius: 0.75rem;
+  /*
+   * Desktop "web-*" tokens are aliases of the core palette, so desktop, mobile,
+   * dark mode and accent presets all share one source of truth.
+   */
+  --web-bg: var(--background);
+  --web-surface: var(--card);
+  --web-olive: var(--primary);
+  --web-olive-muted: color-mix(in oklab, var(--primary) 12%, var(--card));
+  --web-brown: color-mix(in oklab, var(--foreground) 72%, var(--background));
+  --web-brown-dark: var(--foreground);
+  --web-tan: oklch(0.64 0.09 65);
+  --web-tan-muted: var(--accent);
+  --web-border: var(--border);
+  --web-muted: var(--muted-foreground);
+  --web-shadow-sm: 0 1px 2px rgb(44 36 28 / 0.05);
+  --web-shadow-md: 0 6px 16px -4px rgb(44 36 28 / 0.1), 0 2px 4px rgb(44 36 28 / 0.04);
+  --web-shadow-lg: 0 16px 40px -8px rgb(44 36 28 / 0.16);
   /* Warm parchment */
-  --background: oklch(0.98 0.015 70);
+  --background: oklch(0.985 0.008 75);
   --foreground: oklch(0.22 0.04 40);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.22 0.04 40);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.22 0.04 40);
-  /* Forest / olive green */
-  --primary: oklch(0.52 0.12 152);
-  --primary-foreground: oklch(0.99 0.01 150);
+  /* Ember red — matches the TAL login button (4.6:1 with its cream text) */
+  --primary: #d7371d;
+  --primary-foreground: #fffbf5;
   /* Cream */
-  --secondary: oklch(0.94 0.025 70);
+  --secondary: oklch(0.955 0.014 70);
   --secondary-foreground: oklch(0.30 0.05 40);
-  --muted: oklch(0.95 0.015 70);
-  --muted-foreground: oklch(0.50 0.03 50);
+  --muted: oklch(0.96 0.01 70);
+  --muted-foreground: oklch(0.48 0.025 50);
   /* Mocha accent */
-  --accent: oklch(0.92 0.04 65);
+  --accent: oklch(0.945 0.025 65);
   --accent-foreground: oklch(0.30 0.06 40);
   --destructive: oklch(0.58 0.22 27);
   --destructive-foreground: oklch(0.99 0.01 70);
@@ -92,25 +95,29 @@
   --success-foreground: oklch(0.99 0.01 70);
   --warning: oklch(0.78 0.15 75);
   --warning-foreground: oklch(0.25 0.05 40);
-  --border: oklch(0.90 0.02 65);
-  --input: oklch(0.93 0.02 65);
-  --ring: oklch(0.52 0.12 152);
-  --chart-1: oklch(0.52 0.12 152);
-  --chart-2: oklch(0.45 0.08 50);
+  --border: oklch(0.915 0.012 65);
+  --input: oklch(0.89 0.014 65);
+  --ring: #d7371d;
+  --chart-1: #d7371d;
+  --chart-2: oklch(0.52 0.12 152);
   --chart-3: oklch(0.78 0.15 75);
   --chart-4: oklch(0.62 0.13 150);
-  --chart-5: oklch(0.50 0.10 25);
+  --chart-5: oklch(0.50 0.10 195);
 }
 
 .dark {
+  --web-tan: oklch(0.76 0.09 65);
+  --web-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
+  --web-shadow-md: 0 6px 16px -4px rgb(0 0 0 / 0.45);
+  --web-shadow-lg: 0 16px 40px -8px rgb(0 0 0 / 0.55);
   --background: oklch(0.18 0.02 40);
   --foreground: oklch(0.96 0.015 70);
   --card: oklch(0.22 0.025 40);
   --card-foreground: oklch(0.96 0.015 70);
   --popover: oklch(0.22 0.025 40);
   --popover-foreground: oklch(0.96 0.015 70);
-  --primary: oklch(0.72 0.13 155);
-  --primary-foreground: oklch(0.16 0.03 155);
+  --primary: #f3562e;
+  --primary-foreground: #180804;
   --secondary: oklch(0.28 0.03 40);
   --secondary-foreground: oklch(0.96 0.015 70);
   --muted: oklch(0.26 0.025 40);
@@ -124,8 +131,8 @@
   --warning: oklch(0.82 0.15 75);
   --warning-foreground: oklch(0.18 0.02 40);
   --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.72 0.13 155);
+  --input: oklch(1 0 0 / 16%);
+  --ring: #f3562e;
 }
 
 /* Accent presets (Settings → try Forest, Teal, Indigo, Ochre) */
@@ -169,7 +176,13 @@ html.dark[data-accent="ochre"] {
 @layer base {
   * { border-color: var(--color-border); }
   html, body { background-color: var(--color-background); color: var(--color-foreground); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
-  h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.02em; }
+  h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.02em; text-wrap: balance; }
+  /* Portal dashboards use Inter for headings, like the Colony admin layout. */
+  .portal-colony :is(h1, h2, h3, h4) { font-family: var(--font-sans); letter-spacing: -0.011em; }
+  p { text-wrap: pretty; }
+  ::selection { background: color-mix(in oklab, var(--primary) 25%, transparent); }
+  :focus-visible { outline-color: var(--ring); }
+  img { max-width: 100%; }
 }
 
 /* Mobile-first frame: full-width phone shell on mobile, fluid on desktop */
@@ -195,14 +208,6 @@ html.dark[data-accent="ochre"] {
   }
 }
 
-/* Web (TRIP) layout — full width, no phone frame */
-@media (min-width: 1024px) {
-  html,
-  body {
-    background-color: var(--web-bg);
-  }
-}
-
 /* Hide scrollbars but keep scroll */
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
@@ -217,15 +222,115 @@ html.font-amharic {
   font-family: inherit;
 }
 
+/* Map pins: a rating pill with a type glyph and a pointer tail anchored on the coordinate. */
+.tasba-pin-wrap {
+  background: none;
+  border: none;
+}
+.tasba-pin {
+  position: absolute;
+  bottom: 8px;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px 4px 6px;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--pin);
+  border: 2px solid var(--pin);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  transform-origin: 50% calc(100% + 8px);
+  transition:
+    transform 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+  cursor: pointer;
+}
+.tasba-pin span {
+  color: var(--foreground);
+}
+.tasba-pin::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 0;
+  height: 0;
+  border: 6px solid transparent;
+  border-top-color: var(--pin);
+  transform: translateX(-50%);
+}
+.tasba-pin--hover {
+  transform: translateX(-50%) scale(1.12);
+}
+.tasba-pin--selected {
+  background: var(--pin);
+  color: #fff;
+  transform: translateX(-50%) scale(1.22);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.35);
+}
+.tasba-pin--selected span {
+  color: #fff;
+}
+
+/* Rich place popup: edge-to-edge image, theme-aware surface. */
+.tasba-popup .leaflet-popup-content-wrapper {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--card-foreground);
+}
+.tasba-popup .leaflet-popup-content {
+  margin: 0;
+  width: auto !important;
+}
+.tasba-popup .leaflet-popup-tip {
+  background: var(--card);
+}
+
+/* Live-GPS dot pulses so it reads as "you, right now". */
+.tasba-user-dot {
+  animation: tasba-pulse 2s ease-out infinite;
+}
+@keyframes tasba-pulse {
+  0% {
+    stroke-width: 3;
+    stroke-opacity: 1;
+  }
+  70% {
+    stroke-width: 14;
+    stroke-opacity: 0;
+  }
+  100% {
+    stroke-width: 3;
+    stroke-opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tasba-user-dot {
+    animation: none;
+  }
+  .tasba-pin {
+    transition: none;
+  }
+}
+
 /* ——— Desktop web (md+) design system ——— */
 @layer components {
   .web-hero {
     position: relative;
     isolation: isolate;
-    min-height: min(36rem, 78vh);
+    min-height: min(30rem, 70vh);
     overflow: hidden;
     display: flex;
-    align-items: stretch;
+    align-items: center;
     background-color: #2c241c;
   }
 
@@ -364,7 +469,7 @@ html.font-amharic {
     pointer-events: none;
     background:
       linear-gradient(180deg, rgb(28 24 20 / 0.55) 0%, rgb(28 24 20 / 0.75) 55%, rgb(28 24 20 / 0.88) 100%),
-      linear-gradient(95deg, rgb(28 24 20 / 0.85) 0%, rgb(44 36 28 / 0.45) 55%, rgb(44 36 28 / 0.25) 100%);
+      radial-gradient(ellipse at center, rgb(28 24 20 / 0.55) 0%, rgb(28 24 20 / 0.2) 70%);
   }
 
   .web-hero-inner {
@@ -518,10 +623,8 @@ html.font-amharic {
   .web-hero-search-panel {
     border-radius: 1rem;
     background: var(--web-surface);
-    border: 1px solid rgb(255 255 255 / 0.35);
-    box-shadow:
-      0 24px 48px -16px rgb(28 24 20 / 0.45),
-      0 0 0 1px rgb(255 255 255 / 0.6) inset;
+    border: 1px solid var(--web-border);
+    box-shadow: 0 24px 48px -16px rgb(28 24 20 / 0.45);
     padding: 1.25rem 1.25rem 1rem;
   }
 
@@ -583,7 +686,7 @@ html.font-amharic {
   .web-hero-search-panel__input {
     width: 100%;
     height: 3rem;
-    border-radius: 0.625rem;
+    border-radius: 9999px;
     border: 1px solid var(--web-border);
     background: var(--web-bg);
     padding: 0 1rem 0 2.75rem;
@@ -599,7 +702,7 @@ html.font-amharic {
 
   .web-hero-search-panel__input:focus {
     border-color: var(--web-olive);
-    box-shadow: 0 0 0 3px rgb(74 88 66 / 0.15);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 22%, transparent);
   }
 
   .web-hero-search-panel__submit {
@@ -608,11 +711,11 @@ html.font-amharic {
     justify-content: center;
     gap: 0.5rem;
     height: 3rem;
-    border-radius: 0.625rem;
+    border-radius: 9999px;
     padding: 0 1.5rem;
     font-size: 0.9375rem;
     font-weight: 600;
-    color: white;
+    color: var(--primary-foreground);
     background-color: var(--web-olive);
     border: none;
     cursor: pointer;
@@ -621,7 +724,7 @@ html.font-amharic {
   }
 
   .web-hero-search-panel__submit:hover {
-    background-color: #3f4a38;
+    background-color: color-mix(in oklab, var(--primary) 88%, black);
   }
 
   @media (min-width: 640px) {
@@ -712,7 +815,6 @@ html.font-amharic {
     border: 1px solid var(--web-border);
     background:
       linear-gradient(135deg, var(--web-surface) 0%, var(--web-bg) 100%);
-    box-shadow: var(--web-shadow-md);
     overflow: hidden;
     position: relative;
   }
@@ -730,37 +832,39 @@ html.font-amharic {
   }
 
   .web-place-card {
-    border-radius: 0.75rem;
+    border-radius: 1rem;
     background-color: var(--web-surface);
     border: 1px solid var(--web-border);
-    box-shadow: var(--web-shadow-sm);
-    transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+    transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
   }
 
   .web-place-card:hover {
-    border-color: var(--web-tan-muted);
+    border-color: color-mix(in oklab, var(--web-border) 50%, var(--web-muted));
     box-shadow: var(--web-shadow-md);
     transform: translateY(-2px);
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    .web-place-card:hover { transform: none; }
+  }
+
   .web-card {
-    border-radius: 0.75rem;
+    border-radius: 1rem;
     background-color: var(--web-surface);
     border: 1px solid var(--web-border);
-    box-shadow: var(--web-shadow-sm);
   }
 
   .web-card-hover {
     transition: box-shadow 0.2s ease, border-color 0.2s ease;
   }
   .web-card-hover:hover {
-    border-color: var(--web-tan-muted);
+    border-color: color-mix(in oklab, var(--web-border) 50%, var(--web-muted));
     box-shadow: var(--web-shadow-md);
   }
 
   .web-section-title {
     font-family: var(--font-display);
-    font-size: 1.125rem;
+    font-size: 1.25rem;
     font-weight: 700;
     letter-spacing: -0.02em;
     color: var(--web-brown-dark);
@@ -768,7 +872,7 @@ html.font-amharic {
 
   .web-page-title {
     font-family: var(--font-display);
-    font-size: 1.875rem;
+    font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.125rem);
     font-weight: 700;
     letter-spacing: -0.03em;
     line-height: 1.2;
@@ -788,16 +892,17 @@ html.font-amharic {
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 0.5rem;
-    padding: 0.625rem 1.25rem;
+    border-radius: 9999px;
+    min-height: 2.5rem;
+    padding: 0.5rem 1.25rem;
     font-size: 0.875rem;
     font-weight: 600;
-    color: white;
+    color: var(--primary-foreground);
     background-color: var(--web-olive);
     transition: background-color 0.15s ease, box-shadow 0.15s ease;
   }
   .web-btn-primary:hover {
-    background-color: #3f4a38;
+    background-color: color-mix(in oklab, var(--primary) 88%, black);
     box-shadow: var(--web-shadow-sm);
   }
 
@@ -806,8 +911,9 @@ html.font-amharic {
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 0.5rem;
-    padding: 0.625rem 1.25rem;
+    border-radius: 9999px;
+    min-height: 2.5rem;
+    padding: 0.5rem 1.25rem;
     font-size: 0.875rem;
     font-weight: 600;
     color: var(--web-brown-dark);
@@ -816,8 +922,8 @@ html.font-amharic {
     transition: border-color 0.15s ease, background-color 0.15s ease;
   }
   .web-btn-secondary:hover {
-    border-color: var(--web-tan);
-    background-color: var(--web-bg);
+    border-color: color-mix(in oklab, var(--web-border) 40%, var(--web-muted));
+    background-color: var(--secondary);
   }
 
   .web-btn-ghost {
@@ -834,7 +940,7 @@ html.font-amharic {
     transition: background-color 0.15s ease, color 0.15s ease;
   }
   .web-btn-ghost:hover {
-    background-color: var(--web-bg);
+    background-color: var(--secondary);
     color: var(--web-brown-dark);
   }
 
@@ -849,16 +955,16 @@ html.font-amharic {
     transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
   }
   .web-pill:hover {
-    border-color: var(--web-tan-muted);
+    border-color: color-mix(in oklab, var(--web-border) 40%, var(--web-muted));
   }
   .web-pill-active {
-    color: white;
+    color: var(--web-bg);
     background-color: var(--web-brown-dark);
     border-color: var(--web-brown-dark);
   }
   .web-pill-active:hover {
-    background-color: var(--web-brown);
-    border-color: var(--web-brown);
+    background-color: color-mix(in oklab, var(--web-brown-dark) 88%, var(--web-bg));
+    border-color: transparent;
   }
 
   .web-nav-link {
@@ -879,7 +985,7 @@ html.font-amharic {
 
   .web-header-bar {
     border-bottom: 1px solid var(--web-border);
-    background-color: rgb(255 255 255 / 0.92);
+    background-color: color-mix(in srgb, var(--web-surface) 92%, transparent);
     backdrop-filter: blur(12px);
     box-shadow: var(--web-shadow-sm);
   }
@@ -887,7 +993,7 @@ html.font-amharic {
   .web-input {
     height: 2.5rem;
     width: 100%;
-    border-radius: 0.5rem;
+    border-radius: 9999px;
     border: 1px solid var(--web-border);
     background-color: var(--web-surface);
     padding-left: 2.25rem;
@@ -898,8 +1004,8 @@ html.font-amharic {
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
   .web-input:focus {
-    border-color: var(--web-tan);
-    box-shadow: 0 0 0 3px rgb(184 137 90 / 0.15);
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 22%, transparent);
   }
 
   .web-badge {
@@ -1027,26 +1133,20 @@ html.font-amharic {
     margin-left: auto;
     margin-right: auto;
     max-width: 80rem;
-    padding-left: 1.5rem;
-    padding-right: 1.5rem;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+  @media (min-width: 640px) {
+    .web-container {
+      padding-left: 1.5rem;
+      padding-right: 1.5rem;
+    }
   }
   @media (min-width: 1024px) {
     .web-container {
       padding-left: 2.5rem;
       padding-right: 2.5rem;
     }
-  }
-
-  .web-place-card {
-    border-radius: 0.75rem;
-    background-color: var(--web-surface);
-    border: 1px solid var(--web-border);
-    box-shadow: var(--web-shadow-sm);
-    transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
-  }
-  .web-place-card:hover {
-    border-color: var(--web-tan-muted);
-    box-shadow: var(--web-shadow-md);
   }
 
   .web-grid-places {
@@ -1064,4 +1164,53 @@ html.font-amharic {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
+}
+
+/* ------------------------------------------------------------------------------------
+ * Dashboard palette. Dashboards have their own light/dark theme (useDashboardTheme), set
+ * apart from the public site's, so their colours come from these variables.
+ * ---------------------------------------------------------------------------------- */
+.portal-colony {
+  --pc-bg: #f7f8fa;
+  --pc-surface: #ffffff;
+  --pc-border: #e3e6ec;
+  --pc-border-soft: #eef0f4;
+  --pc-border-strong: #d5d9e0;
+  --pc-hover: #f4f5f7;
+  --pc-text: #1c2230;
+  --pc-text-2: #545c6b;
+  --pc-text-3: #8a92a1;
+  color-scheme: light;
+}
+
+.dark .portal-colony {
+  --pc-bg: #0f1319;
+  --pc-surface: #171c24;
+  --pc-border: #2a313c;
+  --pc-border-soft: #222833;
+  --pc-border-strong: #3a4250;
+  --pc-hover: #1f2530;
+  --pc-text: #e8ebf0;
+  --pc-text-2: #b0b7c3;
+  --pc-text-3: #848c99;
+  color-scheme: dark;
+
+  /* Older dashboard markup uses Tailwind's slate scale and bg-white: remap them here. */
+  --color-slate-50: #1b2029;
+  --color-slate-100: #1f2530;
+  --color-slate-200: #2a313c;
+  --color-slate-300: #3a4250;
+  --color-slate-400: #6f7886;
+  --color-slate-500: #959dab;
+  --color-slate-600: #b0b7c3;
+  --color-slate-700: #c9ced7;
+  --color-slate-800: #dde1e7;
+  --color-slate-900: #e8ebf0;
+  --color-slate-950: #f1f3f6;
+}
+.dark .portal-colony .bg-white {
+  background-color: var(--pc-surface);
+}
+.dark .portal-colony .border-white {
+  border-color: var(--pc-surface);
 }

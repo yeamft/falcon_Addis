@@ -16,38 +16,41 @@ export const Route = createFileRoute("/scout")({
 });
 
 function ScoutPage() {
-  const { user, bounties, claimBounty, submitBounty, scoutSubmissions, signIn } = useAppStore();
+  const { user, bounties, claimBounty, submitBounty, signIn } = useAppStore();
   const { t, lang } = useI18n();
   const [selectedId, setSelectedId] = useState(bounties[0]?.id ?? "");
   const [note, setNote] = useState("");
 
   const openBounties = bounties.filter((b) => b.status === "open" || b.status === "claimed");
   const selected = bounties.find((b) => b.id === selectedId);
-  const points = (user?.scoutPoints ?? 340) + scoutSubmissions.filter((s) => s.status === "approved").length * 20;
+  // Approved bounties already add their reward to scoutPoints.
+  const points = user?.scoutPoints ?? 0;
+  const stats = [
+    `${points} pts`,
+    user?.scoutAccuracy !== undefined ? `${user.scoutAccuracy}% accuracy` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const payoutLine = user?.telebirrPhone
+    ? `${t("telebirr")}: ${user.telebirrPhone}`
+    : "No TeleBirr payout number on file yet.";
 
   const hero = (
-    <div className="rounded-3xl bg-gradient-to-br from-[var(--web-olive)] to-[var(--web-brown)] p-6 text-white">
+    <div className="rounded-3xl bg-primary p-6 text-primary-foreground">
       <div className="flex justify-between">
         <div>
           <p className="text-xs uppercase opacity-80">Scout level</p>
-          <p className="font-display text-3xl font-bold">{user?.scoutLevel ?? "Local Guide"}</p>
-          <p className="text-sm opacity-90">
-            {points} pts · {user?.scoutAccuracy ?? 94}% accuracy
-          </p>
+          <p className="font-display text-3xl font-bold">{user?.scoutLevel ?? "New scout"}</p>
+          <p className="text-sm opacity-90">{stats}</p>
         </div>
         <ShieldCheck className="h-12 w-12 opacity-90" />
       </div>
-      <div className="mt-4 h-2 rounded-full bg-white/20">
-        <div className="h-full w-[68%] rounded-full bg-white/90" />
-      </div>
-      <p className="mt-3 text-xs opacity-90">
-        {t("telebirr")}: {user?.telebirrPhone ?? "+251911234567"}
-      </p>
+      <p className="mt-3 text-xs opacity-90">{payoutLine}</p>
     </div>
   );
 
   const web = (
-    <WebPageShell title={t("scout")} subtitle="Earn TeleBirr rewards verifying places">
+    <WebPageShell title={t("scout")}>
       {!user && (
         <button
           type="button"
@@ -96,7 +99,7 @@ function ScoutPage() {
                         setSelectedId(b.id);
                         toast.success("Bounty claimed!");
                       }}
-                      className="rounded-full bg-[var(--web-olive)] px-4 py-1.5 text-xs font-semibold text-white"
+                      className="rounded-full bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground"
                     >
                       {t("claimBounty")}
                     </button>
@@ -168,7 +171,7 @@ function ScoutPage() {
                 setNote("");
                 toast.success("Submitted for review — TeleBirr on approval");
               }}
-              className="w-full rounded-full bg-[var(--web-brown)] py-2 text-sm font-semibold text-white"
+              className="w-full rounded-full bg-foreground py-2 text-sm font-semibold text-background"
             >
               Submit for review
             </button>
@@ -200,17 +203,12 @@ function ScoutPage() {
         <div className="flex justify-between">
           <div>
             <p className="text-xs uppercase opacity-80">Scout level</p>
-            <p className="font-display text-3xl font-bold">{user?.scoutLevel ?? "Local Guide"}</p>
-            <p className="text-xs opacity-80">
-              {points} pts · {user?.scoutAccuracy ?? 94}% accuracy
-            </p>
+            <p className="font-display text-3xl font-bold">{user?.scoutLevel ?? "New scout"}</p>
+            <p className="text-xs opacity-80">{stats}</p>
           </div>
           <ShieldCheck className="h-10 w-10" />
         </div>
-        <div className="mt-4 h-2 rounded-full bg-white/20">
-          <div className="h-full w-[68%] rounded-full bg-white/90" />
-        </div>
-        <p className="mt-3 text-xs opacity-90">{t("telebirr")}: {user?.telebirrPhone ?? "+251911234567"}</p>
+        <p className="mt-3 text-xs opacity-90">{payoutLine}</p>
       </div>
       {user?.role === "scout" && (
         <section className="mt-6 px-4">

@@ -24,5 +24,5 @@ export function getContextualSuggestion(hour: number, isFasting?: boolean): stri
   if (hour < 11) return "Morning pick: specialty coffee and brunch spots near you.";
   if (hour < 17) return "Afternoon: hidden courtyards and cultural lunch spots.";
   if (hour < 21) return "Evening: rooftops and live music starting soon.";
-  return "Late night: lounges and events with safe landmark routes.";
+  return "Late night: lounges and events open late.";
 }

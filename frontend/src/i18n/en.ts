@@ -1,8 +1,10 @@
+import { BRAND } from "@/lib/brand";
 export const en = {
-  appName: "Addis Compass",
+  appName: BRAND,
   discover: "Discover",
   forYou: "For You",
   map: "Map",
+  places: "Places",
   trips: "Trips",
   events: "Events",
   scout: "Scout",
@@ -68,7 +70,7 @@ export const en = {
   distance: "to next checkpoint",
   forYouSubtitle: "Personalized for your tastes and time of day",
   mapExplorer: "Map explorer",
-  tripAdvisor: "Trip advisor",
+  tripAdvisor: "Trips",
   businessDashboard: "Business dashboard",
   adminDashboard: "Admin dashboard",
   tagline: "Discover · Navigate",
@@ -76,7 +78,7 @@ export const en = {
   langShortAm: "አማ",
   accentColor: "Accent color",
   accents: {
-    green: "Forest green",
+    terracotta: "Ember red",
     teal: "Deep teal",
     indigo: "Indigo",
     ochre: "Ochre gold",

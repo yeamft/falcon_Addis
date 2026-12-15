@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight, ShieldCheck, Star } from "lucide-react";
 import type { Destination } from "@/lib/mock-data";
 import { useAppStore } from "@/hooks/use-app-store";
+import { isRated, ratingText } from "@/lib/rating";
 
 const PRICE = ["$", "$$", "$$$", "$$$$"] as const;
 
@@ -21,8 +22,6 @@ function Stars({ rating }: { rating: number }) {
 export function WebPlaceRow({ place }: { place: Destination }) {
   const { savedPlaceIds, toggleSave } = useAppStore();
   const saved = savedPlaceIds.includes(place.id);
-  const distanceKm = (1.2 + (place.id.length % 5) * 0.4).toFixed(1);
-  const walkMin = 8 + (place.id.length % 20);
 
   return (
     <article className="web-card web-card-hover group flex items-center gap-4 p-3">
@@ -49,11 +48,15 @@ export function WebPlaceRow({ place }: { place: Destination }) {
               </span>
             )}
           </div>
-          <Stars rating={place.rating} />
+          {isRated(place) ? (
+            <Stars rating={place.rating} />
+          ) : (
+            <p className="text-xs font-semibold text-[var(--web-muted)]">New · no reviews yet</p>
+          )}
           <p className="mt-1 text-xs text-[var(--web-muted)]">
             <span className="font-medium text-[var(--web-brown)]">{PRICE[place.priceLevel - 1]}</span>
             <span className="mx-1.5 text-[var(--web-border)]">·</span>
-            {distanceKm} km · {walkMin} min · {place.neighborhood}
+            {place.neighborhood}
           </p>
         </div>
         <ChevronRight className="h-5 w-5 shrink-0 text-[var(--web-border)] transition group-hover:text-[var(--web-tan)]" />

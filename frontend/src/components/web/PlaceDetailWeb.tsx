@@ -1,10 +1,9 @@
-import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { AlertTriangle, ChevronLeft, Star } from "lucide-react";
+import { AlertTriangle, Star } from "lucide-react";
 import { toast } from "sonner";
 import { PlaceDetailExtras } from "@/components/place/PlaceDetailExtras";
 import { PlaceDetailBookingPanel } from "./PlaceDetailBookingPanel";
-import { WebAppLayout } from "./layout";
+import { WebAppLayout, WebBreadcrumb } from "./layout";
 import type { Destination } from "@/lib/mock-data";
 import { enrichPlace } from "@/lib/enrich-place";
 import { sharePlace } from "@/lib/share";
@@ -79,11 +78,11 @@ export function PlaceDetailWeb({ d }: { d: Destination }) {
         toast.success("Checked in!");
       }}
       onAddToTrip={handleAddToTrip}
-      guideMeLabel={t("guideMe")}
       saveLabel={t("save")}
       savedLabel={t("saved")}
       shareLabel={t("share")}
       checkInLabel={t("checkIn")}
+      guideMeLabel={t("guideMe")}
       addToTripLabel={t("addToTrip")}
     />
   );
@@ -94,13 +93,14 @@ export function PlaceDetailWeb({ d }: { d: Destination }) {
         {/* Toolbar */}
         <div className="web-detail-toolbar sticky top-[4.25rem] z-30 -mx-6 border-b border-[var(--web-border)] bg-[var(--web-bg)]/95 px-6 py-3 backdrop-blur-md lg:-mx-10 lg:px-10">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <Link
-              to={d.type === "event" ? "/events" : "/places"}
-              className="web-btn-ghost !pl-0"
-            >
-              <ChevronLeft className="h-4 w-4" />
-              Back to {d.type === "event" ? "events" : "places"}
-            </Link>
+            <WebBreadcrumb
+              items={[
+                d.type === "event"
+                  ? { label: "Events", to: "/events" }
+                  : { label: "Places", to: "/places" },
+                { label: d.name },
+              ]}
+            />
             <nav className="flex gap-1 rounded-lg border border-[var(--web-border)] bg-[var(--web-surface)] p-1 shadow-sm" aria-label="Page sections">
               {DETAIL_SECTIONS.map(({ id, label }) => (
                 <button

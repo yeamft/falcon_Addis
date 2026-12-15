@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import place1 from "@/assets/place-1.jpg";
 import { apiClient, type ApiPlace } from "@/lib/api-client";
+import { categoryToType } from "@/lib/categories";
+import { priceLevelFromPrices } from "@/lib/pricing";
 import {
   destinations as mockDestinations,
   events as mockEvents,
@@ -9,15 +11,7 @@ import {
 } from "@/lib/mock-data";
 
 function apiPlaceType(p: ApiPlace): Destination["type"] {
-  if (p.kind === "event" || p.category.toLowerCase().includes("event")) return "event";
-  if (p.category.toLowerCase().includes("cafe") || p.category.toLowerCase().includes("coffee")) {
-    return "cafe";
-  }
-  return "restaurant";
-}
-
-function categoryToType(category: string): Destination["type"] {
-  return apiPlaceType({ id: "", name: "", neighborhood: "", category });
+  return categoryToType(p.category, p.kind);
 }
 
 function hashSeed(id: string): number {
@@ -30,7 +24,8 @@ function stubFromApi(place: ApiPlace): Destination {
   const type = apiPlaceType(place);
   const cat = place.category.toLowerCase();
   const seed = hashSeed(place.id);
-  const priceLevel = ((seed % 4) + 1) as 1 | 2 | 3 | 4;
+  // No invented ratings: new places show as "New" until they get reviews.
+  const priceLevel = priceLevelFromPrices(place.prices) ?? 2;
   const crowds: Destination["crowd"][] = ["quiet", "lively", "packed"];
   const crowd = crowds[seed % 3];
   const tags = [
@@ -59,8 +54,8 @@ function stubFromApi(place: ApiPlace): Destination {
     cuisine,
     image: place1,
     gallery: [place1],
-    rating: 3.8 + (seed % 12) / 10,
-    reviewCount: 20 + (seed % 400),
+    rating: 0,
+    reviewCount: 0,
     priceLevel,
     isOpen: true,
     hours: type === "event" ? "Doors vary" : "Hours vary — confirm with venue",
@@ -79,6 +74,7 @@ function stubFromApi(place: ApiPlace): Destination {
     checkpoints: [],
     eventDate: place.eventDate,
     eventPrice: place.eventPrice,
+    prices: place.prices ?? [],
   };
 }
 
@@ -97,6 +93,7 @@ export function mergePlacesCatalog(apiPlaces: ApiPlace[] | undefined) {
           type: apiPlaceType(p),
           eventDate: p.eventDate ?? existing.eventDate,
           eventPrice: p.eventPrice ?? existing.eventPrice,
+          prices: p.prices ?? existing.prices,
           tagline: p.description?.slice(0, 80) ?? existing.tagline,
         });
       } else {

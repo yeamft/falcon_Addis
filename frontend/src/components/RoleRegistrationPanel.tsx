@@ -1,260 +1,277 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Calendar, Send, Store } from "lucide-react";
+import { ArrowLeft, Calendar, CheckCircle2, Eye, EyeOff, Loader2, Store } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
+import { BRAND } from "@/lib/brand";
 
-const roleMeta = {
+type PartnerRole = "business" | "organizer";
+
+const ROLES: Record<
+  PartnerRole,
+  {
+    to: "/business-register" | "/organizer-register";
+    tab: string;
+    title: string;
+    icon: typeof Store;
+    orgLabel: string;
+    categoryLabel: string;
+    categories: string[];
+  }
+> = {
   business: {
+    to: "/business-register",
+    tab: "Business",
+    title: "Register your business",
     icon: Store,
-    title: "Business registration",
-    description: "Apply for a verified business owner account. Admin approval is required before login.",
-    organizationLabel: "Business name",
-    notesPlaceholder: "Tell admins what venue you manage and why you need dashboard access.",
-    loginTo: "/business-login" as const,
-    detailFields: [
-      { key: "detailOne", label: "Business category", placeholder: "Restaurant, cafe, hotel, market..." },
-      { key: "detailTwo", label: "Business address", placeholder: "Street, landmark, mall, or area" },
-      { key: "detailThree", label: "Operating hours", placeholder: "e.g. Mon-Sun, 8:00-22:00" },
-    ] as const,
+    orgLabel: "Business name",
+    categoryLabel: "Type of business",
+    categories: ["Restaurant", "Café", "Hotel", "Bar or nightlife", "Shop or market", "Attraction", "Other"],
   },
   organizer: {
+    to: "/organizer-register",
+    tab: "Organizer",
+    title: "Become an organizer",
     icon: Calendar,
-    title: "Event organizer registration",
-    description: "Apply for an event organizer account. Admin approval is required before login.",
-    organizationLabel: "Organizer or company name",
-    notesPlaceholder: "Tell admins what events you organize and where they happen.",
-    loginTo: "/organizer" as const,
-    detailFields: [
-      { key: "detailOne", label: "Event type", placeholder: "Concert, market, workshop, nightlife..." },
-      { key: "detailTwo", label: "Event venue or area", placeholder: "Where do you usually host events?" },
-      { key: "detailThree", label: "Event frequency", placeholder: "One-time, weekly, monthly..." },
-    ] as const,
+    orgLabel: "Organizer or company name",
+    categoryLabel: "Type of events",
+    categories: ["Music", "Comedy", "Arts & culture", "Markets & fairs", "Food & drink", "Sports", "Family", "Other"],
   },
 };
 
-export function RoleRegistrationPanel({
-  role,
-  layout = "card",
-}: {
-  role: "business" | "organizer";
-  layout?: "card" | "full";
-}) {
-  const meta = roleMeta[role];
+const inputClass =
+  "h-11 w-full rounded-xl border border-border bg-background px-3.5 text-sm outline-none transition focus:border-primary focus:ring-3 focus:ring-primary/15";
+
+/**
+ * Application form for business owners and event organizers, in the same card style as the
+ * sign-in page. An admin approves the application before the account can sign in.
+ */
+export function RoleRegistrationPanel({ role }: { role: PartnerRole }) {
+  const meta = ROLES[role];
   const Icon = meta.icon;
-  const fullPage = layout === "full";
   const [submittedEmail, setSubmittedEmail] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [form, setForm] = useState({
     name: "",
     email: "",
     password: "",
     organizationName: "",
+    category: "",
     phone: "",
-    neighborhood: "Bole",
-    notes: "",
-    detailOne: "",
-    detailTwo: "",
-    detailThree: "",
+    neighborhood: "",
   });
+  const set = (field: keyof typeof form) => (e: { target: { value: string } }) =>
+    setForm((f) => ({ ...f, [field]: e.target.value }));
 
-  const updateField = (field: keyof typeof form, value: string) => {
-    setForm((current) => ({ ...current, [field]: value }));
-  };
-
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
     setLoading(true);
     try {
-      const detailNotes = meta.detailFields
-        .map((field) => {
-          const value = form[field.key].trim();
-          return value ? `${field.label}: ${value}` : "";
-        })
-        .filter(Boolean);
-      const notes = [form.notes.trim(), ...detailNotes].filter(Boolean).join("\n");
-
       await apiClient.applyForRole({
-        ...form,
+        name: form.name,
+        email: form.email,
+        password: form.password,
+        organizationName: form.organizationName,
         requestedRole: role,
         phone: form.phone || undefined,
         neighborhood: form.neighborhood || undefined,
-        notes: notes || undefined,
+        notes: form.category ? `${meta.categoryLabel}: ${form.category}` : undefined,
       });
       setSubmittedEmail(form.email);
-      toast.success("Application sent for admin approval");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Registration failed");
+      toast.error(err instanceof Error ? err.message : "Could not send your application");
     } finally {
       setLoading(false);
     }
   };
 
+  const footer = (
+    <div className="mt-6 space-y-3 border-t border-border pt-5 text-center text-sm">
+      {!submittedEmail && (
+        <p className="text-muted-foreground">
+          Have an account?{" "}
+          <Link to="/login" className="font-semibold text-primary hover:underline">
+            Sign in
+          </Link>
+        </p>
+      )}
+      <Link
+        to="/"
+        className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="h-4 w-4" /> Back to {BRAND}
+      </Link>
+    </div>
+  );
+
   if (submittedEmail) {
     return (
-      <div className={fullPage ? "rounded-[2rem] bg-white p-8 shadow-xl ring-1 ring-slate-200 lg:p-10" : "rounded-3xl bg-white p-8 shadow-xl ring-1 ring-slate-200"}>
-        <Icon className="h-10 w-10 text-slate-950" />
-        <h2 className="mt-5 font-display text-2xl font-bold">Application pending</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-500">
-          {submittedEmail} is waiting for admin approval. After approval, use the same email and password
-          to sign in.
+      <div className="w-full rounded-3xl border border-border bg-card p-7 text-center shadow-xl shadow-black/5 sm:p-8">
+        <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
+        <h1 className="mt-4 font-display text-2xl font-bold tracking-tight">Application sent</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Once it's approved, sign in with {submittedEmail}.
         </p>
         <Link
-          to={meta.loginTo}
-          className="mt-6 inline-flex w-full items-center justify-center rounded-2xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white"
+          to="/login"
+          className="mt-6 flex h-11 w-full items-center justify-center rounded-xl bg-primary text-sm font-semibold text-primary-foreground transition hover:brightness-110"
         >
-          Go to login
+          Go to sign in
         </Link>
+        {footer}
       </div>
     );
   }
 
   return (
-    <form
-      onSubmit={submit}
-      className={
-        fullPage
-          ? "rounded-[2rem] bg-white p-6 shadow-xl ring-1 ring-slate-200 sm:p-8 lg:p-10"
-          : "rounded-3xl bg-white p-8 shadow-xl ring-1 ring-slate-200"
-      }
-    >
-      <div className={fullPage ? "flex flex-col gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-start sm:justify-between" : ""}>
-        <div>
-          <Icon className="h-10 w-10 text-slate-950" />
-          <h2 className="mt-5 font-display text-2xl font-bold">{meta.title}</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">{meta.description}</p>
-        </div>
-        {fullPage && (
-          <div className="rounded-2xl bg-slate-100 px-4 py-3 text-sm">
-            <p className="font-semibold text-slate-900">Admin approval required</p>
-            <p className="mt-1 text-slate-500">You can log in only after approval.</p>
-          </div>
-        )}
+    <div className="w-full rounded-3xl border border-border bg-card p-7 shadow-xl shadow-black/5 sm:p-8">
+      {/* Business / Organizer switch */}
+      <nav aria-label="Account type" className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
+        {(Object.keys(ROLES) as PartnerRole[]).map((r) => {
+          const R = ROLES[r];
+          const active = r === role;
+          return (
+            <Link
+              key={r}
+              to={R.to}
+              aria-current={active ? "page" : undefined}
+              className={`flex h-9 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition ${
+                active
+                  ? "bg-card text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <R.icon className="h-4 w-4" />
+              {R.tab}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="mt-6 flex flex-col items-center text-center">
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
+          <Icon className="h-6 w-6" />
+        </span>
+        <h1 className="mt-4 font-display text-2xl font-bold tracking-tight">{meta.title}</h1>
       </div>
 
-      <div className={fullPage ? "mt-8 grid gap-4 md:grid-cols-2" : "mt-6 space-y-3"}>
-        <Field label="Full name">
+      <form onSubmit={submit} className="mt-6 space-y-4">
+        <Field id="reg-org" label={meta.orgLabel}>
           <input
-            value={form.name}
-            onChange={(event) => updateField("name", event.target.value)}
-            required
-            className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-slate-300"
-          />
-        </Field>
-        <Field label="Email">
-          <input
-            type="email"
-            value={form.email}
-            onChange={(event) => updateField("email", event.target.value)}
-            required
-            className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-slate-300"
-          />
-        </Field>
-        <Field label="Password">
-          <input
-            type="password"
-            value={form.password}
-            onChange={(event) => updateField("password", event.target.value)}
-            minLength={6}
-            required
-            className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-slate-300"
-          />
-        </Field>
-        <Field label={meta.organizationLabel}>
-          <input
+            id="reg-org"
             value={form.organizationName}
-            onChange={(event) => updateField("organizationName", event.target.value)}
+            onChange={set("organizationName")}
             required
-            className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-slate-300"
+            className={inputClass}
           />
         </Field>
-        {fullPage ? (
-          <>
-            <Field label="Phone">
-              <input
-                value={form.phone}
-                onChange={(event) => updateField("phone", event.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-slate-300"
-              />
-            </Field>
-            <Field label="Neighborhood">
-              <input
-                value={form.neighborhood}
-                onChange={(event) => updateField("neighborhood", event.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-slate-300"
-              />
-            </Field>
-          </>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Phone">
-              <input
-                value={form.phone}
-                onChange={(event) => updateField("phone", event.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-slate-300"
-              />
-            </Field>
-            <Field label="Neighborhood">
-              <input
-                value={form.neighborhood}
-                onChange={(event) => updateField("neighborhood", event.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-slate-300"
-              />
-            </Field>
-          </div>
-        )}
-        {meta.detailFields.map((field) => (
-          <Field key={field.key} label={field.label}>
+        <Field id="reg-category" label={meta.categoryLabel}>
+          <select
+            id="reg-category"
+            value={form.category}
+            onChange={set("category")}
+            required
+            className={inputClass}
+          >
+            <option value="" disabled>
+              Choose one
+            </option>
+            {meta.categories.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </Field>
+        <Field id="reg-name" label="Your name">
+          <input
+            id="reg-name"
+            value={form.name}
+            onChange={set("name")}
+            required
+            autoComplete="name"
+            className={inputClass}
+          />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field id="reg-phone" label="Phone">
             <input
-              value={form[field.key]}
-              onChange={(event) => updateField(field.key, event.target.value)}
-              placeholder={field.placeholder}
-              className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-slate-300"
+              id="reg-phone"
+              type="tel"
+              value={form.phone}
+              onChange={set("phone")}
+              autoComplete="tel"
+              className={inputClass}
             />
           </Field>
-        ))}
-        <Field label="Application notes" className={fullPage ? "md:col-span-2" : ""}>
-          <textarea
-            value={form.notes}
-            onChange={(event) => updateField("notes", event.target.value)}
-            rows={fullPage ? 6 : 4}
-            placeholder={meta.notesPlaceholder}
-            className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-slate-300"
+          <Field id="reg-area" label="Area">
+            <input
+              id="reg-area"
+              value={form.neighborhood}
+              onChange={set("neighborhood")}
+              placeholder="e.g. Bole"
+              className={inputClass}
+            />
+          </Field>
+        </div>
+        <Field id="reg-email" label="Email">
+          <input
+            id="reg-email"
+            type="email"
+            value={form.email}
+            onChange={set("email")}
+            required
+            autoComplete="email"
+            className={inputClass}
           />
         </Field>
-      </div>
+        <Field id="reg-password" label="Password">
+          <div className="relative">
+            <input
+              id="reg-password"
+              type={showPassword ? "text" : "password"}
+              value={form.password}
+              onChange={set("password")}
+              required
+              minLength={6}
+              autoComplete="new-password"
+              className={`${inputClass} pr-11`}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute top-1/2 right-2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground hover:text-foreground"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+        </Field>
 
-      <div className={fullPage ? "mt-8 flex flex-col gap-3 border-t border-slate-200 pt-6 sm:flex-row sm:items-center" : ""}>
         <button
           type="submit"
           disabled={loading}
-          className={
-            fullPage
-              ? "inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-950 px-6 py-3 text-sm font-semibold text-white disabled:opacity-60"
-              : "mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white disabled:opacity-60"
-          }
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground transition hover:brightness-110 disabled:opacity-60"
         >
-          <Send className="h-4 w-4" />
-          {loading ? "Sending..." : "Submit for admin approval"}
+          {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+          {loading ? "Sending…" : "Send application"}
         </button>
-        <Link
-          to={meta.loginTo}
-          className={fullPage ? "text-sm font-semibold text-slate-600" : "mt-4 block text-center text-sm font-semibold text-slate-600"}
-        >
-          Already approved? Sign in
-        </Link>
-      </div>
-    </form>
+        <p className="text-center text-xs text-muted-foreground">
+          We review every application before you can sign in.
+        </p>
+      </form>
+
+      {footer}
+    </div>
   );
 }
 
-function Field({ label, children, className = "" }: { label: string; children: React.ReactNode; className?: string }) {
+function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
   return (
-    <label className={`block ${className}`}>
-      <span className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500">
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium">
         {label}
-      </span>
+      </label>
       {children}
-    </label>
+    </div>
   );
 }

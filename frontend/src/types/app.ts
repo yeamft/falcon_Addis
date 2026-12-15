@@ -1,7 +1,7 @@
 export type UserRole = "customer" | "scout" | "business" | "admin" | "organizer";
 export type Language = "en" | "am";
 export type Theme = "light" | "dark" | "system";
-export type AccentPalette = "green" | "teal" | "indigo" | "ochre";
+export type AccentPalette = "terracotta" | "teal" | "indigo" | "ochre";
 
 export interface UserPreferences {
   interests: string[];
@@ -48,6 +48,25 @@ export interface TripStop {
   plannedTime?: string;
 }
 
+export type TransportMode = "walk" | "minibus" | "ride" | "custom";
+
+/** Who is going and how, used to estimate a trip's cost. */
+export interface TripCostSettings {
+  adults: number;
+  children: number;
+  /** Picks local or foreign rates where a place has both. */
+  visitor: "local" | "foreign";
+  /** Use weekend prices where a place has them. */
+  weekend: boolean;
+  transportMode: TransportMode;
+  /** Total transport cost for the group when transportMode is "custom". */
+  customTransport: number;
+  /** Time at each stop, for hourly prices. */
+  hoursPerStop: number;
+  /** Nights, for per-night prices such as hotels. */
+  nights: number;
+}
+
 export interface Trip {
   id: string;
   title: string;
@@ -55,6 +74,7 @@ export interface Trip {
   stops: TripStop[];
   templateId?: string;
   budget?: number;
+  costSettings?: Partial<TripCostSettings>;
   createdAt: string;
   updatedAt: string;
   shared?: boolean;

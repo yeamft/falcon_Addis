@@ -1,11 +1,11 @@
 {
-  "name": "Adsdfdis Compass",
-  "short_name": "AddisCompass",
-  "description": "sdf",
+  "name": "Falcon",
+  "short_name": "Falcon",
+  "description": "Scout-verified places for Addis Ababa.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f5f0e8",
-  "theme_color": "#2a7354",
+  "theme_color": "#d7371d",
   "orientation": "portrait-primary",
   "icons": [
     {

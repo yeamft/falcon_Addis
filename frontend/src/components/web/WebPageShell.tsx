@@ -4,6 +4,7 @@ export {
   WebSectionHeader,
   WebStatCard,
   WebGateCard,
+  WebBreadcrumb,
   ResponsiveLayout,
   webCard,
   webPillClass,

@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { BottomNav } from "./BottomNav";
 import { SideNav } from "./SideNav";
 import { ThemeToggle } from "./ThemeToggle";
-import { LanguageToggle } from "./LanguageToggle";
 
 export function AppShell({
   children,
@@ -19,7 +18,6 @@ export function AppShell({
           className={`pointer-events-none absolute right-3 top-3 z-50 flex flex-col items-end gap-2 sm:right-4 ${hideNav ? "" : "lg:hidden"}`}
         >
           <div className="pointer-events-auto flex items-center gap-2">
-            <LanguageToggle />
             <ThemeToggle />
           </div>
         </div>

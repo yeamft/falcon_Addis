@@ -12,6 +12,7 @@ import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
 import { AppStoreProvider } from "@/hooks/app-store-provider";
 import { I18nProvider } from "@/i18n/context";
+import { BRAND } from "@/lib/brand";
 
 function NotFoundComponent() {
   return (
@@ -75,17 +76,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#2a7354" },
-      { title: "Tasba" },
+      { name: "theme-color", content: "#d7371d" },
+      { title: BRAND },
       {
         name: "description",
         content:
-          "TikTok-style discovery and landmark-based navigation for restaurants, cafés and events in Addis Ababa.",
+          "Find places in Addis Ababa, see what they cost, and plan a day out that fits your budget.",
       },
-      { property: "og:title", content: "Addis Compass" },
+      { property: "og:title", content: BRAND },
       {
         property: "og:description",
-        content: "df Abadsf.",
+        content:
+          "Find places in Addis Ababa, see what they cost, and plan a day out that fits your budget.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

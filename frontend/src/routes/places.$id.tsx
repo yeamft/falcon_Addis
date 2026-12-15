@@ -23,6 +23,7 @@ import { sharePlace, shareTelegram, shareWhatsApp } from "@/lib/share";
 import { useAppStore } from "@/hooks/use-app-store";
 import { useI18n } from "@/i18n/context";
 import { toast } from "sonner";
+import { isRated, ratingText } from "@/lib/rating";
 
 export const Route = createFileRoute("/places/$id")({
   component: PlaceDetail,
@@ -91,7 +92,6 @@ function PlaceDetail() {
   const isOffline = offlinePlaceIds.includes(d.id);
   const placeReviews = reviews.filter((r) => r.placeId === d.id);
   const mapsHref = `https://www.google.com/maps/search/?api=1&query=${d.lat},${d.lng}`;
-  const w3wHref = `https://what3words.com/${place.w3w.replace("///", "")}`;
 
   useEffect(() => {
     markVisited(d.id);
@@ -151,9 +151,11 @@ function PlaceDetail() {
           <div className="shrink-0 rounded-xl bg-secondary px-3 py-2 text-center">
             <div className="flex items-center gap-1">
               <Star className="h-3.5 w-3.5 fill-warning text-warning" />
-              <span className="text-sm font-bold">{d.rating}</span>
+              <span className="text-sm font-bold">{ratingText(d)}</span>
             </div>
-            <p className="text-[10px] text-muted-foreground">{d.reviewCount}</p>
+            <p className="text-[10px] text-muted-foreground">
+              {isRated(d) ? `${d.reviewCount} reviews` : "No reviews"}
+            </p>
           </div>
         </div>
 
@@ -391,8 +393,8 @@ function PlaceDetail() {
             <Camera className="h-5 w-5" />
           </button>
           <Link
-            to="/navigate/$id"
-            params={{ id: d.id }}
+            to="/map"
+            search={{ to: d.id }}
             className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-primary text-base font-semibold text-primary-foreground"
           >
             <Navigation className="h-5 w-5" />

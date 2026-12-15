@@ -1,6 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { Star, MapPin, ShieldCheck, Clock } from "lucide-react";
+import { Star, MapPin, ShieldCheck } from "lucide-react";
+import { TYPE_LABEL } from "@/lib/categories";
 import type { Destination } from "@/lib/mock-data";
+import { fromPriceLabel } from "@/lib/pricing";
+import { ratingText } from "@/lib/rating";
 
 export function PlaceCard({ d, large = false }: { d: Destination; large?: boolean }) {
   return (
@@ -42,15 +45,16 @@ export function PlaceCard({ d, large = false }: { d: Destination; large?: boolea
           </h3>
           <div className="flex shrink-0 items-center gap-1 text-sm">
             <Star className="h-3.5 w-3.5 fill-warning text-warning" />
-            <span className="font-semibold">{d.rating}</span>
+            <span className="font-semibold">{ratingText(d)}</span>
           </div>
         </div>
         <p className="line-clamp-1 text-xs text-muted-foreground">{d.tagline}</p>
         <div className="flex items-center gap-2 pt-1 text-[11px] text-muted-foreground">
-          <Clock className="h-3 w-3" />
-          <span>Verified {d.verifiedAgo}</span>
+          <span className="font-semibold text-foreground">
+            {fromPriceLabel(d.prices) ?? "$".repeat(d.priceLevel)}
+          </span>
           <span>·</span>
-          <span className="capitalize">{d.difficulty} to find</span>
+          <span>{d.cuisine ?? TYPE_LABEL[d.type]}</span>
         </div>
       </div>
     </Link>

@@ -1,13 +1,6 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { initialBounties } from "@/lib/bounties";
+import { AppStoreContext } from "./app-store-context";
 import { ACCENT_THEME_HEX, normalizeAccentPalette } from "@/lib/accent-palette";
 import { apiClient, apiTripToTrip, apiUserToAppUser, getApiToken } from "@/lib/api-client";
 import type {
@@ -37,10 +30,10 @@ const defaultUser = (role: UserRole = "customer"): AppUser => ({
   neighborhood: "Bole",
   role,
   bio: "Exploring Addis one landmark at a time.",
-  scoutLevel: role === "scout" ? "Local Guide" : undefined,
-  scoutPoints: role === "scout" ? 340 : 0,
-  scoutAccuracy: role === "scout" ? 94 : undefined,
-  telebirrPhone: "+251911234567",
+  scoutLevel: role === "scout" ? "New scout" : undefined,
+  scoutPoints: 0,
+  scoutAccuracy: undefined,
+  telebirrPhone: undefined,
   preferences: {
     interests: ["live music", "brunch", "hidden gems"],
     dietary: ["fasting-friendly"],
@@ -131,7 +124,7 @@ const initialState: AppState = {
   user: null,
   language: "en",
   theme: "system",
-  accentPalette: "green",
+  accentPalette: "terracotta",
   savedPlaceIds: [],
   recentPlaceIds: [],
   favoriteTripIds: [],
@@ -198,7 +191,7 @@ function applyTheme(theme: Theme) {
 
 function applyAccentPalette(accentPalette: AccentPalette) {
   if (typeof document === "undefined") return;
-  if (accentPalette === "green") {
+  if (accentPalette === "terracotta") {
     document.documentElement.removeAttribute("data-accent");
   } else {
     document.documentElement.dataset.accent = accentPalette;
@@ -207,12 +200,13 @@ function applyAccentPalette(accentPalette: AccentPalette) {
   if (meta) meta.setAttribute("content", ACCENT_THEME_HEX[accentPalette]);
 }
 
-type Store = AppState & {
+export type Store = AppState & {
   apiSynced: boolean;
   signIn: (role?: UserRole) => Promise<void>;
-  signInWithEmail: (email: string, password: string) => Promise<void>;
+  /** Resolves with the signed-in user, so callers can route by role. */
+  signInWithEmail: (email: string, password: string) => Promise<AppUser>;
   signInWithRole: (email: string, password: string, role: UserRole) => Promise<void>;
-  register: (name: string, email: string, password: string) => Promise<void>;
+  register: (name: string, email: string, password: string) => Promise<AppUser>;
   signOut: () => void;
   setRole: (role: UserRole) => void;
   setLanguage: (language: Language) => void;
@@ -239,24 +233,36 @@ type Store = AppState & {
   createBountyFromReport: (reportId: string, reportFallback?: Pick<ReportIssue, "placeId" | "type">) => void;
   updateBusinessListing: (placeId: string, patch: Partial<BusinessListing>) => void;
   approveBounty: (bountyId: string) => void;
+  approveSubmission: (submissionId: string) => void;
   markNotificationRead: (id: string) => void;
   updatePreferences: (patch: Partial<AppUser["preferences"]>) => void;
 };
 
-const AppStoreContext = createContext<Store | null>(null);
+/** The API stores a trip's title and stops only; keep the budget and group settings kept on this device. */
+function withLocalTripFields(serverTrips: Trip[], localTrips: Trip[]): Trip[] {
+  const local = new Map(localTrips.map((t) => [t.id, t]));
+  return serverTrips.map((t) => {
+    const mine = local.get(t.id);
+    return mine
+      ? { ...t, budget: t.budget ?? mine.budget, costSettings: t.costSettings ?? mine.costSettings }
+      : t;
+  });
+}
 
 export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [apiSynced, setApiSynced] = useState(false);
-  const [state, setState] = useState<AppState>(() => {
+  // Start from the same defaults the server rendered, so hydration matches; saved state
+  // (theme, signed-in user, trips…) is loaded right after, before the browser paints.
+  const [state, setState] = useState<AppState>(initialState);
+  useLayoutEffect(() => {
     const s = readState();
-    if (typeof window !== "undefined") {
-      applyTheme(s.theme);
-      applyAccentPalette(normalizeAccentPalette(s.accentPalette));
-      document.documentElement.lang = s.language === "am" ? "am" : "en";
-      document.documentElement.classList.toggle("font-amharic", s.language === "am");
-    }
-    return s;
-  });
+    applyTheme(s.theme);
+    applyAccentPalette(normalizeAccentPalette(s.accentPalette));
+    // The app is English-only for now (the language switch was removed).
+    document.documentElement.lang = "en";
+    document.documentElement.classList.remove("font-amharic");
+    setState({ ...s, language: "en" });
+  }, []);
 
   const update = useCallback((fn: (prev: AppState) => AppState) => {
     setState((prev) => {
@@ -319,7 +325,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         ...s,
         user,
         bounties: mappedBounties ?? s.bounties,
-        trips: serverTrips ?? s.trips,
+        trips: serverTrips ? withLocalTripFields(serverTrips, s.trips) : s.trips,
         savedPlaceIds: activity?.savedPlaceIds ?? s.savedPlaceIds,
         recentPlaceIds: activity?.recentPlaceIds ?? s.recentPlaceIds,
         reviews: activity
@@ -373,8 +379,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     };
     const signInWithEmail = async (email: string, password: string) => {
       const { user } = await apiClient.login(email, password);
-      update((s) => ({ ...s, user: apiUserToAppUser(user) }));
+      const appUser = apiUserToAppUser(user);
+      update((s) => ({ ...s, user: appUser }));
       await syncFromApi();
+      return appUser;
     };
     const signInWithRole = async (email: string, password: string, role: UserRole) => {
       const { user } = await apiClient.login(email, password);
@@ -396,8 +404,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     };
     const register = async (name: string, email: string, password: string) => {
       const { user } = await apiClient.register(name, email, password);
-      update((s) => ({ ...s, user: apiUserToAppUser(user) }));
+      const appUser = apiUserToAppUser(user);
+      update((s) => ({ ...s, user: appUser }));
       await syncFromApi();
+      return appUser;
     };
     const signOut = () => {
       apiClient.signOut();
@@ -531,7 +541,11 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       if (getApiToken()) {
         try {
           const { trip: created } = await apiClient.createTrip(trip.title, stopIds);
-          const mapped = apiTripToTrip(created);
+          const mapped = {
+            ...apiTripToTrip(created),
+            budget: trip.budget,
+            costSettings: trip.costSettings,
+          };
           update((s) => ({ ...s, trips: [mapped, ...s.trips.filter((t) => t.id !== mapped.id)] }));
           return mapped.id;
         } catch (error) {
@@ -569,7 +583,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
               const mapped = apiTripToTrip(updated);
               update((s) => ({
                 ...s,
-                trips: s.trips.map((t) => (t.id === id ? mapped : t)),
+                trips: s.trips.map((t) =>
+                  t.id === id ? withLocalTripFields([mapped], [t])[0] : t,
+                ),
               }));
             })
             .catch((error) => console.warn("Backend trip update failed", error));
@@ -870,8 +886,4 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   return <AppStoreContext.Provider value={store}>{children}</AppStoreContext.Provider>;
 }
 
-export function useAppStore() {
-  const ctx = useContext(AppStoreContext);
-  if (!ctx) throw new Error("useAppStore must be used within AppStoreProvider");
-  return ctx;
-}
+export { useAppStore } from "./app-store-context";

@@ -22,7 +22,7 @@ function ForYouPage() {
   const suggestion = getContextualSuggestion(hour, user?.preferences.fastingAware);
 
   const web = (
-    <WebPageShell title={t("forYou")} subtitle={t("forYouSubtitle")}>
+    <WebPageShell title={t("forYou")}>
       <div className={`${webCard} p-5 text-sm text-[var(--web-brown-dark)]`}>{suggestion}</div>
       <div className="mt-6 grid gap-3 lg:grid-cols-2">
         {feed.map((d) => (
@@ -31,7 +31,7 @@ function ForYouPage() {
       </div>
       <Link
         to="/trips/build"
-        className="mt-8 block rounded-full bg-[var(--web-olive)] py-3.5 text-center text-sm font-semibold text-white hover:opacity-90"
+        className="mt-8 block rounded-full bg-primary py-3.5 text-center text-sm font-semibold text-primary-foreground hover:opacity-90"
       >
         {t("buildTrip")} →
       </Link>
@@ -45,7 +45,6 @@ function ForYouPage() {
           <Sparkles className="h-5 w-5 text-primary" />
           <h1 className="font-display text-2xl font-bold">{t("forYou")}</h1>
         </div>
-        <p className="text-sm text-muted-foreground">{t("forYouSubtitle")}</p>
       </header>
       <div className="mx-4 mt-4 rounded-2xl bg-accent p-4 text-sm text-accent-foreground">{suggestion}</div>
       <div className="mt-4 grid grid-cols-2 gap-3 px-4 pb-6">

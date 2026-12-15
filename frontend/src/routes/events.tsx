@@ -1,158 +1,215 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, type DependencyList } from "react";
+import { useState } from "react";
+import { CalendarX, LayoutGrid } from "lucide-react";
 import type { Destination } from "@/lib/mock-data";
-import { Calendar } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { PlaceCard } from "@/components/PlaceCard";
+import { FeaturedEventsCarousel } from "@/components/web/FeaturedEventsCarousel";
 import { WebEventCard } from "@/components/web/WebEventCard";
-import { ResponsiveLayout, WebPageShell, WebSectionHeader, webPillClass } from "@/components/web/layout";
+import { ResponsiveLayout, WebPageShell, WebSectionHeader } from "@/components/web/layout";
+import {
+  EVENT_CATEGORIES,
+  eventCategoryOf,
+  isFreeEvent,
+  isTonight,
+  isWeekend,
+  type EventCategoryId,
+} from "@/lib/event-categories";
 import { usePlacesCatalog } from "@/lib/places-catalog";
-import { useAppStore } from "@/hooks/use-app-store";
+import { cn } from "@/lib/utils";
+import { BRAND } from "@/lib/brand";
 
 export const Route = createFileRoute("/events")({
   component: EventsPage,
   head: () => ({
-    meta: [{ title: "Events in Addis Ababa — TRIP" }],
+    meta: [{ title: `Events in Addis Ababa — ${BRAND}` }],
   }),
 });
 
-const filters = ["Tonight", "This week", "Live music", "Rooftop", "Free"] as const;
+type When = "any" | "tonight" | "weekend";
+const WHEN_OPTIONS: { id: When; label: string }[] = [
+  { id: "any", label: "Any day" },
+  { id: "tonight", label: "Tonight" },
+  { id: "weekend", label: "This weekend" },
+];
 
-function useFilteredEvents(activeEventFilter: string, events: Destination[]) {
-  return useMemo(() => {
-    switch (activeEventFilter) {
-      case "This week":
-        return events;
-      case "Live music":
-        return events.filter((e) => e.tags.includes("live music") || e.tags.includes("jazz"));
-      case "Rooftop":
-        return events.filter((e) => e.tags.includes("rooftop"));
-      case "Free":
-        return events.filter((e) => e.eventPrice?.toLowerCase().includes("free"));
-      case "Tonight":
-        return events.filter(
-          (e) => e.tags.includes("tonight") || e.eventDate?.toLowerCase().includes("tonight"),
-        );
-      default:
-        return events;
-    }
-  }, [activeEventFilter, events]);
+const DAY_ORDER = ["tonight", "mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+/** Tonight first, then Monday to Sunday; undated events last. */
+function dayRank(e: Destination): number {
+  const key = (e.eventDate ?? "").toLowerCase().slice(0, 3);
+  const i = DAY_ORDER.findIndex((d) => d.startsWith(key) && key.length > 0);
+  return i === -1 ? DAY_ORDER.length : i;
 }
 
-function EventsPage() {
-  const { activeEventFilter, setEventFilter } = useAppStore();
-  const { events } = usePlacesCatalog();
-  const filteredEvents = useFilteredEvents(activeEventFilter, events);
+const countLabel = (n: number) => `${n} ${n === 1 ? "event" : "events"}`;
 
-  const web = (
-    <WebPageShell
-      title="Events"
-      subtitle="Live now and coming up across the city"
-      headerExtra={
-        <span className="web-badge web-badge-tan !px-4 !py-2 !text-sm">
-          {filteredEvents.length} {filteredEvents.length === 1 ? "event" : "events"}
-        </span>
-      }
+function EventsPage() {
+  const { events } = usePlacesCatalog();
+  const [category, setCategory] = useState<EventCategoryId | "all">("all");
+  const [when, setWhen] = useState<When>("any");
+  const [freeOnly, setFreeOnly] = useState(false);
+
+  const sorted = [...events].sort((a, b) => dayRank(a) - dayRank(b));
+  // Events have no "featured" flag yet: lead with the soonest ones.
+  const featured = sorted.slice(0, 5);
+
+  // Only offer categories that have at least one event.
+  const categories = EVENT_CATEGORIES.map((c) => ({
+    ...c,
+    count: events.filter((e) => eventCategoryOf(e) === c.id).length,
+  })).filter((c) => c.count > 0);
+
+  const shown = sorted.filter(
+    (e) =>
+      (category === "all" || eventCategoryOf(e) === category) &&
+      (when === "any" || (when === "tonight" ? isTonight(e) : isWeekend(e))) &&
+      (!freeOnly || isFreeEvent(e)),
+  );
+
+  const filtered = category !== "all" || when !== "any" || freeOnly;
+  const sections = filtered
+    ? [{ title: countLabel(shown.length), items: shown }]
+    : [
+        { title: "Tonight", items: shown.filter(isTonight) },
+        { title: "This week", items: shown.filter((e) => !isTonight(e) && !isWeekend(e)) },
+        { title: "This weekend", items: shown.filter(isWeekend) },
+      ].filter((s) => s.items.length > 0);
+
+  const reset = () => {
+    setCategory("all");
+    setWhen("any");
+    setFreeOnly(false);
+  };
+
+  /* ------------------------------ filters ------------------------------ */
+
+  const chip = (active: boolean) =>
+    cn(
+      "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap transition-colors",
+      active
+        ? "border-[var(--web-brown-dark)] bg-[var(--web-brown-dark)] text-[var(--web-bg)]"
+        : "border-[var(--web-border)] bg-card text-[var(--web-brown-dark)] hover:border-[var(--web-brown-dark)]/40",
+    );
+
+  const categoryChips = (
+    <div
+      role="group"
+      aria-label="Event category"
+      className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
     >
-      <div className="flex flex-wrap items-center gap-2">
-        {filters.map((f) => (
+      <button
+        type="button"
+        aria-pressed={category === "all"}
+        onClick={() => setCategory("all")}
+        className={chip(category === "all")}
+      >
+        <LayoutGrid className="h-4 w-4" /> All
+      </button>
+      {categories.map((c) => (
+        <button
+          key={c.id}
+          type="button"
+          aria-pressed={category === c.id}
+          onClick={() => setCategory(category === c.id ? "all" : c.id)}
+          className={chip(category === c.id)}
+        >
+          <c.icon className="h-4 w-4" /> {c.label}
+          <span className="text-xs opacity-60">{c.count}</span>
+        </button>
+      ))}
+    </div>
+  );
+
+  const secondaryFilters = (
+    <div className="mt-3 flex flex-wrap items-center gap-3">
+      <div
+        role="radiogroup"
+        aria-label="When"
+        className="inline-flex rounded-full border border-[var(--web-border)] bg-card p-0.5"
+      >
+        {WHEN_OPTIONS.map((o) => (
           <button
-            key={f}
+            key={o.id}
             type="button"
-            onClick={() => setEventFilter(f)}
-            className={webPillClass(activeEventFilter === f)}
+            role="radio"
+            aria-checked={when === o.id}
+            onClick={() => setWhen(o.id)}
+            className={cn(
+              "h-8 rounded-full px-3 text-xs font-semibold transition-colors",
+              when === o.id
+                ? "bg-primary text-primary-foreground"
+                : "text-[var(--web-muted)] hover:text-[var(--web-brown-dark)]",
+            )}
           >
-            {f}
+            {o.label}
           </button>
         ))}
       </div>
-
-      <section className="mt-8">
-        <WebSectionHeader
-          title={activeEventFilter === "Tonight" ? "Happening tonight" : activeEventFilter}
+      <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-[var(--web-brown-dark)]">
+        <input
+          type="checkbox"
+          checked={freeOnly}
+          onChange={(e) => setFreeOnly(e.target.checked)}
+          className="h-4 w-4 accent-[var(--primary)]"
         />
+        Free only
+      </label>
+      {filtered && (
+        <button
+          type="button"
+          onClick={reset}
+          className="text-sm font-medium text-[var(--web-olive)] hover:underline"
+        >
+          Clear filters
+        </button>
+      )}
+    </div>
+  );
 
-        {filteredEvents.length === 0 ? (
-          <div className="web-card p-16 text-center text-sm text-[var(--web-muted)]">
-            No events match this filter.
-          </div>
-        ) : (
-          <div className="web-grid-places">
-            {filteredEvents.map((e) => (
+  const results =
+    shown.length === 0 ? (
+      <div className="mt-8 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[var(--web-border)] px-6 py-14 text-center">
+        <CalendarX className="h-8 w-8 text-[var(--web-muted)]" />
+        <p className="font-semibold text-[var(--web-brown-dark)]">No events match these filters</p>
+        <button type="button" onClick={reset} className="web-btn-primary !py-2 !text-sm">
+          Show all events
+        </button>
+      </div>
+    ) : (
+      sections.map((s) => (
+        <section key={s.title} className="mt-8">
+          <WebSectionHeader title={s.title} />
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+            {s.items.map((e) => (
               <WebEventCard key={e.id} event={e} />
             ))}
           </div>
-        )}
-      </section>
-
-      {filteredEvents.length > 0 && activeEventFilter !== "This week" && (
-        <section className="mt-12">
-          <WebSectionHeader title="More this week" />
-          <div className="web-grid-places">
-            {events
-              .filter((e) => !filteredEvents.some((f) => f.id === e.id))
-              .map((e) => (
-                <WebEventCard key={`more-${e.id}`} event={e} />
-              ))}
-          </div>
         </section>
-      )}
+      ))
+    );
+
+  const web = (
+    <WebPageShell title="Events">
+      <FeaturedEventsCarousel events={featured} />
+      <div className="mt-10">
+        {categoryChips}
+        {secondaryFilters}
+      </div>
+      {results}
     </WebPageShell>
   );
 
   const mobile = (
-        <AppShell>
-          <header className="px-5 pb-3 pt-6">
-            <div className="flex items-center gap-2">
-              <Calendar className="h-5 w-5 text-primary" />
-              <h1 className="font-display text-2xl font-bold">Events</h1>
-            </div>
-            <p className="text-sm text-muted-foreground">Live now and coming up across the city.</p>
-          </header>
-
-          <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-4 pb-1">
-            {filters.map((f) => (
-              <button
-                key={f}
-                type="button"
-                onClick={() => setEventFilter(f)}
-                className={`whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-semibold ${
-                  activeEventFilter === f
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-secondary text-secondary-foreground"
-                }`}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
-
-          <div className="mt-4 space-y-4 px-4 pb-6">
-            {filteredEvents.length === 0 ? (
-              <p className="rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground ring-1 ring-border">
-                No events match this filter.
-              </p>
-            ) : (
-              filteredEvents.map((e) => (
-                <div key={e.id} className="rounded-2xl bg-card shadow-sm ring-1 ring-border">
-                  <PlaceCard d={e} large />
-                  <div className="flex items-center justify-between border-t border-border px-4 py-3">
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                        {e.eventDate}
-                      </p>
-                      <p className="text-sm font-bold">{e.eventPrice}</p>
-                    </div>
-                    <div className="text-right text-xs text-muted-foreground">
-                      <p>{e.neighborhood}</p>
-                      <p>Near {e.nearestLandmark}</p>
-                    </div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </AppShell>
+    <AppShell>
+      <h1 className="sr-only">Events</h1>
+      <div className="px-4 pt-16 pb-6">
+        <FeaturedEventsCarousel events={featured} compact />
+      </div>
+      <div className="px-4">
+        {categoryChips}
+        {secondaryFilters}
+      </div>
+      <div className="px-4 pb-8">{results}</div>
+    </AppShell>
   );
 
   return <ResponsiveLayout web={web} mobile={mobile} />;

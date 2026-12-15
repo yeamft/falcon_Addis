@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Calendar, ChevronRight, MapPin, Star } from "lucide-react";
 import type { Destination } from "@/lib/mock-data";
 import { useAppStore } from "@/hooks/use-app-store";
+import { isRated } from "@/lib/rating";
 
 function Stars({ rating }: { rating: number }) {
   return (
@@ -39,7 +40,11 @@ export function WebEventRow({ event }: { event: Destination }) {
           </h3>
           <p className="mt-0.5 line-clamp-2 text-sm text-[var(--web-muted)]">{event.tagline}</p>
           <div className="mt-2">
-            <Stars rating={event.rating} />
+            {isRated(event) ? (
+              <Stars rating={event.rating} />
+            ) : (
+              <p className="text-xs font-semibold text-[var(--web-muted)]">New · no reviews yet</p>
+            )}
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
             {event.eventDate && (

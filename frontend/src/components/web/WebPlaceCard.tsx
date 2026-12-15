@@ -6,6 +6,9 @@ import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import type { Destination } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/hooks/use-app-store";
+import { TYPE_LABEL } from "@/lib/categories";
+import { fromPriceLabel } from "@/lib/pricing";
+import { isRated, ratingText } from "@/lib/rating";
 
 const PRICE = ["$", "$$", "$$$", "$$$$"] as const;
 
@@ -41,7 +44,7 @@ export function WebPlaceCard({ place }: { place: Destination }) {
         </div>
         <CardContent className="p-4 pb-3">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-            {place.cuisine ?? place.type} · {place.neighborhood}
+            {place.cuisine ?? TYPE_LABEL[place.type]} · {place.neighborhood}
           </p>
           <h3 className="mt-1 line-clamp-1 font-display text-base font-bold tracking-tight transition-colors group-hover:text-primary">
             {place.name}
@@ -50,11 +53,13 @@ export function WebPlaceCard({ place }: { place: Destination }) {
           <div className="mt-3 flex items-center justify-between gap-2">
             <div className="flex items-center gap-1">
               <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
-              <span className="text-sm font-bold">{place.rating}</span>
-              <span className="text-xs text-muted-foreground">({place.reviewCount})</span>
+              <span className="text-sm font-bold">{ratingText(place)}</span>
+              {isRated(place) && (
+                <span className="text-xs text-muted-foreground">({place.reviewCount})</span>
+              )}
             </div>
             <Badge variant="outline" className="font-semibold">
-              {PRICE[place.priceLevel - 1]}
+              {fromPriceLabel(place.prices) ?? PRICE[place.priceLevel - 1]}
             </Badge>
           </div>
           {place.type === "event" && place.eventDate && (

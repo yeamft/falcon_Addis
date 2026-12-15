@@ -8,10 +8,11 @@ import { ResponsiveLayout, WebPageShell } from "@/components/web/layout";
 import { useAppStore } from "@/hooks/use-app-store";
 import { filterDestinations } from "@/lib/mock-data";
 import { usePlacesCatalog } from "@/lib/places-catalog";
+import { BRAND } from "@/lib/brand";
 
 export const Route = createFileRoute("/places/")({
   component: PlacesPage,
-  head: () => ({ meta: [{ title: "Places — TRIP Addis" }] }),
+  head: () => ({ meta: [{ title: `Places — ${BRAND}` }] }),
 });
 
 function PlacesPage() {
@@ -32,10 +33,9 @@ function PlacesPage() {
   const web = (
     <WebPageShell
       title="Places"
-      subtitle={`${filtered.length} scout-listed venues across Addis Ababa`}
       searchQuery={discover.query}
       onSearchChange={(query) => setDiscover({ query })}
-      sidebar={<WebFiltersPanel resultCount={filtered.length} />}
+      sidebar={<WebFiltersPanel places={destinations} resultCount={filtered.length} />}
     >
       {filtered.length === 0 ? (
         <div className="web-card flex flex-col items-center justify-center p-16 text-center">

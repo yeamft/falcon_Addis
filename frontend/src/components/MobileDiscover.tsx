@@ -6,7 +6,8 @@ import { MapExplorer } from "@/components/MapExplorer";
 import { PlaceCard } from "@/components/PlaceCard";
 import { useAppStore } from "@/hooks/use-app-store";
 import { useI18n } from "@/i18n/context";
-import { filterDestinations, neighborhoods } from "@/lib/mock-data";
+import { buildHomeShelves } from "@/lib/home-shelves";
+import { filterDestinations } from "@/lib/mock-data";
 import { usePlacesCatalog } from "@/lib/places-catalog";
 
 export function MobileDiscover() {
@@ -33,9 +34,18 @@ export function MobileDiscover() {
   });
 
   const showEventsOnly = discover.chip === "Events";
-  const trending = showEventsOnly ? [] : filteredDestinations.slice(0, 4);
-  const hidden = showEventsOnly ? [] : filteredDestinations.filter((d) => d.difficulty === "tricky");
-  const tonight = filteredEvents.slice(0, 2);
+  const browsing = Boolean(
+    discover.query ||
+    (discover.chip && discover.chip !== "All") ||
+    discover.quickCategory ||
+    discover.neighborhood ||
+    discover.priceLevel ||
+    discover.openNow ||
+    discover.recentlyVerified ||
+    discover.cashOnly ||
+    discover.vibe,
+  );
+  const shelves = browsing ? [] : buildHomeShelves(destinations, events);
   const avatarInitial = (user?.name?.[0] ?? "G").toUpperCase();
   const center: [number, number] = [8.995, 38.79];
 
@@ -82,7 +92,12 @@ export function MobileDiscover() {
 
       {discover.viewMode === "map" && !showEventsOnly ? (
         <div className="mx-4 mt-4 h-[50vh] min-h-[300px] overflow-hidden rounded-2xl ring-1 ring-border">
-          <MapExplorer places={filteredDestinations} center={center} userLat={center[0]} userLng={center[1]} />
+          <MapExplorer
+            places={filteredDestinations}
+            center={center}
+            userLat={center[0]}
+            userLng={center[1]}
+          />
         </div>
       ) : showEventsOnly ? (
         <Section title="Events" subtitle={`${filteredEvents.length} near you`} seeAllTo="/events">
@@ -92,61 +107,45 @@ export function MobileDiscover() {
             ))}
           </div>
         </Section>
+      ) : browsing ? (
+        <Section title="Results" subtitle={`${filteredDestinations.length} places`}>
+          {filteredDestinations.length === 0 ? (
+            <div className="mx-4 rounded-2xl bg-card p-6 text-center ring-1 ring-border">
+              <p className="font-semibold">No places match your search</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Try a different word or remove a filter.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 px-4 pb-6 md:grid-cols-3">
+              {filteredDestinations.map((d) => (
+                <PlaceCard key={d.id} d={d} />
+              ))}
+            </div>
+          )}
+        </Section>
       ) : (
         <>
-          {tonight.length > 0 && (
-            <Section title="Tonight" seeAllTo="/events">
-              <div className="no-scrollbar flex gap-3 overflow-x-auto px-4">
-                {tonight.map((e) => (
-                  <div key={e.id} className="w-[78%] shrink-0">
-                    <PlaceCard d={e} large />
+          <p className="mx-5 mt-3 text-[11px] text-muted-foreground">
+            Demo listings: names, prices and ratings are examples.
+          </p>
+          {shelves.map((shelf) => (
+            <Section
+              key={shelf.id}
+              title={shelf.title}
+              subtitle={shelf.subtitle}
+              seeAllTo={shelf.id === "events" ? "/events" : "/places"}
+            >
+              <div className="no-scrollbar flex snap-x gap-3 overflow-x-auto px-4 pb-1">
+                {shelf.items.map((d) => (
+                  <div key={d.id} className="w-[62%] shrink-0 snap-start sm:w-[40%]">
+                    <PlaceCard d={d} />
                   </div>
                 ))}
               </div>
             </Section>
-          )}
-          <Section title="Trending" subtitle="Scout-verified">
-            <div className="grid grid-cols-2 gap-3 px-4 md:grid-cols-4">
-              {trending.map((d) => (
-                <PlaceCard key={d.id} d={d} />
-              ))}
-            </div>
-          </Section>
-          <Section title="Neighborhoods">
-            <div className="no-scrollbar flex gap-3 overflow-x-auto px-4">
-              {neighborhoods.map((n) => (
-                <button
-                  key={n.name}
-                  type="button"
-                  onClick={() => setDiscover({ neighborhood: n.name })}
-                  className="w-36 shrink-0 rounded-2xl bg-card p-4 text-left ring-1 ring-border"
-                >
-                  <p className="font-semibold">{n.name}</p>
-                  <p className="text-xs text-muted-foreground">{n.vibe}</p>
-                </button>
-              ))}
-            </div>
-          </Section>
-          {hidden.length > 0 && (
-            <Section title="Hidden gems">
-              <div className="space-y-3 px-4 pb-6">
-                {hidden.map((d) => (
-                  <Link
-                    key={d.id}
-                    to="/places/$id"
-                    params={{ id: d.id }}
-                    className="flex gap-3 rounded-2xl bg-card p-3 ring-1 ring-border"
-                  >
-                    <img src={d.image} alt="" className="h-20 w-20 rounded-xl object-cover" />
-                    <div>
-                      <p className="font-semibold">{d.name}</p>
-                      <p className="text-xs text-muted-foreground">{d.tagline}</p>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </Section>
-          )}
+          ))}
+          <div className="h-6" />
         </>
       )}
     </AppShell>

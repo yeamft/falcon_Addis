@@ -8,7 +8,11 @@ import cp2 from "@/assets/checkpoint-2.jpg";
 import cp3 from "@/assets/checkpoint-3.jpg";
 
 export type Difficulty = "easy" | "moderate" | "tricky";
-export type DestinationType = "restaurant" | "cafe" | "event";
+import type { DestinationType } from "@/lib/categories";
+import type { PlacePrice } from "@/lib/api-client";
+import { demoDestinations, demoEvents } from "@/lib/demo-listings";
+
+export type { DestinationType };
 
 export interface Checkpoint {
   id: string;
@@ -47,6 +51,8 @@ export interface Destination {
   checkpoints: Checkpoint[];
   eventDate?: string;
   eventPrice?: string;
+  /** Structured prices from the API; empty until real pricing is added for the place. */
+  prices?: PlacePrice[];
 }
 
 const baseCheckpoints: Checkpoint[] = [
@@ -185,7 +191,7 @@ export const destinations: Destination[] = [
   },
   {
     id: "national-museum",
-    type: "restaurant",
+    type: "museum",
     name: "National Museum",
     tagline: "Lucy, ancient history, and Ethiopian heritage",
     neighborhood: "Piazza",
@@ -211,7 +217,7 @@ export const destinations: Destination[] = [
   },
   {
     id: "entoto-park",
-    type: "restaurant",
+    type: "park",
     name: "Entoto Park",
     tagline: "Forest trails and city views from the hills",
     neighborhood: "Entoto",
@@ -236,7 +242,7 @@ export const destinations: Destination[] = [
   },
   {
     id: "merkato-spice",
-    type: "restaurant",
+    type: "market",
     name: "Merkato Spice Market",
     tagline: "Africa's largest open market — spices, textiles, everything",
     neighborhood: "Merkato",
@@ -311,7 +317,7 @@ export const destinations: Destination[] = [
   },
   {
     id: "sheraton-lounge",
-    type: "restaurant",
+    type: "hotel",
     name: "Sheraton Addis Lounge",
     tagline: "Upscale hotel dining and cocktails",
     neighborhood: "Kazanchis",
@@ -335,6 +341,7 @@ export const destinations: Destination[] = [
     lng: 38.765,
     checkpoints: baseCheckpoints.slice(0, 2),
   },
+  ...demoDestinations,
 ];
 
 export const events: Destination[] = [
@@ -393,6 +400,7 @@ export const events: Destination[] = [
     eventDate: "Sat · 17:00",
     eventPrice: "300 ETB",
   },
+  ...demoEvents,
 ];
 
 export const allItems = [...destinations, ...events];
@@ -416,6 +424,14 @@ export const quickCategories = [
   { id: "parks", label: "Parks", chip: "Parks", tone: "green" as const, icon: "trees" },
   { id: "nightlife", label: "Nightlife", chip: "Nightlife", tone: "brown" as const, icon: "moon" },
   { id: "markets", label: "Markets", chip: "Markets", tone: "brown" as const, icon: "store" },
+  { id: "pools", label: "Pools & resorts", chip: "Pools", tone: "green" as const, icon: "waves" },
+  {
+    id: "fun",
+    label: "Fun & games",
+    chip: "Entertainment",
+    tone: "brown" as const,
+    icon: "gamepad",
+  },
   { id: "tours", label: "Tours", chip: "Tours", tone: "tan" as const, icon: "map" },
 ] as const;
 
@@ -466,7 +482,7 @@ export function filterDestinations(
     }
     switch (effectiveChip) {
       case "Restaurants":
-        return d.type === "restaurant" && !d.tags.includes("museum") && !d.tags.includes("park");
+        return d.type === "restaurant";
       case "Cafés":
         return d.type === "cafe";
       case "Events":
@@ -476,15 +492,23 @@ export function filterDestinations(
       case "Open now":
         return d.isOpen;
       case "Hotels":
-        return d.tags.includes("hotel");
+        return d.type === "hotel" || d.type === "resort" || d.tags.includes("hotel");
       case "Attractions":
-        return d.tags.some((t) => ["museum", "attraction", "historic"].includes(t));
+        return (
+          d.type === "museum" ||
+          d.type === "attraction" ||
+          d.tags.some((t) => ["museum", "attraction", "historic"].includes(t))
+        );
       case "Parks":
-        return d.tags.includes("park") || d.tags.includes("nature");
+        return d.type === "park" || d.tags.includes("park") || d.tags.includes("nature");
       case "Nightlife":
         return d.tags.some((t) => ["live music", "dj", "rooftop", "cocktails"].includes(t));
       case "Markets":
-        return d.tags.includes("market") || d.tags.includes("shopping");
+        return d.type === "market" || d.tags.includes("market") || d.tags.includes("shopping");
+      case "Pools":
+        return d.type === "pool" || d.type === "resort" || d.tags.includes("pool");
+      case "Entertainment":
+        return d.type === "entertainment";
       case "Tours":
         return d.scoutVerified && d.difficulty !== "easy";
       default:

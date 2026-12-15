@@ -1,1 +1,1 @@
-export { AppStoreProvider, useAppStore } from "./app-store-provider";
+export { useAppStore } from "./app-store-context";

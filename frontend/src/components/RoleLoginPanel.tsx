@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Calendar, Lock, Shield, Store } from "lucide-react";
+import { ArrowLeft, Calendar, Lock, Shield, Store } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "@/hooks/use-app-store";
 import { DEMO_ADMIN, DEMO_BUSINESS, DEMO_ORGANIZER } from "@/lib/api-client";
 import type { UserRole } from "@/types/app";
+import { BRAND } from "@/lib/brand";
 
 const portalMeta = {
   admin: {
@@ -29,7 +30,7 @@ const portalMeta = {
   organizer: {
     icon: Calendar,
     title: "Organizer sign in",
-    description: "Sign in to create and manage public events on TRIP.",
+    description: `Sign in to create and manage public events on ${BRAND}.`,
     demo: DEMO_ORGANIZER,
     role: "organizer" as const,
     welcome: "Organizer",
@@ -44,10 +45,13 @@ export function RoleLoginPanel({
   portal,
   variant = "card",
   redirectTo,
+  showHeader = true,
 }: {
   portal: keyof typeof portalMeta;
   variant?: "card" | "web";
   redirectTo?: DashboardRoute;
+  /** Hide the icon and title when the page around the panel already shows them. */
+  showHeader?: boolean;
 }) {
   const { user, signInWithRole, signOut } = useAppStore();
   const navigate = useNavigate();
@@ -83,7 +87,7 @@ export function RoleLoginPanel({
 
   return (
     <div className={shellClass}>
-      <div className="mb-6 flex flex-col items-center text-center">
+      <div className={showHeader ? "mb-6 flex flex-col items-center text-center" : "hidden"}>
         <div
           className={`flex h-14 w-14 items-center justify-center rounded-2xl ${
             variant === "web" ? "bg-[var(--web-olive)]/15 text-[var(--web-olive)]" : "bg-primary/10 text-primary"
@@ -119,7 +123,7 @@ export function RoleLoginPanel({
               to={dashboardTo}
               className={
                 variant === "web"
-                  ? "rounded-full bg-[var(--web-brown)] px-4 py-2 text-xs font-semibold text-white"
+                  ? "rounded-full bg-foreground px-4 py-2 text-xs font-semibold text-background"
                   : "rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
               }
             >
@@ -193,7 +197,7 @@ export function RoleLoginPanel({
           disabled={loading}
           className={
             variant === "web"
-              ? "flex w-full items-center justify-center gap-2 rounded-full bg-[var(--web-brown)] py-3 text-sm font-semibold text-white hover:bg-[var(--web-brown-dark)] disabled:opacity-60"
+              ? "flex w-full items-center justify-center gap-2 rounded-full bg-foreground py-3 text-sm font-semibold text-background hover:bg-[var(--web-brown-dark)] dark:hover:bg-foreground dark:hover:brightness-110 disabled:opacity-60"
               : "flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground disabled:opacity-60"
           }
         >
@@ -221,14 +225,14 @@ export function RoleLoginPanel({
         </Link>
       )}
 
-      <Link
-        to="/"
-        className={`mt-4 block text-center text-sm font-semibold ${
-          variant === "web" ? "text-[var(--web-tan)]" : "text-primary"
-        }`}
-      >
-        ← Back to TRIP
-      </Link>
+      <div className="mt-6 border-t border-border pt-5 text-center">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" /> Back to {BRAND}
+        </Link>
+      </div>
     </div>
   );
 }

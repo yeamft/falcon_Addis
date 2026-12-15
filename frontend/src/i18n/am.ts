@@ -1,10 +1,12 @@
 import type { en } from "./en";
+import { BRAND } from "@/lib/brand";
 
 export const am: Record<keyof typeof en, string | Record<string, string>> = {
-  appName: "አዲስ ኮምፓስ",
+  appName: BRAND,
   discover: "አግኝ",
   forYou: "ለእርስዎ",
   map: "ካርታ",
+  places: "ቦታዎች",
   trips: "ጉዞዎች",
   events: "ክስተቶች",
   scout: "ስካውት",
@@ -70,7 +72,7 @@ export const am: Record<keyof typeof en, string | Record<string, string>> = {
   distance: "ወደ ቀጣይ ነጥብ",
   forYouSubtitle: "ለጣዕምዎ እና ለሰዓት ተስማምቷል",
   mapExplorer: "የካርታ አሳሽ",
-  tripAdvisor: "የጉዞ አማካሪ",
+  tripAdvisor: "ጉዞዎች",
   businessDashboard: "የንግድ ዳሽቦርድ",
   adminDashboard: "የአስተዳዳሪ ዳሽቦርድ",
   tagline: "አግኝ · አቅጣጫ",
@@ -78,7 +80,7 @@ export const am: Record<keyof typeof en, string | Record<string, string>> = {
   langShortAm: "አማ",
   accentColor: "የቀለም ምርጫ",
   accents: {
-    green: "አረንጓዴ",
+    terracotta: "ቀይ",
     teal: "ቲል",
     indigo: "ኢንዲጎ",
     ochre: "ወርቃማ",

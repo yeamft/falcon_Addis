@@ -1,124 +1,215 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Route as RouteIcon, Plus, Copy, Clock } from "lucide-react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import {
+  ArrowRight,
+  Clock,
+  Copy,
+  MapPin,
+  Plus,
+  Route as RouteIcon,
+  Share2,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
-import { ResponsiveLayout, WebPageShell, WebSectionHeader, webCard } from "@/components/web/layout";
+import { ResponsiveLayout, WebPageShell, WebSectionHeader } from "@/components/web/layout";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { useAppStore } from "@/hooks/use-app-store";
-import { useI18n } from "@/i18n/context";
 import { usePlacesCatalog } from "@/lib/places-catalog";
-import { tripTemplates } from "@/lib/trip-templates";
+import { formatRange } from "@/lib/pricing";
 import { shareWhatsApp } from "@/lib/share";
+import { estimateTrip, withCostDefaults } from "@/lib/trip-cost";
+import { tripTemplates } from "@/lib/trip-templates";
+import type { Destination } from "@/lib/mock-data";
+import type { Trip } from "@/types/app";
+import { BRAND } from "@/lib/brand";
 
 export const Route = createFileRoute("/trips/")({
   component: TripsIndexPage,
+  head: () => ({ meta: [{ title: `Trips — ${BRAND}` }] }),
 });
 
 function TripsIndexPage() {
   const { trips, createTripFromTemplate, deleteTrip } = useAppStore();
   const { getById } = usePlacesCatalog();
-  const { t } = useI18n();
+  const navigate = useNavigate();
+
+  const placesOf = (ids: string[]) =>
+    ids.map((id) => getById(id)).filter((d): d is Destination => Boolean(d));
+
+  const costOf = (places: Destination[], trip?: Trip) => {
+    if (places.length === 0) return null;
+    const cost = estimateTrip(places, withCostDefaults(trip?.costSettings));
+    return { text: formatRange(cost.total), people: cost.people, rough: cost.hasUncertainPrices };
+  };
+
+  const applyTemplate = async (id: string, title: string, placeIds: string[]) => {
+    const tripId = await createTripFromTemplate(id, title, placeIds);
+    toast.success(`“${title}” added to your trips`);
+    void navigate({ to: "/trips/$id", params: { id: tripId } });
+  };
+
+  const duplicate = (trip: Trip) => {
+    void createTripFromTemplate(
+      trip.templateId ?? "copy",
+      `${trip.title} (copy)`,
+      trip.stops.map((s) => s.placeId),
+    );
+    toast.success("Trip duplicated");
+  };
+
+  const share = (trip: Trip) => {
+    shareWhatsApp(trip.title, `${window.location.origin}/trips/${trip.id}`);
+    toast.success("Opening WhatsApp");
+  };
+
+  const sortedStops = (trip: Trip) => [...trip.stops].sort((a, b) => a.order - b.order);
+
+  /* ------------------------------ pieces ------------------------------ */
+
+  const tripCards = trips.map((trip) => {
+    const places = placesOf(sortedStops(trip).map((s) => s.placeId));
+    const cost = costOf(places, trip);
+    return (
+      <article key={trip.id} className="web-card flex flex-col p-5">
+        <Link
+          to="/trips/$id"
+          params={{ id: trip.id }}
+          className="font-display text-lg font-bold text-[var(--web-brown-dark)] hover:text-[var(--web-olive)]"
+        >
+          {trip.title}
+        </Link>
+        <p className="mt-1 line-clamp-2 text-sm text-[var(--web-muted)]">
+          {places.length === 0 ? "No stops yet" : places.map((p) => p.name).join(" → ")}
+        </p>
+        <p className="mt-3 text-sm text-[var(--web-brown-dark)]">
+          {places.length} {places.length === 1 ? "stop" : "stops"}
+          {cost && (
+            <>
+              {" · "}
+              <span className="font-semibold">
+                {cost.rough ? "about " : ""}
+                {cost.text}
+              </span>{" "}
+              for {cost.people}
+            </>
+          )}
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--web-border)] pt-4">
+          <Link to="/trips/$id" params={{ id: trip.id }} className="web-btn-primary !py-2 !text-xs">
+            Open <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+          <button
+            type="button"
+            onClick={() => share(trip)}
+            className="web-btn-secondary !py-2 !text-xs"
+          >
+            <Share2 className="h-3.5 w-3.5" /> Share
+          </button>
+          <button
+            type="button"
+            onClick={() => duplicate(trip)}
+            className="web-btn-secondary !py-2 !text-xs"
+          >
+            <Copy className="h-3.5 w-3.5" /> Duplicate
+          </button>
+          <DeleteTripButton title={trip.title} onConfirm={() => deleteTrip(trip.id)} />
+        </div>
+      </article>
+    );
+  });
+
+  const templateCards = tripTemplates.map((tmpl) => {
+    const places = placesOf(tmpl.placeIds);
+    const cost = costOf(places);
+    return (
+      <article key={tmpl.id} className="web-card flex flex-col p-5">
+        <h3 className="font-display text-lg font-bold text-[var(--web-brown-dark)]">
+          {tmpl.title}
+        </h3>
+        <p className="mt-1 text-sm text-[var(--web-muted)]">{tmpl.description}</p>
+        <ol className="mt-4 space-y-1.5 text-sm text-[var(--web-brown-dark)]">
+          {places.map((p, i) => (
+            <li key={p.id} className="flex items-center gap-2">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--web-bg)] text-[11px] font-bold ring-1 ring-[var(--web-border)]">
+                {i + 1}
+              </span>
+              <span className="truncate">{p.name}</span>
+              <span className="ml-auto flex shrink-0 items-center gap-1 text-xs text-[var(--web-muted)]">
+                <MapPin className="h-3 w-3" />
+                {p.neighborhood}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--web-muted)]">
+          <span className="inline-flex items-center gap-1">
+            <Clock className="h-3.5 w-3.5" /> About {tmpl.durationHours} hours
+          </span>
+          {cost && (
+            <span>
+              <span className="font-semibold text-[var(--web-brown-dark)]">
+                {cost.rough ? "about " : ""}
+                {cost.text}
+              </span>{" "}
+              for {cost.people} people
+            </span>
+          )}
+        </p>
+        <button
+          type="button"
+          onClick={() => void applyTemplate(tmpl.id, tmpl.title, tmpl.placeIds)}
+          className="web-btn-primary mt-auto w-full !py-2.5 !text-sm"
+          style={{ marginTop: "1.25rem" }}
+        >
+          Use this plan
+        </button>
+      </article>
+    );
+  });
+
+  const emptyTrips = (
+    <div className="web-card flex flex-col items-center gap-3 p-10 text-center">
+      <RouteIcon className="h-8 w-8 text-[var(--web-muted)]" />
+      <p className="font-semibold text-[var(--web-brown-dark)]">You haven't planned a day yet</p>
+      <Link to="/trips/build" className="web-btn-primary mt-1">
+        <Plus className="h-4 w-4" /> Plan a new day
+      </Link>
+    </div>
+  );
 
   const web = (
     <WebPageShell
-      title={t("tripAdvisor")}
-      subtitle="Templates and your saved day plans"
+      title="Trips"
       headerExtra={
         <Link to="/trips/build" className="web-btn-primary">
           <Plus className="h-4 w-4" />
-          Build trip
+          Plan a new day
         </Link>
       }
     >
-      <div className="grid gap-10 xl:grid-cols-2">
-        <section>
-          <WebSectionHeader title={t("tripTemplates")} />
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
-            {tripTemplates.map((tmpl) => (
-              <button
-                key={tmpl.id}
-                type="button"
-                onClick={() => {
-                  createTripFromTemplate(tmpl.id, tmpl.title, tmpl.placeIds);
-                  toast.success(`Created: ${tmpl.title}`);
-                }}
-                className="web-card web-card-hover p-5 text-left"
-              >
-                <p className="font-display font-bold text-[var(--web-brown-dark)]">{tmpl.title}</p>
-                <p className="mt-1 text-sm text-[var(--web-muted)]">{tmpl.description}</p>
-                <p className="mt-3 flex items-center gap-1 text-xs font-semibold text-[var(--web-tan)]">
-                  <Clock className="h-3.5 w-3.5" />
-                  ~{tmpl.durationHours}h · {tmpl.estimatedBudget} ETB
-                </p>
-              </button>
-            ))}
-          </div>
-        </section>
+      <section>
+        <WebSectionHeader title="My trips" />
+        {trips.length === 0 ? (
+          emptyTrips
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{tripCards}</div>
+        )}
+      </section>
 
-        <section>
-          <WebSectionHeader title={t("myTrips")} />
-          {trips.length === 0 ? (
-            <div className="web-card p-10 text-center">
-              <p className="text-sm text-[var(--web-muted)]">No trips yet. Pick a template or build your day.</p>
-              <Link to="/trips/build" className="web-btn-primary mt-4 inline-flex">
-                Start building
-              </Link>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {trips.map((trip) => (
-                <article key={trip.id} className="web-card overflow-hidden">
-                  <div className="border-b border-[var(--web-border)] bg-[var(--web-bg)]/60 px-5 py-4">
-                    <Link
-                      to="/trips/$id"
-                      params={{ id: trip.id }}
-                      className="font-display text-lg font-bold text-[var(--web-brown-dark)] hover:text-[var(--web-olive)]"
-                    >
-                      {trip.title}
-                    </Link>
-                    <p className="mt-1 text-sm text-[var(--web-muted)]">
-                      {trip.stops.length} stops ·{" "}
-                      {trip.stops.map((s) => getById(s.placeId)?.name).filter(Boolean).join(" → ")}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2 px-5 py-3">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        shareWhatsApp(trip.title, window.location.origin + `/trips/${trip.id}`);
-                        toast.success("Opening WhatsApp");
-                      }}
-                      className="web-btn-secondary !py-2 !text-xs"
-                    >
-                      Share
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        createTripFromTemplate(
-                          trip.templateId ?? "copy",
-                          `${trip.title} (copy)`,
-                          trip.stops.map((s) => s.placeId),
-                        );
-                        toast.success("Trip duplicated");
-                      }}
-                      className="web-btn-secondary !py-2 !text-xs"
-                    >
-                      <Copy className="h-3.5 w-3.5" /> Duplicate
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => deleteTrip(trip.id)}
-                      className="web-btn-ghost !text-xs !text-red-700"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
+      <section className="mt-12">
+        <WebSectionHeader title="Ready-made plans" />
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{templateCards}</div>
+      </section>
     </WebPageShell>
   );
 
@@ -126,98 +217,53 @@ function TripsIndexPage() {
     <AppShell>
       <header className="flex items-center justify-between px-5 pt-6">
         <div>
-          <div className="flex items-center gap-2">
-            <RouteIcon className="h-5 w-5 text-primary" />
-            <h1 className="font-display text-2xl font-bold">{t("tripAdvisor")}</h1>
-          </div>
-          <p className="text-sm text-muted-foreground">{t("myTrips")}</p>
+          <h1 className="font-display text-2xl font-bold">Trips</h1>
         </div>
         <Link
           to="/trips/build"
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground"
+          className="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"
         >
-          <Plus className="h-5 w-5" />
+          <Plus className="h-4 w-4" /> New
         </Link>
       </header>
-      <section className="mt-6 px-4">
-        <h2 className="mb-3 font-display text-lg font-bold">{t("tripTemplates")}</h2>
-        <div className="space-y-2">
-          {tripTemplates.map((tmpl) => (
-            <button
-              key={tmpl.id}
-              type="button"
-              onClick={() => {
-                createTripFromTemplate(tmpl.id, tmpl.title, tmpl.placeIds);
-                toast.success(`Created: ${tmpl.title}`);
-              }}
-              className="w-full rounded-2xl bg-card p-4 text-left ring-1 ring-border"
-            >
-              <p className="font-semibold">{tmpl.title}</p>
-              <p className="text-xs text-muted-foreground">{tmpl.description}</p>
-              <p className="mt-2 text-xs text-primary">
-                ~{tmpl.durationHours}h · {tmpl.estimatedBudget} ETB
-              </p>
-            </button>
-          ))}
-        </div>
+      <section className="mt-6 space-y-3 px-4">
+        <h2 className="font-display text-lg font-bold">My trips</h2>
+        {trips.length === 0 ? emptyTrips : tripCards}
       </section>
-      <section className="mt-6 px-4 pb-6">
-        <h2 className="mb-3 font-display text-lg font-bold">{t("myTrips")}</h2>
-        {trips.length === 0 ? (
-          <p className="rounded-xl bg-card p-4 text-sm text-muted-foreground ring-1 ring-border">
-            No trips yet. Use a template or build your day.
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {trips.map((trip) => (
-              <div key={trip.id} className="rounded-2xl bg-card p-4 ring-1 ring-border">
-                <Link to="/trips/$id" params={{ id: trip.id }} className="font-display font-bold">
-                  {trip.title}
-                </Link>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {trip.stops.length} stops ·{" "}
-                  {trip.stops.map((s) => getById(s.placeId)?.name).filter(Boolean).join(" → ")}
-                </p>
-                <div className="mt-3 flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      shareWhatsApp(trip.title, window.location.origin + `/trips/${trip.id}`);
-                      toast.success("Opening WhatsApp");
-                    }}
-                    className="rounded-lg bg-secondary px-3 py-1.5 text-xs font-semibold"
-                  >
-                    Share
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      createTripFromTemplate(
-                        trip.templateId ?? "copy",
-                        `${trip.title} (copy)`,
-                        trip.stops.map((s) => s.placeId),
-                      );
-                      toast.success("Trip duplicated");
-                    }}
-                    className="rounded-lg bg-secondary px-3 py-1.5 text-xs font-semibold"
-                  >
-                    <Copy className="inline h-3 w-3" /> Duplicate
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => deleteTrip(trip.id)}
-                    className="rounded-lg px-3 py-1.5 text-xs text-destructive"
-                  >
-                    Delete
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+      <section className="mt-8 space-y-3 px-4 pb-8">
+        <h2 className="font-display text-lg font-bold">Ready-made plans</h2>
+        {templateCards}
       </section>
     </AppShell>
   );
 
   return <ResponsiveLayout web={web} mobile={mobile} />;
+}
+
+function DeleteTripButton({ title, onConfirm }: { title: string; onConfirm: () => void }) {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <button
+          type="button"
+          aria-label={`Delete ${title}`}
+          className="web-btn-ghost ml-auto !text-xs !text-red-700"
+        >
+          <Trash2 className="h-3.5 w-3.5" /> Delete
+        </button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete “{title}”?</AlertDialogTitle>
+          <AlertDialogDescription>This trip and its stops will be removed.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Keep it</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirm} className="bg-red-600 text-white hover:bg-red-700">
+            Delete trip
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
 }

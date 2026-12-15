@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { LanguageToggle } from "@/components/LanguageToggle";
 import { ResponsiveLayout, WebPageShell, webCard } from "@/components/web/layout";
 import { useAppStore } from "@/hooks/use-app-store";
 import { useI18n } from "@/i18n/context";
@@ -29,12 +28,6 @@ function SettingsPage() {
   const sections = (
     <>
       <section className={`${webCard} p-5`}>
-        <p className="text-xs font-semibold uppercase text-[var(--web-muted)]">{t("language")}</p>
-        <div className="mt-3 flex flex-wrap items-center gap-4">
-          <LanguageToggle />
-        </div>
-      </section>
-      <section className={`${webCard} p-5`}>
         <p className="text-xs font-semibold uppercase text-[var(--web-muted)]">{t("accentColor")}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {ACCENT_PALETTES.map((a: AccentPalette) => (
@@ -44,7 +37,7 @@ function SettingsPage() {
               onClick={() => setAccentPalette(a)}
               className={`rounded-full px-4 py-2 text-xs font-semibold ${
                 accentPalette === a
-                  ? "bg-[var(--web-tan)] text-white"
+                  ? "bg-primary text-primary-foreground"
                   : "bg-[var(--web-bg)] text-[var(--web-brown-dark)] ring-1 ring-[var(--web-border)]"
               }`}
             >
@@ -64,7 +57,7 @@ function SettingsPage() {
               onClick={() => setTheme(th)}
               className={`rounded-full px-4 py-2 text-sm font-semibold capitalize ${
                 theme === th
-                  ? "bg-[var(--web-tan)] text-white"
+                  ? "bg-primary text-primary-foreground"
                   : "bg-[var(--web-bg)] ring-1 ring-[var(--web-border)]"
               }`}
             >
@@ -95,7 +88,7 @@ function SettingsPage() {
               onClick={() => setRole(r)}
               className={`rounded-full px-4 py-1.5 text-xs font-semibold ${
                 user?.role === r
-                  ? "bg-[var(--web-olive)] text-white"
+                  ? "bg-primary text-primary-foreground"
                   : "bg-[var(--web-bg)] ring-1 ring-[var(--web-border)]"
               }`}
             >
@@ -129,7 +122,7 @@ function SettingsPage() {
   );
 
   const web = (
-    <WebPageShell title={t("settings")} subtitle="Language, theme, and account preferences">
+    <WebPageShell title={t("settings")}>
       <div className="mx-auto max-w-xl space-y-4">{sections}</div>
     </WebPageShell>
   );
@@ -140,12 +133,6 @@ function SettingsPage() {
         <h1 className="font-display text-2xl font-bold">{t("settings")}</h1>
       </header>
       <div className="space-y-4 px-4 py-4">
-        <section className="rounded-2xl bg-card p-4 ring-1 ring-border">
-          <p className="text-xs font-semibold uppercase text-muted-foreground">{t("language")}</p>
-          <div className="mt-3">
-            <LanguageToggle />
-          </div>
-        </section>
         <section className="rounded-2xl bg-card p-4 ring-1 ring-border">
           <p className="text-xs font-semibold uppercase text-muted-foreground">{t("accentColor")}</p>
           <div className="mt-3 flex flex-wrap gap-2">

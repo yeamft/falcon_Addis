@@ -1,9 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import {
   Bookmark,
+  Navigation,
   Clock,
   MapPin,
-  Navigation,
   Phone,
   Share2,
   ShieldCheck,
@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import type { EnrichedDestination } from "@/lib/enrich-place";
 import type { Destination } from "@/lib/mock-data";
+import { isRated, ratingText } from "@/lib/rating";
 
 const PRICE_LABELS = ["Budget", "Moderate", "Upscale", "Premium"] as const;
 
@@ -24,12 +25,12 @@ export function PlaceDetailBookingPanel({
   onShare,
   onCheckIn,
   onAddToTrip,
-  guideMeLabel,
   saveLabel,
   savedLabel,
   shareLabel,
   checkInLabel,
   addToTripLabel,
+  guideMeLabel,
 }: {
   d: Destination;
   place: EnrichedDestination;
@@ -39,12 +40,12 @@ export function PlaceDetailBookingPanel({
   onShare: () => void;
   onCheckIn: () => void;
   onAddToTrip: () => void;
-  guideMeLabel: string;
   saveLabel: string;
   savedLabel: string;
   shareLabel: string;
   checkInLabel: string;
   addToTripLabel: string;
+  guideMeLabel: string;
 }) {
   const details = place.details;
   const typeLabel = d.type === "event" ? "Event" : (d.cuisine ?? d.type);
@@ -63,8 +64,10 @@ export function PlaceDetailBookingPanel({
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1.5 rounded-lg bg-[var(--web-bg)] px-2.5 py-1.5">
             <Star className="h-4 w-4 fill-[var(--web-tan)] text-[var(--web-tan)]" />
-            <span className="font-bold text-[var(--web-brown-dark)]">{d.rating}</span>
-            <span className="text-xs text-[var(--web-muted)]">({d.reviewCount})</span>
+            <span className="font-bold text-[var(--web-brown-dark)]">{ratingText(d)}</span>
+            {isRated(d) && (
+              <span className="text-xs text-[var(--web-muted)]">({d.reviewCount})</span>
+            )}
           </div>
           {d.scoutVerified && (
             <span className="web-badge web-badge-olive">
@@ -123,7 +126,7 @@ export function PlaceDetailBookingPanel({
       </div>
 
       <div className="space-y-2 border-t border-[var(--web-border)] bg-[var(--web-bg)]/40 px-5 py-4">
-        <Link to="/navigate/$id" params={{ id: d.id }} className="web-btn-primary w-full">
+        <Link to="/map" search={{ to: d.id }} className="web-btn-primary w-full">
           <Navigation className="h-4 w-4" />
           {guideMeLabel}
         </Link>

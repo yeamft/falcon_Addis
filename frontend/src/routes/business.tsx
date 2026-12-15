@@ -13,12 +13,14 @@ import {
   Users,
   Wifi,
   Zap,
+  Globe,
 } from "lucide-react";
 import { toast } from "sonner";
 import { ManageListingsPanel } from "@/components/portal/ManageListingsPanel";
 import { PortalAccessGate, PortalDashboardShell, type PortalNavItem } from "@/components/portal/PortalDashboardShell";
 import { useAppStore } from "@/hooks/use-app-store";
 import { usePlacesCatalog } from "@/lib/places-catalog";
+import { BRAND } from "@/lib/brand";
 
 const businessNavItems: PortalNavItem[] = [
   { label: "Overview", href: "#overview", icon: BarChart3 },
@@ -32,7 +34,7 @@ const dashboardCard = "rounded-3xl border border-slate-200 bg-white shadow-sm";
 
 export const Route = createFileRoute("/business")({
   component: BusinessPage,
-  head: () => ({ meta: [{ title: "Business — TRIP" }] }),
+  head: () => ({ meta: [{ title: `Business — ${BRAND}` }] }),
 });
 
 function BusinessPage() {
@@ -51,8 +53,8 @@ function BusinessPage() {
         brand="Business"
         title="Business dashboard"
         description="A separate owner workspace for managing listings, live status, customer signals, and venue performance."
-        loginTo="/business-login"
-        loginLabel="Business login"
+        loginTo="/login"
+        loginLabel="Sign in"
         icon={Store}
       />
     );
@@ -181,22 +183,19 @@ function BusinessPage() {
       {activeSection === "#overview" && (
         <>
           <section id="overview" className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(20rem,0.65fr)]">
-            <div className={`${dashboardCard} overflow-hidden bg-slate-950 p-6 text-white`}>
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-white/50">
-                Business overview
-              </p>
-              <h2 className="mt-3 font-display text-3xl font-bold tracking-tight">
-                Owner command center
-              </h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-white/60">
-                Manage your public listing, update live customer signals, monitor performance, and handle owner
-                tasks from a separate business dashboard.
-              </p>
-              <div className="mt-6 flex flex-wrap gap-2">
-                <StatusPill label="Listing" value={place?.name ?? "No venue yet"} dark />
-                <StatusPill label="Status" value={listing?.isOpen ? "Open now" : "Closed or unset"} dark />
-                <StatusPill label="Last update" value={lastStatusUpdate ?? "Not yet"} dark />
+            <div className={`${dashboardCard} p-6`}>
+              <h2 className="text-xl font-semibold">{place?.name ?? "No venue yet"}</h2>
+              <div className="mt-5 flex flex-wrap gap-2">
+                <StatusPill label="Status" value={listing?.isOpen ? "Open now" : "Closed or unset"} />
+                <StatusPill label="Last update" value={lastStatusUpdate ?? "Not yet"} />
               </div>
+              <button
+                type="button"
+                onClick={() => setActiveSection("#live-status")}
+                className="mt-6 inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:brightness-110"
+              >
+                Update live status
+              </button>
             </div>
 
             <div className={`${dashboardCard} p-6`}>
@@ -253,7 +252,7 @@ function BusinessPage() {
                 <Link
                   to="/places/$id"
                   params={{ id: place.id }}
-                  className="mt-4 inline-flex rounded-full bg-slate-950 px-4 py-2 text-xs font-semibold text-white"
+                  className="mt-4 inline-flex rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
                 >
                   View public listing
                 </Link>
@@ -328,7 +327,7 @@ function BusinessPage() {
                 setSavedOwnerResponse(ownerResponse.trim());
                 toast.success("Owner response saved");
               }}
-              className="rounded-full bg-slate-950 px-4 py-2 text-xs font-semibold text-white"
+              className="rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
             >
               Save response
             </button>
@@ -354,6 +353,8 @@ function BusinessPage() {
       activeHref={activeSection}
       onNavigate={(item) => setActiveSection(item.href)}
       onSignOut={handleSignOut}
+      sidebarTheme="light"
+      sidebarFooter={[{ label: "Back to site", to: "/", icon: Globe }]}
       actions={
         <>
           <button
@@ -366,12 +367,6 @@ function BusinessPage() {
           >
             Refresh
           </button>
-          <Link
-            to="/"
-            className="rounded-2xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
-          >
-            Public site
-          </Link>
         </>
       }
     >

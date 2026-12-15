@@ -1,111 +1,99 @@
 import { Link } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
-import { ArrowRight, Map, MapPin, Navigation, ShieldCheck } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { CalendarDays, Landmark, Map, Search, UtensilsCrossed, Wallet } from "lucide-react";
 import { WebHeroBackground } from "./WebHeroBackground";
-import { WebHeroSearch } from "./WebHeroSearch";
+import { BRAND } from "@/lib/brand";
 
-function StatCard({
-  value,
-  label,
-  icon: Icon,
-}: {
-  value: string;
-  label: string;
-  icon?: LucideIcon;
-}) {
-  return (
-    <div className="web-hero-stat-card">
-      <p className="web-hero-stat-card__value">
-        {Icon ? (
-          <span className="inline-flex items-center gap-1">
-            <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden />
-            {value}
-          </span>
-        ) : (
-          value
-        )}
-      </p>
-      <p className="web-hero-stat-card__label">{label}</p>
-    </div>
-  );
-}
+type Shortcut = { label: string; icon: LucideIcon } & (
+  | { category: string }
+  | { to: "/events" | "/trips/build" | "/map" }
+);
+
+/** The main things people come to do, in plain words. */
+const SHORTCUTS: Shortcut[] = [
+  { label: "Eat & drink", icon: UtensilsCrossed, category: "restaurants" },
+  { label: "Things to do", icon: Landmark, category: "attractions" },
+  { label: "Events", icon: CalendarDays, to: "/events" },
+  { label: "Plan a day on a budget", icon: Wallet, to: "/trips/build" },
+  { label: "Map", icon: Map, to: "/map" },
+];
+
+const shortcutClass =
+  "inline-flex h-10 items-center gap-2 rounded-full border border-white/30 bg-white/10 px-4 text-sm font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
 export function WebHero({
-  placesCount,
   query,
   onQueryChange,
   onSearch,
+  onPickCategory,
 }: {
-  placesCount: number;
   query: string;
   onQueryChange: (value: string) => void;
   onSearch: () => void;
+  onPickCategory: (categoryId: string) => void;
 }) {
   return (
-    <section className="web-hero" aria-label="Welcome to TRIP Addis">
+    <section className="web-hero" aria-label={`Search ${BRAND}`}>
       <WebHeroBackground />
       <div className="web-hero-overlay" aria-hidden />
 
-      <div className="web-container web-hero-inner">
-        <div className="web-hero-badges">
-          <Badge
-            variant="secondary"
-            className="border-white/25 bg-white/15 text-white backdrop-blur-sm"
+      <div className="web-container relative z-[2] flex w-full flex-col items-center pt-28 pb-14 text-center md:pt-32 md:pb-20">
+        <h1 className="font-display text-4xl font-bold tracking-tight text-white md:text-5xl">
+          Where to?
+        </h1>
+       
+
+        <form
+          role="search"
+          className="mt-8 flex w-full max-w-2xl items-center gap-2 rounded-full bg-white p-1.5 shadow-2xl"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onSearch();
+          }}
+        >
+          <Search className="ml-3 h-5 w-5 shrink-0 text-neutral-400" aria-hidden />
+          <input
+            id="hero-search"
+            type="search"
+            value={query}
+            onChange={(e) => onQueryChange(e.target.value)}
+            placeholder="Search a place, food or area e.g. coffee in Bole"
+            aria-label="Search places and events"
+            autoComplete="off"
+            className="h-11 min-w-0 flex-1 bg-transparent text-base text-neutral-900 outline-none placeholder:text-neutral-400"
+          />
+          <button
+            type="submit"
+            className="h-11 shrink-0 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition hover:brightness-110"
           >
-            <MapPin className="h-3.5 w-3.5" />
-            Addis Ababa, Ethiopia
-          </Badge>
-          <Badge
-            variant="secondary"
-            className="border-white/25 bg-white/15 text-white backdrop-blur-sm"
-          >
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" />
-            Scout verified
-          </Badge>
-        </div>
+            Search
+          </button>
+        </form>
 
-        <div className="web-hero-grid">
-          <div className="web-hero-col-copy">
-            {/* <h1 className="web-hero-title">Discover Addis Ababa like a local</h1> */}
-            {/* <p className="web-hero-lead">
-              Trusted restaurants, cafés, and events — with landmark navigation when street names
-              aren&apos;t enough.
-            </p> */}
-          </div>
-
-          <div className="web-hero-col-search">
-            <WebHeroSearch query={query} onQueryChange={onQueryChange} onSearch={onSearch} />
-          </div>
-
-          <div className="web-hero-col-meta">
-            <div className="web-hero-stats">
-              <StatCard value={`${placesCount}+`} label="Places listed" />
-              <StatCard value="12" label="Neighborhoods" />
-              <StatCard value="Guides" label="Landmark routes" icon={Navigation} />
-            </div>
-            <div className="web-hero-actions">
-              <Button size="lg" className="shadow-md" asChild>
-                <Link to="/places">
-                  Explore places
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
-              <Button
-                size="lg"
-                variant="outline"
-                className="border-white/35 bg-white/10 text-white shadow-md hover:bg-white/20 hover:text-white"
-                asChild
+        <nav aria-label="Quick links" className="mt-6 flex flex-wrap justify-center gap-2">
+          {SHORTCUTS.map((s) => {
+            const content = (
+              <>
+                <s.icon className="h-4 w-4" aria-hidden />
+                {s.label}
+              </>
+            );
+            return "category" in s ? (
+              <button
+                key={s.label}
+                type="button"
+                onClick={() => onPickCategory(s.category)}
+                className={shortcutClass}
               >
-                <Link to="/map">
-                  <Map className="h-4 w-4" />
-                  Open map
-                </Link>
-              </Button>
-            </div>
-          </div>
-        </div>
+                {content}
+              </button>
+            ) : (
+              <Link key={s.label} to={s.to} className={shortcutClass}>
+                {content}
+              </Link>
+            );
+          })}
+        </nav>
       </div>
     </section>
   );

@@ -5,6 +5,7 @@ import type {
   BusinessListing,
   CheckInRecord,
   Place,
+  PlacePrice,
   PlaceReviewRecord,
   ReportIssue,
   RoleApplication,
@@ -34,6 +35,30 @@ function seedPlace(
     ownerId: p.ownerId,
     eventDate: p.eventDate,
     eventPrice: p.eventPrice,
+    createdAt: t,
+    updatedAt: t,
+    ...p,
+  };
+}
+
+type StoredPrice = Omit<PlacePrice, "isStale">;
+
+let seedPriceCounter = 0;
+/** Sample prices: illustrative only, so they start unverified until a scout or owner confirms them. */
+function seedPrice(
+  p: Pick<StoredPrice, "placeId" | "label" | "pricingType" | "minPrice" | "maxPrice" | "unit"> &
+    Partial<Omit<StoredPrice, "id" | "createdAt" | "updatedAt">>,
+): StoredPrice {
+  const t = now();
+  seedPriceCounter += 1;
+  return {
+    id: `price-seed-${seedPriceCounter}`,
+    currency: "ETB",
+    audience: "all",
+    isOptional: false,
+    verificationStatus: "unverified",
+    source: "admin",
+    notes: "Sample price, not yet verified.",
     createdAt: t,
     updatedAt: t,
     ...p,
@@ -78,7 +103,22 @@ export const db = {
       role: "organizer",
     },
   ] as AuthUser[],
-  roleApplications: [] as RoleApplication[],
+  // A small demo queue so the admin dashboard has real work to show.
+  roleApplications: [
+    {
+      id: "app-demo-1",
+      name: "Hanna Bekele",
+      email: "hanna@lalibela-kitchen.example",
+      passwordHash: businessHash,
+      requestedRole: "business",
+      organizationName: "Lalibela Kitchen",
+      phone: "+251 91 555 0101",
+      neighborhood: "Bole",
+      notes: "Family restaurant near Edna Mall. We'd like to list our menu prices.",
+      status: "pending",
+      createdAt: new Date(Date.now() - 2 * 3600_000).toISOString(),
+    },
+  ] as RoleApplication[],
   places: [
     seedPlace({
       id: "yod-abyssinia",
@@ -96,7 +136,7 @@ export const db = {
     }),
     seedPlace({ id: "sky-lounge", name: "Sky Lounge", neighborhood: "Kazanchis", category: "Restaurant" }),
     seedPlace({ id: "garden-cafe", name: "The Garden", neighborhood: "Kazanchis", category: "Cafe" }),
-    seedPlace({ id: "national-museum", name: "National Museum", neighborhood: "Piazza", category: "Attraction" }),
+    seedPlace({ id: "national-museum", name: "National Museum", neighborhood: "Piazza", category: "Museum" }),
     seedPlace({ id: "entoto-park", name: "Entoto Park", neighborhood: "Entoto", category: "Park" }),
     seedPlace({ id: "merkato-spice", name: "Merkato Spice Market", neighborhood: "Merkato", category: "Market" }),
     seedPlace({ id: "tomoca", name: "Tomoca Coffee", neighborhood: "Piazza", category: "Cafe" }),
@@ -106,7 +146,7 @@ export const db = {
       neighborhood: "Hilton District",
       category: "Event",
       ownerId: "u-organizer-1",
-      eventDate: "Fri · 20:00",
+      eventDate: "Tonight · 20:00",
       eventPrice: "500 ETB",
     }),
     seedPlace({
@@ -120,7 +160,35 @@ export const db = {
     }),
     seedPlace({ id: "addis-university-cafe", name: "4 Kilo Campus Café", neighborhood: "4 Kilo", category: "Cafe" }),
     seedPlace({ id: "sheraton-lounge", name: "Sheraton Addis Lounge", neighborhood: "Kazanchis", category: "Hotel" }),
+    seedPlace({
+      id: "abuna-petros-cafe",
+      name: "Abuna Petros Corner Café",
+      neighborhood: "Piazza",
+      category: "Cafe",
+      description: "Small coffee stand added by a scout; needs review before it goes live.",
+      ownerId: "u-scout-1",
+      status: "pending",
+    }),
   ] as Place[],
+  placePrices: [
+    seedPrice({ placeId: "yod-abyssinia", label: "Dinner with cultural show", pricingType: "MENU_BASED", minPrice: 450, maxPrice: 900, unit: "person" }),
+    seedPrice({ placeId: "kaldis-bole", label: "Coffee and a snack", pricingType: "MENU_BASED", minPrice: 120, maxPrice: 350, unit: "person" }),
+    seedPrice({ placeId: "sky-lounge", label: "Dinner and drinks", pricingType: "RANGE", minPrice: 900, maxPrice: 2000, unit: "person", weekendMinPrice: 1100, weekendMaxPrice: 2400 }),
+    seedPrice({ placeId: "garden-cafe", label: "Brunch", pricingType: "MENU_BASED", minPrice: 100, maxPrice: 300, unit: "person" }),
+    seedPrice({ placeId: "national-museum", label: "Entrance", pricingType: "FIXED", minPrice: 10, maxPrice: 10, unit: "person", audience: "local" }),
+    seedPrice({ placeId: "national-museum", label: "Entrance", pricingType: "FIXED", minPrice: 200, maxPrice: 200, unit: "person", audience: "foreign" }),
+    seedPrice({ placeId: "national-museum", label: "Guide", pricingType: "PER_GROUP", minPrice: 300, maxPrice: 500, unit: "group", groupSize: 10, isOptional: true }),
+    seedPrice({ placeId: "entoto-park", label: "Entrance", pricingType: "PER_PERSON", minPrice: 100, maxPrice: 100, unit: "person", audience: "adult" }),
+    seedPrice({ placeId: "entoto-park", label: "Entrance", pricingType: "PER_PERSON", minPrice: 50, maxPrice: 50, unit: "person", audience: "child" }),
+    seedPrice({ placeId: "entoto-park", label: "Horse riding", pricingType: "PER_HOUR", minPrice: 300, maxPrice: 400, unit: "hour", isOptional: true }),
+    seedPrice({ placeId: "merkato-spice", label: "Entrance", pricingType: "FREE", minPrice: 0, maxPrice: 0, unit: "visit", notes: "Free to walk around; shopping is optional. Sample price, not yet verified." }),
+    seedPrice({ placeId: "tomoca", label: "Coffee", pricingType: "MENU_BASED", minPrice: 60, maxPrice: 200, unit: "person" }),
+    seedPrice({ placeId: "addis-university-cafe", label: "Coffee and a snack", pricingType: "MENU_BASED", minPrice: 40, maxPrice: 150, unit: "person" }),
+    seedPrice({ placeId: "sheraton-lounge", label: "Standard room", pricingType: "PER_NIGHT", minPrice: 18000, maxPrice: 30000, unit: "night" }),
+    seedPrice({ placeId: "sheraton-lounge", label: "Lounge drinks", pricingType: "MENU_BASED", minPrice: 600, maxPrice: 1500, unit: "person" }),
+    seedPrice({ placeId: "jazz-night", label: "Ticket", pricingType: "FIXED", minPrice: 500, maxPrice: 500, unit: "person" }),
+    seedPrice({ placeId: "rooftop-mix", label: "Ticket", pricingType: "FIXED", minPrice: 300, maxPrice: 300, unit: "person" }),
+  ] as StoredPrice[],
   trips: [] as Trip[],
   bounties: [
     {
@@ -142,10 +210,20 @@ export const db = {
       title: "Confirm Merkato market hours",
       neighborhood: "Merkato",
       reward: 45,
-      status: "open",
+      status: "submitted",
+      claimedBy: "u-scout-1",
+      placeId: "merkato-spice",
     },
   ] as Bounty[],
-  scoutSubmissions: [] as ScoutSubmission[],
+  scoutSubmissions: [
+    {
+      id: "sub-demo-1",
+      bountyId: "b-3",
+      scoutId: "u-scout-1",
+      note: "Spice section open 07:30–18:30, Mon–Sat. Closed Sundays. Photo of the sign attached.",
+      status: "pending",
+    },
+  ] as ScoutSubmission[],
   businessListings: [
     {
       placeId: "yod-abyssinia",
@@ -170,7 +248,35 @@ export const db = {
       checkIns: 78,
     },
   ] as BusinessListing[],
-  reports: [] as ReportIssue[],
+  reports: [
+    {
+      id: "r-demo-1",
+      placeId: "kaldis-bole",
+      type: "hours",
+      message: "Closes at 21:00 now, not 22:00.",
+      createdAt: new Date(Date.now() - 45 * 60_000).toISOString(),
+      bountyCreated: false,
+      status: "open",
+    },
+    {
+      id: "r-demo-2",
+      placeId: "entoto-park",
+      type: "price",
+      message: "Entrance is 150 ETB for adults since last month.",
+      createdAt: new Date(Date.now() - 5 * 3600_000).toISOString(),
+      bountyCreated: false,
+      status: "open",
+    },
+    {
+      id: "r-demo-3",
+      placeId: "tomoca",
+      type: "navigation",
+      message: "Entrance moved to the side street; the map pin points to the old door.",
+      createdAt: new Date(Date.now() - 26 * 3600_000).toISOString(),
+      bountyCreated: false,
+      status: "open",
+    },
+  ] as ReportIssue[],
   savedPlaces: [] as SavedPlaceRecord[],
   placeReviews: [] as PlaceReviewRecord[],
   checkIns: [] as CheckInRecord[],

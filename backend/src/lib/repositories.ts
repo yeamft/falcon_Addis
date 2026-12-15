@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { db } from "./store";
 import { hashPassword, needsPasswordReset } from "./password";
+import { withFreshness } from "./pricing";
 import { supabaseAdmin } from "./supabase";
 import type {
   AuthUser,
@@ -8,6 +9,7 @@ import type {
   BusinessListing,
   CheckInRecord,
   Place,
+  PlacePrice,
   PlaceReviewRecord,
   ReportIssue,
   RoleApplication,
@@ -45,6 +47,76 @@ const toCamelPlace = (row: any): Place => {
   };
 };
 
+const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
+
+const toCamelPrice = (row: any): PlacePrice =>
+  withFreshness({
+    id: row.id,
+    placeId: row.place_id,
+    label: row.label,
+    pricingType: row.pricing_type,
+    currency: row.currency ?? "ETB",
+    minPrice: num(row.min_price),
+    maxPrice: num(row.max_price),
+    weekendMinPrice: num(row.weekend_min_price),
+    weekendMaxPrice: num(row.weekend_max_price),
+    unit: row.unit,
+    audience: row.audience ?? "all",
+    groupSize: row.group_size ?? null,
+    isOptional: !!row.is_optional,
+    notes: row.notes ?? undefined,
+    verificationStatus: row.verification_status ?? "unverified",
+    source: row.source ?? "admin",
+    lastVerifiedAt: row.last_verified_at ?? undefined,
+    updatedBy: row.updated_by ?? undefined,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  });
+
+/** Fields a client may set on a price; everything else is server-managed. */
+export type PlacePriceInput = Pick<
+  PlacePrice,
+  "label" | "pricingType" | "currency" | "minPrice" | "maxPrice" | "unit" | "audience" | "isOptional"
+> &
+  Partial<Pick<PlacePrice, "weekendMinPrice" | "weekendMaxPrice" | "groupSize" | "notes">>;
+
+type PriceProvenance = Pick<PlacePrice, "source" | "verificationStatus"> & { updatedBy: string };
+
+const priceToRow = (input: Partial<PlacePriceInput>) => {
+  const row: Record<string, unknown> = {};
+  if (input.label !== undefined) row.label = input.label;
+  if (input.pricingType !== undefined) row.pricing_type = input.pricingType;
+  if (input.currency !== undefined) row.currency = input.currency;
+  if (input.minPrice !== undefined) row.min_price = input.minPrice;
+  if (input.maxPrice !== undefined) row.max_price = input.maxPrice;
+  if (input.weekendMinPrice !== undefined) row.weekend_min_price = input.weekendMinPrice;
+  if (input.weekendMaxPrice !== undefined) row.weekend_max_price = input.weekendMaxPrice;
+  if (input.unit !== undefined) row.unit = input.unit;
+  if (input.audience !== undefined) row.audience = input.audience;
+  if (input.groupSize !== undefined) row.group_size = input.groupSize;
+  if (input.isOptional !== undefined) row.is_optional = input.isOptional;
+  if (input.notes !== undefined) row.notes = input.notes;
+  return row;
+};
+
+/** Supabase stores app_users ids as uuids; in-memory demo ids are not, so don't send those. */
+const uuidOrNull = (id: string) =>
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id : null;
+
+const toCamelReport = (row: any): ReportIssue => ({
+  id: row.id,
+  placeId: row.place_id ?? row.placeId,
+  type: row.type,
+  message: row.message,
+  createdAt: row.created_at ?? row.createdAt,
+  bountyCreated: row.bounty_created ?? row.bountyCreated ?? false,
+  reporterId: row.reporter_id ?? row.reporterId ?? undefined,
+  // Rows from before the report-status migration have no status column: treat them as open.
+  status: row.status ?? "open",
+  resolvedAt: row.resolved_at ?? row.resolvedAt ?? undefined,
+  resolvedBy: row.resolved_by ?? row.resolvedBy ?? undefined,
+});
+
 const toCamelBounty = (row: any): Bounty => ({
   id: row.id,
   title: row.title,
@@ -74,6 +146,8 @@ const toCamelSubmission = (row: any): ScoutSubmission => ({
   note: row.note,
   status: row.status,
 });
+
+let demoPasswordsEnsured = false;
 
 export const repositories = {
   users: {
@@ -142,8 +216,10 @@ export const repositories = {
       db.users.push(user);
       return user;
     },
+    /** Makes sure the demo accounts exist in Supabase. Runs once per server start once it succeeds. */
     async ensureDemoPasswords() {
-      if (!supabaseAdmin) return;
+      if (!supabaseAdmin || demoPasswordsEnsured) return;
+      let failed = false;
       const demos = [
         { email: "admin@addiscompass.et", password: "admin123", id: "00000000-0000-0000-0000-000000000001", name: "Admin User", role: "admin" as const },
         { email: "business@addiscompass.et", password: "business123", id: "00000000-0000-0000-0000-000000000002", name: "Business Owner", role: "business" as const },
@@ -160,6 +236,9 @@ export const repositories = {
             .maybeSingle();
           if (fetchError) {
             console.warn(`ensureDemoPasswords fetch ${demo.email}:`, fetchError.message);
+            failed = true;
+            // Unreachable database: don't wait on the remaining accounts too.
+            if (/fetch failed|abort|timeout/i.test(fetchError.message)) break;
             continue;
           }
           const passwordHash = hashPassword(demo.password);
@@ -184,8 +263,10 @@ export const repositories = {
           }
         } catch (err) {
           console.warn(`ensureDemoPasswords ${demo.email}:`, err);
+          failed = true;
         }
       }
+      if (!failed) demoPasswordsEnsured = true;
     },
   },
 
@@ -360,8 +441,150 @@ export const repositories = {
     },
   },
 
+  placePrices: {
+    /** All prices, grouped by place. Never throws: a missing table must not take places down. */
+    async allByPlace(): Promise<Map<string, PlacePrice[]>> {
+      const grouped = new Map<string, PlacePrice[]>();
+      let prices: PlacePrice[];
+      if (supabaseAdmin) {
+        const { data, error } = await supabaseAdmin.from("place_prices").select("*").order("created_at");
+        if (error) {
+          console.warn("Could not load place_prices (has the migration been applied?):", error.message);
+          return grouped;
+        }
+        prices = (data ?? []).map(toCamelPrice);
+      } else {
+        prices = db.placePrices.map(withFreshness);
+      }
+      for (const price of prices) {
+        const list = grouped.get(price.placeId) ?? [];
+        list.push(price);
+        grouped.set(price.placeId, list);
+      }
+      return grouped;
+    },
+    async listByPlace(placeId: string): Promise<PlacePrice[]> {
+      if (supabaseAdmin) {
+        const { data, error } = await supabaseAdmin
+          .from("place_prices")
+          .select("*")
+          .eq("place_id", placeId)
+          .order("created_at");
+        if (error) {
+          console.warn("Could not load place_prices (has the migration been applied?):", error.message);
+          return [];
+        }
+        return (data ?? []).map(toCamelPrice);
+      }
+      return db.placePrices.filter((p) => p.placeId === placeId).map(withFreshness);
+    },
+    async findById(placeId: string, priceId: string): Promise<PlacePrice | null> {
+      if (supabaseAdmin) {
+        const { data, error } = await supabaseAdmin
+          .from("place_prices")
+          .select("*")
+          .eq("place_id", placeId)
+          .eq("id", priceId)
+          .maybeSingle();
+        if (error) throw error;
+        return data ? toCamelPrice(data) : null;
+      }
+      const price = db.placePrices.find((p) => p.placeId === placeId && p.id === priceId);
+      return price ? withFreshness(price) : null;
+    },
+    async create(placeId: string, input: PlacePriceInput, provenance: PriceProvenance): Promise<PlacePrice> {
+      const t = new Date().toISOString();
+      if (supabaseAdmin) {
+        const { data, error } = await supabaseAdmin
+          .from("place_prices")
+          .insert({
+            ...priceToRow(input),
+            place_id: placeId,
+            source: provenance.source,
+            verification_status: provenance.verificationStatus,
+            last_verified_at: t,
+            updated_by: uuidOrNull(provenance.updatedBy),
+          })
+          .select("*")
+          .single();
+        if (error) throw error;
+        return toCamelPrice(data);
+      }
+      const price = {
+        weekendMinPrice: null,
+        weekendMaxPrice: null,
+        groupSize: null,
+        ...input,
+        id: `price-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+        placeId,
+        source: provenance.source,
+        verificationStatus: provenance.verificationStatus,
+        lastVerifiedAt: t,
+        updatedBy: provenance.updatedBy,
+        createdAt: t,
+        updatedAt: t,
+      };
+      db.placePrices.push(price);
+      return withFreshness(price);
+    },
+    /** Every edit re-confirms the price, so it also refreshes lastVerifiedAt and provenance. */
+    async update(
+      placeId: string,
+      priceId: string,
+      patch: Partial<PlacePriceInput>,
+      provenance: PriceProvenance,
+    ): Promise<PlacePrice | null> {
+      const t = new Date().toISOString();
+      if (supabaseAdmin) {
+        const { data, error } = await supabaseAdmin
+          .from("place_prices")
+          .update({
+            ...priceToRow(patch),
+            source: provenance.source,
+            verification_status: provenance.verificationStatus,
+            last_verified_at: t,
+            updated_by: uuidOrNull(provenance.updatedBy),
+            updated_at: t,
+          })
+          .eq("place_id", placeId)
+          .eq("id", priceId)
+          .select("*")
+          .maybeSingle();
+        if (error) throw error;
+        return data ? toCamelPrice(data) : null;
+      }
+      const price = db.placePrices.find((p) => p.placeId === placeId && p.id === priceId);
+      if (!price) return null;
+      Object.assign(price, patch, {
+        source: provenance.source,
+        verificationStatus: provenance.verificationStatus,
+        lastVerifiedAt: t,
+        updatedBy: provenance.updatedBy,
+        updatedAt: t,
+      });
+      return withFreshness(price);
+    },
+    async remove(placeId: string, priceId: string): Promise<boolean> {
+      if (supabaseAdmin) {
+        const { data, error } = await supabaseAdmin
+          .from("place_prices")
+          .delete()
+          .eq("place_id", placeId)
+          .eq("id", priceId)
+          .select("id");
+        if (error) throw error;
+        return (data ?? []).length > 0;
+      }
+      const index = db.placePrices.findIndex((p) => p.placeId === placeId && p.id === priceId);
+      if (index === -1) return false;
+      db.placePrices.splice(index, 1);
+      return true;
+    },
+  },
+
   reports: {
     async create(placeId: string, reporterId: string | undefined, type: string, message: string) {
+      // Navigation problems get a re-verification bounty straight away.
       const bountyCreated = type === "navigation";
       if (supabaseAdmin) {
         const { data, error } = await supabaseAdmin
@@ -370,24 +593,8 @@ export const repositories = {
           .select("*")
           .single();
         if (error) throw error;
-        if (bountyCreated) {
-          await supabaseAdmin.from("bounties").insert({
-            title: `Re-verify route to ${placeId}`,
-            neighborhood: "Addis",
-            place_id: placeId,
-            reward: 35,
-            status: "open",
-          });
-        }
-        return {
-          id: data.id,
-          placeId: data.place_id,
-          type: data.type,
-          message: data.message,
-          createdAt: data.created_at,
-          bountyCreated: data.bounty_created ?? false,
-          reporterId: data.reporter_id ?? undefined,
-        };
+        if (bountyCreated) await repositories.reports.insertBounty(placeId, `Re-verify route to ${placeId}`, 35);
+        return toCamelReport(data);
       }
       const report: ReportIssue = {
         id: `r-${Date.now()}`,
@@ -397,35 +604,87 @@ export const repositories = {
         createdAt: new Date().toISOString(),
         bountyCreated,
         reporterId,
+        status: "open",
       };
       db.reports.unshift(report);
-      if (bountyCreated) {
-        db.bounties.unshift({
-          id: `b-auto-${Date.now()}`,
-          title: `Re-verify route to ${placeId}`,
-          neighborhood: "Addis",
-          reward: 35,
-          status: "open",
-          placeId,
-        });
-      }
+      if (bountyCreated) await repositories.reports.insertBounty(placeId, `Re-verify route to ${placeId}`, 35);
       return report;
     },
-    async all() {
+    /** Newest first. */
+    async all(): Promise<ReportIssue[]> {
       if (supabaseAdmin) {
         const { data, error } = await supabaseAdmin.from("reports").select("*").order("created_at", { ascending: false });
         if (error) throw error;
-        return data ?? [];
+        return (data ?? []).map(toCamelReport);
       }
-      return db.reports.map((r) => ({ ...r, bountyCreated: r.bountyCreated ?? false }));
+      return [...db.reports].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     },
+    async listOpen(): Promise<ReportIssue[]> {
+      return (await repositories.reports.all()).filter((r) => r.status === "open");
+    },
+    /** Open reports only: resolved ones are history, not work. */
     async count() {
+      return (await repositories.reports.listOpen()).length;
+    },
+    async findById(id: string): Promise<ReportIssue | null> {
       if (supabaseAdmin) {
-        const { count, error } = await supabaseAdmin.from("reports").select("id", { count: "exact", head: true });
+        const { data, error } = await supabaseAdmin.from("reports").select("*").eq("id", id).maybeSingle();
         if (error) throw error;
-        return count ?? 0;
+        return data ? toCamelReport(data) : null;
       }
-      return db.reports.length;
+      return db.reports.find((r) => r.id === id) ?? null;
+    },
+    async resolve(id: string, adminId: string): Promise<ReportIssue | null> {
+      const resolvedAt = new Date().toISOString();
+      if (supabaseAdmin) {
+        const { data, error } = await supabaseAdmin
+          .from("reports")
+          .update({ status: "resolved", resolved_at: resolvedAt, resolved_by: uuidOrNull(adminId) })
+          .eq("id", id)
+          .select("*")
+          .maybeSingle();
+        if (error) throw error;
+        return data ? toCamelReport(data) : null;
+      }
+      const report = db.reports.find((r) => r.id === id);
+      if (!report) return null;
+      Object.assign(report, { status: "resolved", resolvedAt, resolvedBy: adminId });
+      return report;
+    },
+    /** Creates a scout bounty to re-check the reported place, once per report. */
+    async createBounty(id: string): Promise<ReportIssue | null> {
+      const report = await repositories.reports.findById(id);
+      if (!report) return null;
+      if (report.bountyCreated) return report;
+      const place = await repositories.places.findById(report.placeId);
+      await repositories.reports.insertBounty(
+        report.placeId,
+        `Re-verify ${place?.name ?? report.placeId}: ${report.type}`,
+        45,
+        place?.neighborhood,
+      );
+      if (supabaseAdmin) {
+        const { data, error } = await supabaseAdmin
+          .from("reports")
+          .update({ bounty_created: true })
+          .eq("id", id)
+          .select("*")
+          .single();
+        if (error) throw error;
+        return toCamelReport(data);
+      }
+      report.bountyCreated = true;
+      return report;
+    },
+    async insertBounty(placeId: string, title: string, reward: number, neighborhood = "Addis") {
+      if (supabaseAdmin) {
+        const { error } = await supabaseAdmin
+          .from("bounties")
+          .insert({ title, neighborhood, place_id: placeId, reward, status: "open" });
+        if (error) throw error;
+        return;
+      }
+      db.bounties.unshift({ id: `b-${Date.now()}`, title, neighborhood, reward, status: "open", placeId });
     },
   },
 

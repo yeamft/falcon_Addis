@@ -80,6 +80,8 @@ export interface BusinessListing {
   checkIns: number;
 }
 
+export type ReportStatus = "open" | "resolved";
+
 export interface ReportIssue {
   id: string;
   placeId: string;
@@ -88,6 +90,9 @@ export interface ReportIssue {
   createdAt: string;
   bountyCreated: boolean;
   reporterId?: string;
+  status: ReportStatus;
+  resolvedAt?: string;
+  resolvedBy?: string;
 }
 
 export interface PlaceReviewRecord {
@@ -119,4 +124,89 @@ export interface UserActivity {
   recentPlaceIds: string[];
   reviews: PlaceReviewRecord[];
   checkIns: CheckInRecord[];
+}
+
+/** Venue categories a place can belong to. Events use EVENT_CATEGORIES instead. */
+export const PLACE_CATEGORIES = [
+  "Restaurant",
+  "Cafe",
+  "Hotel",
+  "Park",
+  "Museum",
+  "Resort",
+  "Entertainment",
+  "Swimming pool",
+  "Attraction",
+  "Market",
+] as const;
+export const EVENT_CATEGORIES = ["Event", "Live music", "Nightlife"] as const;
+export type PlaceCategory = (typeof PLACE_CATEGORIES)[number];
+
+/**
+ * How a price is charged. The trip calculator uses this to turn a price into a cost:
+ * - FREE: costs nothing (optional extras can be listed as separate rows).
+ * - FIXED: one set amount per `unit` (e.g. museum entrance per person).
+ * - RANGE: min–max per `unit` (e.g. a restaurant meal).
+ * - PER_PERSON: multiplied by the number of people.
+ * - PER_GROUP: one charge per group of up to `groupSize` people.
+ * - PER_HOUR: multiplied by hours spent.
+ * - PER_NIGHT: multiplied by nights stayed.
+ * - MENU_BASED: typical spend per person, from the menu.
+ * - VARIABLE: a rough estimate that changes (e.g. transport fare).
+ */
+export const PRICING_TYPES = [
+  "FREE",
+  "FIXED",
+  "RANGE",
+  "PER_PERSON",
+  "PER_GROUP",
+  "PER_HOUR",
+  "PER_NIGHT",
+  "MENU_BASED",
+  "VARIABLE",
+] as const;
+export type PricingType = (typeof PRICING_TYPES)[number];
+
+export const PRICE_AUDIENCES = ["all", "adult", "child", "local", "foreign"] as const;
+export type PriceAudience = (typeof PRICE_AUDIENCES)[number];
+
+export const PRICE_VERIFICATION_STATUSES = ["verified", "owner_reported", "unverified"] as const;
+export type PriceVerificationStatus = (typeof PRICE_VERIFICATION_STATUSES)[number];
+
+export const PRICE_SOURCES = ["business", "scout", "admin", "user"] as const;
+export type PriceSource = (typeof PRICE_SOURCES)[number];
+
+export interface PlacePrice {
+  id: string;
+  placeId: string;
+  /** What the price is for, e.g. "Entrance", "Standard room", "Average meal". */
+  label: string;
+  pricingType: PricingType;
+  currency: string;
+  /** Weekday (or only) price. Null only for FREE. */
+  minPrice: number | null;
+  maxPrice: number | null;
+  /** Weekend price, when it differs from the weekday price. */
+  weekendMinPrice?: number | null;
+  weekendMaxPrice?: number | null;
+  /** What one price covers: "person", "night", "hour", "group", "visit"... */
+  unit: string;
+  audience: PriceAudience;
+  /** For PER_GROUP: the most people one charge covers. */
+  groupSize?: number | null;
+  /** Optional extras are not counted in a trip's base cost. */
+  isOptional: boolean;
+  notes?: string;
+  verificationStatus: PriceVerificationStatus;
+  /** True when the price was verified but is older than PRICE_STALE_AFTER_DAYS. */
+  isStale: boolean;
+  source: PriceSource;
+  lastVerifiedAt?: string;
+  updatedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PlaceWithPrices extends Place {
+  prices: PlacePrice[];
 }

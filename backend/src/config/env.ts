@@ -10,6 +10,8 @@ const bool = z
 
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  /** Hosts like Render and Railway set PORT; it wins over API_PORT when present. */
+  PORT: z.coerce.number().int().positive().optional(),
   API_PORT: z.coerce.number().int().positive().default(4000),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).optional(),
 
@@ -27,6 +29,14 @@ const schema = z.object({
   MIGRATE_ON_START: bool,
   /** Insert demo accounts and places when the database is empty. Never in production. */
   SEED_DEMO: bool,
+  /**
+   * Load the Addis Ababa catalog (curated places, events, Overture places, photos) on start.
+   * Safe in production and on every start: it only adds what's missing. No demo accounts.
+   */
+  SEED_CATALOG: bool,
+  /** First admin for a new production database: created on start if no user has this email. */
+  ADMIN_EMAIL: z.string().trim().toLowerCase().default(""),
+  ADMIN_PASSWORD: z.string().default(""),
 
   JWT_SECRET: z.string().default("dev-only-secret-change-me-dev-only-secret"),
   JWT_EXPIRES_IN: z.string().default("7d"),
@@ -79,6 +89,7 @@ export const env = {
   corsOrigins: raw.CORS_ORIGINS.split(",")
     .map((o) => o.trim())
     .filter(Boolean),
+  port: raw.PORT ?? raw.API_PORT,
   migrateOnStart: raw.MIGRATE_ON_START || !raw.DATABASE_URL,
   seedDemo: raw.NODE_ENV !== "production" && (raw.SEED_DEMO || !raw.DATABASE_URL),
 };
@@ -91,5 +102,6 @@ export function assertProductionConfig() {
   if (env.JWT_SECRET.length < 32 || env.JWT_SECRET.startsWith("dev-only"))
     problems.push("JWT_SECRET must be a random string of at least 32 characters");
   if (env.corsOrigins.length === 0) problems.push("CORS_ORIGINS must list the frontend origin(s)");
+  if (env.ADMIN_EMAIL && env.ADMIN_PASSWORD.length < 12) problems.push("ADMIN_PASSWORD must be at least 12 characters");
   if (problems.length) throw new Error(`Unsafe production config:\n- ${problems.join("\n- ")}`);
 }

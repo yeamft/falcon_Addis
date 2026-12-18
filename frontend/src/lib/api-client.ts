@@ -8,7 +8,9 @@ export const API_BASE_URL =
 export interface ApiUser {
   id: string;
   name: string;
-  email: string;
+  /** Missing for accounts that sign in only through Telegram. */
+  email?: string;
+  telegramUsername?: string;
   role: UserRole;
   neighborhood?: string;
   /** Organizations (tenants) the user belongs to. */
@@ -195,6 +197,15 @@ export type PlacePriceInput = Pick<PlacePrice, "label" | "pricingType"> &
     >
   >;
 
+export type GoodFor = "couples" | "romantic" | "working" | "family" | "birthday" | "groups";
+
+/** Who took a photo and under which licence (e.g. Wikimedia Commons files). */
+export interface ImageCredit {
+  author: string;
+  license: string;
+  page: string;
+}
+
 export interface ApiPlace {
   id: string;
   name: string;
@@ -221,6 +232,21 @@ export interface ApiPlace {
   city?: string;
   country?: string;
   mapUrl?: string;
+  phone?: string;
+  website?: string;
+  /** Occasions it suits: couples, romantic, working, family, birthday, groups. */
+  goodFor?: GoodFor[];
+  parking?: "none" | "street" | "free" | "paid";
+  wifi?: "none" | "slow" | "good" | "fast";
+  /** When the team confirmed the phone number. */
+  phoneVerifiedAt?: string;
+  /** When the team last checked the listing's details. */
+  lastVerifiedAt?: string;
+  /** Credits for `images`, in the same order. */
+  imageCredits?: ImageCredit[];
+  /** "manual", or the open dataset the listing was imported from (e.g. "overture"). */
+  source?: string;
+  sourceLicense?: string;
   capacity?: number;
   minAge?: number;
   maxAge?: number;
@@ -305,6 +331,11 @@ export interface CreatePlaceInput {
   city?: string | null;
   country?: string | null;
   mapUrl?: string | null;
+  phone?: string | null;
+  website?: string | null;
+  goodFor?: GoodFor[];
+  parking?: "none" | "street" | "free" | "paid" | null;
+  wifi?: "none" | "slow" | "good" | "fast" | null;
   capacity?: number | null;
   minAge?: number | null;
   maxAge?: number | null;
@@ -385,6 +416,16 @@ export async function checkApiHealth(): Promise<boolean> {
 }
 
 export const apiClient = {
+  /** Sign in from the Telegram Mini App with the launch data Telegram signed. */
+  loginWithTelegram: async (initData: string) => {
+    const data = await request<{ token: string; user: ApiUser; startParam: string | null }>(
+      "/auth/telegram",
+      { method: "POST", body: JSON.stringify({ initData }) },
+    );
+    setApiToken(data.token);
+    return data;
+  },
+
   login: async (email: string, password: string) => {
     const data = await request<{ token: string; user: ApiUser }>("/auth/login", {
       method: "POST",
@@ -491,6 +532,13 @@ export const apiClient = {
 
   createPlace: (input: CreatePlaceInput) =>
     request<{ place: ApiPlace }>("/places", { method: "POST", body: JSON.stringify(input) }),
+
+  /** Admins and scouts: record that the listing was checked (and its phone, if confirmed). */
+  verifyPlace: (id: string, phoneConfirmed: boolean) =>
+    request<{ place: ApiPlace }>(`/places/${id}/verify`, {
+      method: "POST",
+      body: JSON.stringify({ phoneConfirmed }),
+    }),
 
   updatePlace: (id: string, input: AdminPlacePatch) =>
     request<{ place: ApiPlace }>(`/places/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
@@ -720,7 +768,7 @@ export function apiUserToAppUser(user: ApiUser) {
   return {
     id: user.id,
     name: user.name,
-    email: user.email,
+    email: user.email ?? "",
     neighborhood: user.neighborhood ?? "Bole",
     role: user.role,
     bio: "Exploring Addis one landmark at a time.",

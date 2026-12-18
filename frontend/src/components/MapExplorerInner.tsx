@@ -129,6 +129,21 @@ function pinIcon(p: Destination, state: "idle" | "hover" | "selected") {
   });
 }
 
+/** Reports the visible area (padded) whenever the map stops moving or zooming. */
+function TrackView({ onChange }: { onChange: (b: L.LatLngBounds) => void }) {
+  const map = useMapEvents({
+    moveend: () => onChange(map.getBounds().pad(0.3)),
+    zoomend: () => onChange(map.getBounds().pad(0.3)),
+  });
+  useEffect(() => {
+    onChange(map.getBounds().pad(0.3));
+  }, [map, onChange]);
+  return null;
+}
+
+/** Most pins drawn at once; with thousands of places, only those in view are drawn. */
+const MAX_PINS = 400;
+
 /** Pans when the requested center changes (e.g. a neighborhood filter); skips the initial mount. */
 function Recenter({ center }: { center: [number, number] }) {
   const map = useMap();
@@ -488,14 +503,26 @@ export function MapExplorerInner({
     else setFullscreen((f) => !f);
   };
 
+  const [view, setView] = useState<L.LatLngBounds | null>(null);
+  // Only pins in (or near) the visible area, plus the selected and hovered places.
+  const shown = useMemo(() => {
+    const inView = view ? places.filter((p) => view.contains([p.lat, p.lng])) : places;
+    const list = inView.slice(0, MAX_PINS);
+    for (const id of [selectedId, hoveredId]) {
+      const p = id ? places.find((x) => x.id === id) : undefined;
+      if (p && !list.includes(p)) list.push(p);
+    }
+    return list;
+  }, [places, view, selectedId, hoveredId]);
+
   const icons = useMemo(() => {
     const m = new Map<string, L.DivIcon>();
-    for (const p of places) {
+    for (const p of shown) {
       const state = p.id === selectedId ? "selected" : p.id === hoveredId ? "hover" : "idle";
       m.set(p.id, pinIcon(p, state));
     }
     return m;
-  }, [places, selectedId, hoveredId]);
+  }, [shown, selectedId, hoveredId]);
 
   return (
     <div
@@ -536,6 +563,7 @@ export function MapExplorerInner({
           onBackgroundClick={() => onSelect?.(undefined)}
         />
         <InvalidateOn value={fullscreen} />
+        <TrackView onChange={setView} />
         {controls && (
           <MapControls
             places={places}
@@ -592,7 +620,7 @@ export function MapExplorerInner({
           </>
         )}
 
-        {places.map((p) => (
+        {shown.map((p) => (
           <Marker
             key={p.id}
             position={[p.lat, p.lng]}

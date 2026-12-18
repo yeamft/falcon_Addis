@@ -9,10 +9,12 @@ import {
 } from "@tanstack/react-router";
 
 import appCss from "../styles.css?url";
+import { TelegramMiniApp } from "@/components/TelegramMiniApp";
 import { Toaster } from "@/components/ui/sonner";
 import { AppStoreProvider } from "@/hooks/app-store-provider";
 import { I18nProvider } from "@/i18n/context";
 import { BRAND } from "@/lib/brand";
+import { TELEGRAM_BOOT_SCRIPT } from "@/lib/telegram-mini-app";
 
 function NotFoundComponent() {
   return (
@@ -99,6 +101,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: "/favicon-32.png", type: "image/png", sizes: "32x32" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
     ],
+    // Loads Telegram's SDK only when Telegram opened the app as a Mini App.
+    scripts: [{ children: TELEGRAM_BOOT_SCRIPT }],
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -128,6 +132,7 @@ function RootComponent() {
       <AppStoreProvider>
         <I18nProvider>
           <Outlet />
+          <TelegramMiniApp />
           <Toaster position="top-center" richColors closeButton />
         </I18nProvider>
       </AppStoreProvider>

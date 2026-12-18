@@ -9,7 +9,7 @@ import cp3 from "@/assets/checkpoint-3.jpg";
 
 export type Difficulty = "easy" | "moderate" | "tricky";
 import type { DestinationType } from "@/lib/categories";
-import type { PlacePrice } from "@/lib/api-client";
+import type { GoodFor, PlacePrice } from "@/lib/api-client";
 import { spendBand } from "@/lib/pricing";
 import { demoDestinations, demoEvents } from "@/lib/demo-listings";
 
@@ -61,6 +61,19 @@ export interface Destination {
   eventPrice?: string;
   /** Structured prices from the API; empty until real pricing is added for the place. */
   prices?: PlacePrice[];
+  address?: string;
+  phone?: string;
+  website?: string;
+  goodFor?: GoodFor[];
+  parking?: "none" | "street" | "free" | "paid";
+  wifi?: "none" | "slow" | "good" | "fast";
+  phoneVerifiedAt?: string;
+  lastVerifiedAt?: string;
+  /** Credit per gallery image (same order); null where none is needed. */
+  imageCredits?: ({ author: string; license: string; page: string } | null)[];
+  /** Set for listings imported from an open dataset, for the attribution line. */
+  source?: string;
+  sourceLicense?: string;
 }
 
 const baseCheckpoints: Checkpoint[] = [
@@ -216,7 +229,8 @@ export const destinations: Destination[] = [
     difficulty: "easy",
     crowd: "quiet",
     tags: ["museum", "history", "attraction"],
-    description: "Home of Lucy and Ethiopia's archaeological treasures. Quiet galleries, helpful guides.",
+    description:
+      "Home of Lucy and Ethiopia's archaeological treasures. Quiet galleries, helpful guides.",
     nearestLandmark: "Meskel Square",
     walkFromLandmark: "12 min walk",
     lat: 9.038,
@@ -266,7 +280,8 @@ export const destinations: Destination[] = [
     difficulty: "tricky",
     crowd: "packed",
     tags: ["market", "shopping", "local"],
-    description: "Navigate with a scout — easy to get turned around. Incredible berbere and coffee stalls.",
+    description:
+      "Navigate with a scout — easy to get turned around. Incredible berbere and coffee stalls.",
     nearestLandmark: "Merkato bus station",
     walkFromLandmark: "5 min walk",
     lat: 9.03,
@@ -399,7 +414,8 @@ export const events: Destination[] = [
     difficulty: "easy",
     crowd: "packed",
     tags: ["dj", "rooftop", "saturday"],
-    description: "Weekly sunset to midnight rooftop session. Best to arrive before sunset for the skyline.",
+    description:
+      "Weekly sunset to midnight rooftop session. Best to arrive before sunset for the skyline.",
     nearestLandmark: "Bole Medhanealem",
     walkFromLandmark: "3 min walk",
     lat: 8.9936,
@@ -425,9 +441,21 @@ export const popularAreas = [
 ] as const;
 
 export const quickCategories = [
-  { id: "restaurants", label: "Restaurants", chip: "Restaurants", tone: "tan" as const, icon: "utensils" },
+  {
+    id: "restaurants",
+    label: "Restaurants",
+    chip: "Restaurants",
+    tone: "tan" as const,
+    icon: "utensils",
+  },
   { id: "hotels", label: "Hotels", chip: "Hotels", tone: "tan" as const, icon: "hotel" },
-  { id: "attractions", label: "Attractions", chip: "Attractions", tone: "green" as const, icon: "landmark" },
+  {
+    id: "attractions",
+    label: "Attractions",
+    chip: "Attractions",
+    tone: "green" as const,
+    icon: "landmark",
+  },
   { id: "coffee", label: "Coffee", chip: "Cafés", tone: "tan" as const, icon: "coffee" },
   { id: "parks", label: "Parks", chip: "Parks", tone: "green" as const, icon: "trees" },
   { id: "nightlife", label: "Nightlife", chip: "Nightlife", tone: "brown" as const, icon: "moon" },
@@ -455,6 +483,15 @@ export const neighborhoods = [
   { name: "Hilton District", count: 41, vibe: "Hotels, nightlife", lat: 9.02, lng: 38.76 },
 ];
 
+const VERIFIED_WITHIN_MS = 90 * 24 * 3600 * 1000;
+
+/** Checked by the team in the last 90 days (sample places: their "verified" label). */
+function recentlyVerified(d: Destination): boolean {
+  if (d.lastVerifiedAt)
+    return Date.now() - new Date(d.lastVerifiedAt).getTime() < VERIFIED_WITHIN_MS;
+  return ["hour", "Today", "1 day ago", "5 hours ago"].some((v) => d.verifiedAgo.includes(v));
+}
+
 export function filterDestinations(
   items: Destination[],
   opts: {
@@ -467,6 +504,7 @@ export function filterDestinations(
     recentlyVerified?: boolean;
     cashOnly?: boolean;
     vibe?: string | null;
+    goodFor?: string | null;
   },
 ): Destination[] {
   const q = (opts.query ?? "").trim().toLowerCase();
@@ -479,11 +517,8 @@ export function filterDestinations(
     if (opts.priceLevel && spendBand(d) !== opts.priceLevel) return false;
     if (opts.cashOnly && spendBand(d) !== 1) return false;
     if (opts.vibe && d.crowd !== opts.vibe) return false;
-    if (
-      opts.recentlyVerified &&
-      !["hour", "Today", "1 day ago", "5 hours ago"].some((v) => d.verifiedAgo.includes(v))
-    )
-      return false;
+    if (opts.goodFor && !d.goodFor?.includes(opts.goodFor as GoodFor)) return false;
+    if (opts.recentlyVerified && !recentlyVerified(d)) return false;
     if (q) {
       const hay = [d.name, d.tagline, d.neighborhood, ...d.tags].join(" ").toLowerCase();
       if (!hay.includes(q)) return false;

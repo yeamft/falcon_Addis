@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -11,6 +11,7 @@ import { useAppStore } from "@/hooks/use-app-store";
 import { filterDestinations } from "@/lib/mock-data";
 import { usePlacesCatalog } from "@/lib/places-catalog";
 import { BRAND } from "@/lib/brand";
+import { CLEARED_FILTERS } from "@/lib/discover-filters";
 
 const PAGE_SIZE = 12;
 
@@ -22,6 +23,19 @@ export const Route = createFileRoute("/places/")({
 function PlacesPage() {
   const { discover, setDiscover } = useAppStore();
   const { destinations } = usePlacesCatalog();
+
+  // Filters belong to this page: clear them when the visitor leaves the places section, so
+  // the home page and others start fresh. Opening a place and coming back keeps them.
+  const setDiscoverRef = useRef(setDiscover);
+  useEffect(() => {
+    setDiscoverRef.current = setDiscover;
+  }, [setDiscover]);
+  useEffect(
+    () => () => {
+      if (!window.location.pathname.startsWith("/places")) setDiscoverRef.current(CLEARED_FILTERS);
+    },
+    [],
+  );
   const filtered = filterDestinations(destinations, {
     query: discover.query,
     chip: discover.chip,
@@ -32,6 +46,7 @@ function PlacesPage() {
     recentlyVerified: discover.recentlyVerified,
     cashOnly: discover.cashOnly,
     vibe: discover.vibe,
+    goodFor: discover.goodFor,
   });
 
   // Back to page 1 whenever the filters change.
@@ -45,6 +60,7 @@ function PlacesPage() {
     discover.recentlyVerified,
     discover.cashOnly,
     discover.vibe,
+    discover.goodFor,
   ]);
   const [paging, setPaging] = useState({ key: filterKey, page: 1 });
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));

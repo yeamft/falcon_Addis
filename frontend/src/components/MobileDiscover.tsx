@@ -14,6 +14,7 @@ import { PlaceRow } from "@/components/PlaceRow";
 import { useAppStore } from "@/hooks/use-app-store";
 import { buildHomeShelves } from "@/lib/home-shelves";
 import { filterDestinations } from "@/lib/mock-data";
+import { GOOD_FOR, GOOD_FOR_LABEL } from "@/lib/visitor-info";
 import { usePlacesCatalog } from "@/lib/places-catalog";
 
 export function MobileDiscover() {
@@ -30,6 +31,7 @@ export function MobileDiscover() {
     recentlyVerified: discover.recentlyVerified,
     cashOnly: discover.cashOnly,
     vibe: discover.vibe,
+    goodFor: discover.goodFor,
   });
 
   const browsing = Boolean(
@@ -40,7 +42,8 @@ export function MobileDiscover() {
     discover.openNow ||
     discover.recentlyVerified ||
     discover.cashOnly ||
-    discover.vibe,
+    discover.vibe ||
+    discover.goodFor,
   );
   const shelves = browsing ? [] : buildHomeShelves(destinations, events);
   const avatarInitial = (user?.name?.[0] ?? "G").toUpperCase();
@@ -81,6 +84,28 @@ export function MobileDiscover() {
             </button>
           )}
         </div>
+        <div
+          className="no-scrollbar -mx-5 mt-3 flex gap-2 overflow-x-auto px-5"
+          role="group"
+          aria-label="Good for"
+        >
+          {GOOD_FOR.map((g) => {
+            const on = discover.goodFor === g;
+            return (
+              <button
+                key={g}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setDiscover({ goodFor: on ? null : g })}
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
+                  on ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground"
+                }`}
+              >
+                {GOOD_FOR_LABEL[g]}
+              </button>
+            );
+          })}
+        </div>
       </header>
 
       {browsing ? (
@@ -101,6 +126,7 @@ export function MobileDiscover() {
                   recentlyVerified: false,
                   cashOnly: false,
                   vibe: null,
+                  goodFor: null,
                 })
               }
               className="text-sm font-semibold text-primary"

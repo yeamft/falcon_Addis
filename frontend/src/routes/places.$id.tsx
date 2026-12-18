@@ -17,6 +17,9 @@ import {
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { PlaceDetailExtras } from "@/components/place/PlaceDetailExtras";
+import { PhotoCredit } from "@/components/place/PhotoCredit";
+import { PlaceContact } from "@/components/place/PlaceContact";
+import { PlaceFacts } from "@/components/place/PlaceFacts";
 import { PlacePriceList } from "@/components/place/PlacePriceList";
 import { PlaceReviews } from "@/components/place/PlaceReviews";
 import { ReportIssueForm } from "@/components/place/ReportIssueForm";
@@ -32,6 +35,7 @@ import { usePlaceReviews } from "@/lib/place-reviews";
 import { usePlacesCatalog } from "@/lib/places-catalog";
 import { placePriceLabel } from "@/lib/pricing";
 import { sharePlace, shareTelegram, shareWhatsApp } from "@/lib/share";
+import { miniAppLink } from "@/lib/telegram-mini-app";
 
 export const Route = createFileRoute("/places/$id")({
   component: PlaceDetail,
@@ -128,6 +132,10 @@ function PlaceDetailMobile({ d }: { d: Destination }) {
       {/* Photo */}
       <div className="relative">
         <img src={d.image} alt={d.name} className="aspect-[4/3] w-full object-cover" />
+        <PhotoCredit
+          place={d}
+          className="absolute right-2 bottom-2 rounded bg-black/50 px-2 py-0.5 text-white [&_a]:text-white"
+        />
         <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4">
           <RoundButton label="Back" onClick={goBack}>
             <ArrowLeft className="h-5 w-5" />
@@ -244,6 +252,16 @@ function PlaceDetailMobile({ d }: { d: Destination }) {
           <p className="text-[15px] leading-relaxed text-muted-foreground">{d.description}</p>
         </MobileSection>
 
+        <MobileSection title="Good to know">
+          <PlaceFacts place={d} variant="mobile" />
+        </MobileSection>
+
+        {(d.phone || d.website || d.address || d.source === "overture") && (
+          <MobileSection title="Contact">
+            <PlaceContact place={d} variant="mobile" />
+          </MobileSection>
+        )}
+
         {d.gallery.length > 1 && (
           <MobileSection title="Photos">
             <div className="no-scrollbar -mx-5 flex snap-x gap-2 overflow-x-auto px-5">
@@ -298,7 +316,12 @@ function PlaceDetailMobile({ d }: { d: Destination }) {
           </button>
           <button
             type="button"
-            onClick={() => shareTelegram(d.name, window.location.href)}
+            onClick={() =>
+              shareTelegram(
+                d.name,
+                miniAppLink(d.type === "event" ? "event" : "place", d.id) ?? window.location.href,
+              )
+            }
             className="font-semibold"
           >
             Telegram

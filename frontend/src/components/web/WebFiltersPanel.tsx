@@ -1,7 +1,9 @@
 import { useMemo } from "react";
 import { useAppStore } from "@/hooks/use-app-store";
 import { type Destination, filterDestinations, quickCategories } from "@/lib/mock-data";
+import { CLEARED_FILTERS } from "@/lib/discover-filters";
 import { SPEND_BANDS } from "@/lib/pricing";
+import { GOOD_FOR, GOOD_FOR_LABEL } from "@/lib/visitor-info";
 
 /** Categories that make sense for places (events have their own page). */
 const PLACE_CATEGORY_IDS = [
@@ -18,7 +20,7 @@ const PLACE_CATEGORY_IDS = [
 
 const TOGGLES = [
   { key: "openNow", label: "Open now" },
-  { key: "recentlyVerified", label: "Scout verified" },
+  { key: "recentlyVerified", label: "Verified in the last 90 days" },
 ] as const;
 
 const sectionLabel = "mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--web-muted)]";
@@ -45,6 +47,7 @@ export function WebFiltersPanel({
       priceLevel: discover.priceLevel,
       openNow: discover.openNow,
       recentlyVerified: discover.recentlyVerified,
+      goodFor: discover.goodFor,
     }),
     [discover],
   );
@@ -89,6 +92,20 @@ export function WebFiltersPanel({
     [pricePool],
   );
 
+  const goodForPool = useMemo(
+    () => filterDestinations(places, { ...base, goodFor: null }),
+    [places, base],
+  );
+  const goodForOptions = useMemo(
+    () =>
+      GOOD_FOR.map((g) => ({
+        id: g,
+        label: GOOD_FOR_LABEL[g],
+        count: goodForPool.filter((p) => p.goodFor?.includes(g)).length,
+      })),
+    [goodForPool],
+  );
+
   const active =
     Boolean(discover.query) ||
     Boolean(discover.quickCategory) ||
@@ -98,20 +115,10 @@ export function WebFiltersPanel({
     discover.recentlyVerified ||
     discover.cashOnly ||
     discover.chip !== "All" ||
-    discover.vibe !== null;
+    discover.vibe !== null ||
+    discover.goodFor !== null;
 
-  const clearAll = () =>
-    setDiscover({
-      query: "",
-      quickCategory: null,
-      neighborhood: null,
-      priceLevel: null,
-      openNow: false,
-      recentlyVerified: false,
-      cashOnly: false,
-      chip: "All",
-      vibe: null,
-    });
+  const clearAll = () => setDiscover(CLEARED_FILTERS);
 
   return (
     <aside
@@ -207,6 +214,32 @@ export function WebFiltersPanel({
           From listed prices where we have them, otherwise our estimate. Hotels are priced per night
           and places without prices only show under “Any price”.
         </p>
+      </fieldset>
+
+      {/* Good for */}
+      <fieldset>
+        <legend className={sectionLabel}>Good for</legend>
+        <div className="flex flex-wrap gap-1.5">
+          {goodForOptions.map(({ id, label, count }) => {
+            const selected = discover.goodFor === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={selected}
+                disabled={!selected && count === 0}
+                onClick={() => setDiscover({ goodFor: selected ? null : id })}
+                className={`rounded-full px-3 py-1 text-xs font-medium transition disabled:opacity-40 ${
+                  selected
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-[var(--web-bg)] text-[var(--web-brown-dark)] ring-1 ring-[var(--web-border)] hover:ring-primary/40"
+                }`}
+              >
+                {label} <span className="opacity-70">{count}</span>
+              </button>
+            );
+          })}
+        </div>
       </fieldset>
 
       {/* Toggles */}

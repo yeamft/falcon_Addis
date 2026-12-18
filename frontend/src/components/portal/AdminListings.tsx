@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import {
   Archive,
   ArchiveRestore,
+  BadgeCheck,
   CheckCircle2,
   ExternalLink,
   EyeOff,
@@ -97,6 +98,21 @@ export function AdminListings({ kind, onChanged }: { kind: Kind; onChanged?: () 
   const edit = (target: ApiPlace | "new") => setEditing(target);
   const [rejecting, setRejecting] = useState<ApiPlace | null>(null);
   const [deleting, setDeleting] = useState<ApiPlace | null>(null);
+  const [verifying, setVerifying] = useState<ApiPlace | null>(null);
+  const [verifyBusy, setVerifyBusy] = useState(false);
+  const verify = async (place: ApiPlace, phoneConfirmed: boolean) => {
+    setVerifyBusy(true);
+    try {
+      await apiClient.verifyPlace(place.id, phoneConfirmed);
+      toast.success(`${place.name} marked as verified`);
+      setVerifying(null);
+      refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't mark it as verified");
+    } finally {
+      setVerifyBusy(false);
+    }
+  };
 
   const places = useQuery({
     queryKey: ["admin-all-places"],
@@ -392,6 +408,14 @@ export function AdminListings({ kind, onChanged }: { kind: Kind; onChanged?: () 
                             <EyeOff className="h-3.5 w-3.5" aria-label="Unlisted" />
                           </span>
                         )}
+                        {kind === "place" && p.lastVerifiedAt && (
+                          <span
+                            title={`Verified ${timeAgo(p.lastVerifiedAt)}${p.phoneVerifiedAt ? ", phone confirmed" : ""}`}
+                            className="text-[#2f7d62]"
+                          >
+                            <BadgeCheck className="h-3.5 w-3.5" aria-label="Verified" />
+                          </span>
+                        )}
                       </div>
                     </Td>
                     <Td className="hidden whitespace-nowrap text-[var(--pc-text-3)] xl:table-cell">
@@ -422,6 +446,11 @@ export function AdminListings({ kind, onChanged }: { kind: Kind; onChanged?: () 
                           <DropdownMenuItem onSelect={() => edit(p)}>
                             <Pencil className="h-4 w-4" /> Edit
                           </DropdownMenuItem>
+                          {kind === "place" && (
+                            <DropdownMenuItem onSelect={() => setVerifying(p)}>
+                              <BadgeCheck className="h-4 w-4" /> Mark as verified…
+                            </DropdownMenuItem>
+                          )}
                           {p.status !== "archived" && (
                             <DropdownMenuItem asChild>
                               <Link to="/places/$id" params={{ id: p.id }} target="_blank">
@@ -478,6 +507,13 @@ export function AdminListings({ kind, onChanged }: { kind: Kind; onChanged?: () 
         />
       )}
 
+      <VerifyDialog
+        place={verifying}
+        busy={verifyBusy}
+        onClose={() => setVerifying(null)}
+        onVerify={(phoneConfirmed) => verifying && void verify(verifying, phoneConfirmed)}
+      />
+
       <RejectDialog
         place={rejecting}
         busy={act.isPending}
@@ -512,6 +548,74 @@ export function AdminListings({ kind, onChanged }: { kind: Kind; onChanged?: () 
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+/** Records a check of a venue's details; optionally that its phone number was confirmed. */
+function VerifyDialog({
+  place,
+  busy,
+  onClose,
+  onVerify,
+}: {
+  place: ApiPlace | null;
+  busy: boolean;
+  onClose: () => void;
+  onVerify: (phoneConfirmed: boolean) => void;
+}) {
+  const [phoneConfirmed, setPhoneConfirmed] = useState(false);
+  return (
+    <Dialog
+      open={place !== null}
+      onOpenChange={(o) => {
+        if (!o && !busy) {
+          setPhoneConfirmed(false);
+          onClose();
+        }
+      }}
+    >
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Mark {place?.name} as verified?</DialogTitle>
+          <DialogDescription>
+            Visitors see "Checked by our team" with today's date. Do this after checking the name,
+            location, prices and visitor info in person or by phone.
+          </DialogDescription>
+        </DialogHeader>
+        {place?.phone ? (
+          <label className="flex items-start gap-3 rounded-lg border p-3 text-sm">
+            <input
+              type="checkbox"
+              checked={phoneConfirmed}
+              onChange={(e) => setPhoneConfirmed(e.target.checked)}
+              className="mt-0.5 h-4 w-4"
+            />
+            <span>
+              I called <span className="font-medium">{place.phone}</span> and it reached this place
+            </span>
+          </label>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            This listing has no phone number to confirm.
+          </p>
+        )}
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} disabled={busy}>
+            Cancel
+          </Button>
+          <Button
+            onClick={() => {
+              onVerify(phoneConfirmed);
+              setPhoneConfirmed(false);
+            }}
+            disabled={busy}
+          >
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+            Mark as verified
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

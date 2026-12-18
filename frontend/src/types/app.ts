@@ -137,6 +137,8 @@ export interface DiscoverFilters {
   recentlyVerified: boolean;
   cashOnly: boolean;
   vibe: string | null;
+  /** "Good for" occasion: couples, romantic, working, family, birthday, groups. */
+  goodFor: string | null;
   viewMode: "grid" | "map";
 }
 

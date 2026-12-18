@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import place1 from "@/assets/place-1.jpg";
-import { apiClient, type ApiPlace } from "@/lib/api-client";
+import { apiClient, type ApiPlace, type ImageCredit } from "@/lib/api-client";
 import { categoryToType } from "@/lib/categories";
+import { categoryArt } from "@/lib/category-art";
+import { timeAgo } from "@/lib/time-ago";
+import { PHOTOS } from "@/lib/place-photos";
 import { priceLevelFromPrices } from "@/lib/pricing";
 import {
   destinations as mockDestinations,
@@ -59,8 +61,11 @@ function stubFromApi(place: ApiPlace): Destination {
     tagline: place.description?.slice(0, 80) ?? `${place.category} in ${place.neighborhood}`,
     neighborhood: place.neighborhood,
     cuisine,
-    image: place.images?.[0] ?? place1,
-    gallery: place.images?.length ? place.images : [place1],
+    // No photo yet: the category's card, never another place's photo.
+    image: place.images?.[0] ?? categoryArt(type, `${place.category} ${tags.join(" ")}`),
+    gallery: place.images?.length
+      ? place.images
+      : [categoryArt(type, `${place.category} ${tags.join(" ")}`)],
     priceLevel,
     priceIsGuess: priceLevelFromPrices(place.prices) === null,
     placeholderInfo: true,
@@ -84,6 +89,41 @@ function stubFromApi(place: ApiPlace): Destination {
     eventDate: place.eventDate,
     eventPrice: place.eventPrice,
     prices: place.prices ?? [],
+    ...contactFields(place),
+  };
+}
+
+/** Credits for curated Wikimedia photos, looked up by image URL. */
+const CURATED_CREDITS = new Map<string, ImageCredit>(
+  Object.values(PHOTOS).map((p) => [p.src, { author: p.author, license: p.license, page: p.page }]),
+);
+
+/** A credit for each image, from the API or the curated photo list; null when none needed. */
+function creditsFor(place: ApiPlace): (ImageCredit | null)[] {
+  return (place.images ?? []).map(
+    (src, i) => place.imageCredits?.[i] ?? CURATED_CREDITS.get(src) ?? null,
+  );
+}
+
+/** Contact details and data source, as stored by the API. */
+function contactFields(place: ApiPlace): Partial<Destination> {
+  return {
+    imageCredits: creditsFor(place),
+    goodFor: place.goodFor ?? [],
+    parking: place.parking,
+    wifi: place.wifi,
+    phoneVerifiedAt: place.phoneVerifiedAt,
+    lastVerifiedAt: place.lastVerifiedAt,
+    // The "verified" badges follow the team's real check, not sample data.
+    scoutVerified: Boolean(place.lastVerifiedAt),
+    verifiedAgo: place.lastVerifiedAt
+      ? `Checked ${timeAgo(place.lastVerifiedAt)}`
+      : "Not yet verified",
+    address: place.address,
+    phone: place.phone,
+    website: place.website,
+    source: place.source,
+    sourceLicense: place.sourceLicense,
   };
 }
 
@@ -106,6 +146,7 @@ export function mergePlacesCatalog(apiPlaces: ApiPlace[] | undefined) {
           priceLevel: priceLevelFromPrices(p.prices) ?? existing.priceLevel,
           tagline: p.description?.slice(0, 80) ?? existing.tagline,
           ...(p.images?.length ? { image: p.images[0], gallery: p.images } : {}),
+          ...contactFields(p),
           lat: p.latitude ?? existing.lat,
           lng: p.longitude ?? existing.lng,
           // Real review totals from the backend replace the sample numbers.

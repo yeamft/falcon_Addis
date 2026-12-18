@@ -19,8 +19,11 @@ import {
   type AdminPlacePatch,
   type ApiPlace,
   type ApiPlaceStatus,
+  type CreatePlaceInput,
+  type GoodFor,
 } from "@/lib/api-client";
 import { EVENT_CATEGORIES, PLACE_CATEGORIES } from "@/lib/categories";
+import { GOOD_FOR, GOOD_FOR_LABEL, PARKING_LABEL, WIFI_LABEL } from "@/lib/visitor-info";
 
 export type ListingFormMode = "admin" | "business" | "organizer" | "scout";
 type Kind = "place" | "event";
@@ -38,6 +41,12 @@ interface FormState {
   status: ApiPlaceStatus;
   organizationId: string;
   images: string[];
+  phone: string;
+  website: string;
+  address: string;
+  goodFor: GoodFor[];
+  parking: string;
+  wifi: string;
 }
 
 const KIND_FOR_MODE: Partial<Record<ListingFormMode, Kind>> = {
@@ -62,6 +71,12 @@ function initialState(place: ApiPlace | null, kind: Kind): FormState {
     status: place?.status ?? "active",
     organizationId: place?.organizationId ?? "",
     images: place?.images ?? [],
+    phone: place?.phone ?? "",
+    website: place?.website ?? "",
+    address: place?.address ?? "",
+    goodFor: place?.goodFor ?? [],
+    parking: place?.parking ?? "",
+    wifi: place?.wifi ?? "",
   };
 }
 
@@ -122,6 +137,14 @@ export function ListingFormDialog({
       toast.error("Enter both latitude and longitude, or neither");
       return;
     }
+    if (form.website.trim() && !/^https?:\/\/\S+$/i.test(form.website.trim())) {
+      toast.error("The website must start with https://");
+      return;
+    }
+    if (form.phone.trim() && !/^[+\d][\d\s()-]*$/.test(form.phone.trim())) {
+      toast.error("Use digits, spaces, +, - or brackets in the phone number");
+      return;
+    }
     if (isEvent && mode === "organizer" && !form.eventDate.trim()) {
       toast.error("Add when the event happens");
       return;
@@ -137,6 +160,16 @@ export function ListingFormDialog({
       latitude,
       longitude,
       images: form.images,
+      ...(isEvent
+        ? {}
+        : {
+            phone: form.phone.trim() || null,
+            website: form.website.trim() || null,
+            address: form.address.trim() || null,
+            goodFor: form.goodFor,
+            parking: (form.parking || null) as CreatePlaceInput["parking"],
+            wifi: (form.wifi || null) as CreatePlaceInput["wifi"],
+          }),
     };
     setSaving(true);
     try {
@@ -286,6 +319,103 @@ export function ListingFormDialog({
                 />
               </Field>
             </div>
+          )}
+
+          {!isEvent && (
+            <fieldset className="space-y-4 rounded-lg border p-4">
+              <legend className="px-1 text-sm font-medium">Visitor info</legend>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Phone" htmlFor="listing-phone" optional>
+                  <Input
+                    id="listing-phone"
+                    type="tel"
+                    value={form.phone}
+                    onChange={(e) => set("phone", e.target.value)}
+                    placeholder="+251 91 234 5678"
+                    maxLength={40}
+                  />
+                </Field>
+                <Field label="Website or social page" htmlFor="listing-website" optional>
+                  <Input
+                    id="listing-website"
+                    type="url"
+                    value={form.website}
+                    onChange={(e) => set("website", e.target.value)}
+                    placeholder="https://"
+                    maxLength={300}
+                  />
+                </Field>
+              </div>
+              <Field label="Address" htmlFor="listing-address" optional>
+                <Input
+                  id="listing-address"
+                  value={form.address}
+                  onChange={(e) => set("address", e.target.value)}
+                  placeholder="Street, building, landmark"
+                  maxLength={240}
+                />
+              </Field>
+              <div className="space-y-2">
+                <p className="text-sm font-medium">Good for</p>
+                <div className="flex flex-wrap gap-2">
+                  {GOOD_FOR.map((g) => {
+                    const on = form.goodFor.includes(g);
+                    return (
+                      <button
+                        key={g}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() =>
+                          set(
+                            "goodFor",
+                            on ? form.goodFor.filter((x) => x !== g) : [...form.goodFor, g],
+                          )
+                        }
+                        className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                          on
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-input bg-background hover:bg-muted"
+                        }`}
+                      >
+                        {GOOD_FOR_LABEL[g]}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Parking" htmlFor="listing-parking" optional>
+                  <select
+                    id="listing-parking"
+                    value={form.parking}
+                    onChange={(e) => set("parking", e.target.value)}
+                    className={SELECT}
+                  >
+                    <option value="">Not known</option>
+                    {Object.entries(PARKING_LABEL).map(([v, l]) => (
+                      <option key={v} value={v}>
+                        {l}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Wi-Fi" htmlFor="listing-wifi" optional>
+                  <select
+                    id="listing-wifi"
+                    value={form.wifi}
+                    onChange={(e) => set("wifi", e.target.value)}
+                    className={SELECT}
+                  >
+                    <option value="">Not known</option>
+                    {Object.entries(WIFI_LABEL).map(([v, l]) => (
+                      <option key={v} value={v}>
+                        {l}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
+            </fieldset>
           )}
 
           <fieldset className="space-y-2">

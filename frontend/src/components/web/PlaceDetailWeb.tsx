@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { PlaceDetailExtras } from "@/components/place/PlaceDetailExtras";
+import { PhotoCredit } from "@/components/place/PhotoCredit";
+import { PlaceContact } from "@/components/place/PlaceContact";
+import { PlaceFacts } from "@/components/place/PlaceFacts";
 import { PlacePriceList } from "@/components/place/PlacePriceList";
 import { PlaceReviews } from "@/components/place/PlaceReviews";
 import { ReportIssueForm } from "@/components/place/ReportIssueForm";
@@ -135,6 +138,11 @@ export function PlaceDetailWeb({ d }: { d: Destination }) {
                   className="aspect-[16/9] w-full object-cover"
                 />
               </div>
+              <PhotoCredit
+                place={d}
+                index={gallery[heroIndex] ? heroIndex : 0}
+                className="text-[var(--web-muted)]"
+              />
               {gallery.length > 1 && (
                 <div className="grid grid-cols-5 gap-2">
                   {gallery.slice(0, 5).map((src, i) => (
@@ -171,6 +179,10 @@ export function PlaceDetailWeb({ d }: { d: Destination }) {
                   ))}
                 </div>
               )}
+              <div className="mt-6 grid max-w-3xl gap-6 sm:grid-cols-2">
+                <PlaceFacts place={d} variant="web" />
+                <PlaceContact place={d} variant="web" />
+              </div>
             </Section>
 
             <Section

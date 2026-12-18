@@ -55,6 +55,7 @@ const defaultDiscover: DiscoverFilters = {
   recentlyVerified: false,
   cashOnly: false,
   vibe: null,
+  goodFor: null,
   viewMode: "grid",
 };
 
@@ -208,6 +209,8 @@ export type Store = AppState & {
   signIn: (role?: UserRole) => Promise<void>;
   /** Resolves with the signed-in user, so callers can route by role. */
   signInWithEmail: (email: string, password: string) => Promise<AppUser>;
+  /** Telegram Mini App: sign in (or sign up) with Telegram's signed launch data. */
+  signInWithTelegram: (initData: string) => Promise<AppUser>;
   signInWithRole: (email: string, password: string, role: UserRole) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<AppUser>;
   signOut: () => void;
@@ -411,6 +414,13 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     };
     const signInWithEmail = async (email: string, password: string) => {
       const { user } = await apiClient.login(email, password);
+      const appUser = apiUserToAppUser(user);
+      update((s) => ({ ...s, user: appUser }));
+      await syncFromApi();
+      return appUser;
+    };
+    const signInWithTelegram = async (initData: string) => {
+      const { user } = await apiClient.loginWithTelegram(initData);
       const appUser = apiUserToAppUser(user);
       update((s) => ({ ...s, user: appUser }));
       await syncFromApi();
@@ -878,6 +888,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       apiSynced,
       signIn,
       signInWithEmail,
+      signInWithTelegram,
       signInWithRole,
       register,
       signOut,

@@ -42,7 +42,8 @@ const profileSchema = z
       .optional(),
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), "Nothing to update");
-const deleteAccountSchema = z.object({ password: z.string().min(1).max(128) });
+/** Password accounts confirm with their password; Telegram-only accounts have none. */
+const deleteAccountSchema = z.object({ password: z.string().min(1).max(128).optional() });
 const uuid = z.string().uuid();
 
 router.use(requireAuth);
@@ -68,7 +69,7 @@ router.patch("/", writeLimiter, validateBody(profileSchema), async (req, res) =>
 router.delete("/", authLimiter, validateBody(deleteAccountSchema), async (req, res) => {
   const user = await usersRepo.findById(req.auth!.sub);
   if (!user) throw notFound("User");
-  if (!(await verifyPassword(req.body.password, user.passwordHash))) {
+  if (user.passwordHash && !(await verifyPassword(req.body.password ?? "", user.passwordHash))) {
     throw new AppError(401, "Password is incorrect", "invalid_credentials");
   }
   const owned = (await usersRepo.memberships(user.id)).filter((m) => m.role === "owner");

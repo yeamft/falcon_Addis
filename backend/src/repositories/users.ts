@@ -11,6 +11,26 @@ export const usersRepo = {
     return row ? toUser(row) : null;
   },
 
+  async findByTelegramId(telegramId: string, tx: DbOrTx = db()) {
+    const [row] = await tx.select().from(users).where(eq(users.telegramId, telegramId)).limit(1);
+    return row ? toUser(row) : null;
+  },
+
+  /** A customer account for someone who opened the Mini App; no email or password. */
+  async createFromTelegram(input: { name: string; telegramId: string; telegramUsername?: string }) {
+    const [row] = await db()
+      .insert(users)
+      .values({ ...input, role: "customer" })
+      .onConflictDoNothing({ target: users.telegramId })
+      .returning();
+    // Two first launches at once: the other request created it.
+    return row ? toUser(row) : usersRepo.findByTelegramId(input.telegramId);
+  },
+
+  async setTelegramUsername(id: string, telegramUsername: string | null) {
+    await db().update(users).set({ telegramUsername }).where(eq(users.id, id));
+  },
+
   async findById(id: string, tx: DbOrTx = db()) {
     const [row] = await tx.select().from(users).where(eq(users.id, id)).limit(1);
     return row ? toUser(row) : null;

@@ -25,7 +25,8 @@ const opt = <T>(v: T | null | undefined) => (v === null ? undefined : v);
 export const toUser = (r: Row<typeof s.users>): AuthUser => ({
   id: r.id,
   name: r.name,
-  email: r.email,
+  email: opt(r.email),
+  telegramUsername: opt(r.telegramUsername),
   role: r.role,
   neighborhood: opt(r.neighborhood),
   phone: opt(r.phone),
@@ -35,6 +36,7 @@ export const toUser = (r: Row<typeof s.users>): AuthUser => ({
   lastLoginAt: iso(r.lastLoginAt),
   createdAt: r.createdAt.toISOString(),
   passwordHash: r.passwordHash,
+  telegramId: opt(r.telegramId),
   tokenVersion: r.tokenVersion,
 });
 
@@ -67,6 +69,7 @@ export const toPlace = (r: Row<typeof s.places>): Place => ({
   eventPrice: opt(r.eventPrice),
   visibility: r.visibility,
   images: r.images ?? [],
+  imageCredits: r.imageCredits ?? [],
   tags: r.tags ?? [],
   startsAt: iso(r.startsAt),
   endsAt: iso(r.endsAt),
@@ -75,6 +78,15 @@ export const toPlace = (r: Row<typeof s.places>): Place => ({
   city: opt(r.city),
   country: opt(r.country),
   mapUrl: opt(r.mapUrl),
+  phone: opt(r.phone),
+  website: opt(r.website),
+  source: r.source,
+  sourceLicense: opt(r.sourceLicense),
+  goodFor: (r.goodFor ?? []) as Place["goodFor"],
+  parking: opt(r.parking) as Place["parking"],
+  wifi: opt(r.wifi) as Place["wifi"],
+  phoneVerifiedAt: iso(r.phoneVerifiedAt),
+  lastVerifiedAt: iso(r.lastVerifiedAt),
   capacity: opt(r.capacity),
   minAge: opt(r.minAge),
   maxAge: opt(r.maxAge),
@@ -150,7 +162,7 @@ export const toNotification = (r: Row<typeof s.notifications>): Notification => 
 
 /** Strips secrets; what every endpoint that returns a user should send. */
 export const toPublicUser = (u: AuthUser): PublicUser => {
-  const { passwordHash: _h, tokenVersion: _v, ...rest } = u;
+  const { passwordHash: _h, tokenVersion: _v, telegramId: _t, ...rest } = u;
   return rest;
 };
 

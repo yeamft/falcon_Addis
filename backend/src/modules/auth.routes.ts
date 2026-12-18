@@ -1,7 +1,9 @@
 import { Router } from "express";
 import { z } from "zod";
+import { env } from "../config/env";
 import { AppError, conflict, notFound } from "../lib/errors";
 import { hashPassword, verifyPassword } from "../lib/password";
+import { verifyTelegramInitData } from "../lib/telegram";
 import { forgetAuthState, requireAuth, signToken } from "../middleware/auth";
 import { authLimiter } from "../middleware/rate-limit";
 import { validateBody } from "../middleware/validate";
@@ -73,11 +75,46 @@ router.post("/login", authLimiter, validateBody(loginSchema), async (req, res) =
   const { email: address, password: plain } = req.body as z.infer<typeof loginSchema>;
   const user = await usersRepo.findByEmail(address);
   // Same response and similar timing whether the email exists or not.
-  const ok = await verifyPassword(plain, user?.passwordHash);
+  const ok = await verifyPassword(plain, user?.passwordHash ?? undefined);
   if (!user || !ok) return res.status(401).json({ message: "Invalid email or password", code: "invalid_credentials" });
   void usersRepo.touchLogin(user.id);
   res.json({ token: signToken(user), user: await publicUser(user) });
 });
+
+/**
+ * Sign in from the Telegram Mini App: Telegram signs the user's details with the bot token,
+ * so a valid `initData` proves who opened the app. First-time users get a customer account.
+ */
+router.post(
+  "/telegram",
+  authLimiter,
+  validateBody(z.object({ initData: z.string().min(1).max(4096) })),
+  async (req, res) => {
+    if (!env.TELEGRAM_BOT_TOKEN) {
+      throw new AppError(503, "Telegram sign-in isn't set up on this server", "telegram_disabled");
+    }
+    const launch = verifyTelegramInitData((req.body as { initData: string }).initData, env.TELEGRAM_BOT_TOKEN);
+    if (!launch) throw new AppError(401, "Telegram sign-in data is invalid or expired", "invalid_telegram_data");
+
+    const telegramId = String(launch.user.id);
+    const username = launch.user.username ?? null;
+    let user = await usersRepo.findByTelegramId(telegramId);
+    if (!user) {
+      const name = [launch.user.first_name, launch.user.last_name].filter(Boolean).join(" ").trim().slice(0, 80);
+      user = await usersRepo.createFromTelegram({
+        name: name.length >= 2 ? name : `Telegram user ${telegramId.slice(-4)}`,
+        telegramId,
+        telegramUsername: username ?? undefined,
+      });
+      if (!user) throw new AppError(500, "Couldn't create the account", "telegram_signup_failed");
+    } else if ((user.telegramUsername ?? null) !== username) {
+      await usersRepo.setTelegramUsername(user.id, username);
+      user = { ...user, telegramUsername: username ?? undefined };
+    }
+    void usersRepo.touchLogin(user.id);
+    res.json({ token: signToken(user), user: await publicUser(user), startParam: launch.startParam ?? null });
+  },
+);
 
 router.get("/me", requireAuth, async (req, res) => {
   const user = await usersRepo.findById(req.auth!.sub);
@@ -93,6 +130,7 @@ router.post("/change-password", requireAuth, authLimiter, validateBody(changePas
   const { currentPassword, newPassword } = req.body as z.infer<typeof changePasswordSchema>;
   const user = await usersRepo.findById(req.auth!.sub);
   if (!user) throw notFound("User");
+  if (!user.passwordHash) throw new AppError(400, "This account signs in with Telegram and has no password", "no_password");
   if (!(await verifyPassword(currentPassword, user.passwordHash))) {
     throw new AppError(401, "Current password is incorrect", "invalid_credentials");
   }

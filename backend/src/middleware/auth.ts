@@ -8,7 +8,7 @@ import type { UserRole } from "../types";
 export interface JwtPayload {
   sub: string;
   role: UserRole;
-  email: string;
+  email?: string;
   /** users.token_version when the token was issued. */
   ver: number;
 }
@@ -23,7 +23,7 @@ declare global {
 
 const ISSUER = "falcon-api";
 
-export function signToken(user: { id: string; role: UserRole; email: string; tokenVersion: number }) {
+export function signToken(user: { id: string; role: UserRole; email?: string; tokenVersion: number }) {
   return jwt.sign({ sub: user.id, role: user.role, email: user.email, ver: user.tokenVersion }, env.JWT_SECRET, {
     expiresIn: env.JWT_EXPIRES_IN as jwt.SignOptions["expiresIn"],
     issuer: ISSUER,

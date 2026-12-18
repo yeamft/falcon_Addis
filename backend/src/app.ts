@@ -1,6 +1,7 @@
 import compression from "compression";
 import cors from "cors";
 import express from "express";
+import { telegramWebhook } from "./bot";
 import helmet from "helmet";
 import { randomUUID } from "node:crypto";
 import { pinoHttp } from "pino-http";
@@ -78,6 +79,9 @@ export function createApp() {
     },
     express.static(UPLOAD_DIR, { maxAge: "365d", immutable: true, index: false, fallthrough: false }),
   );
+
+  // Telegram posts bot updates here in webhook mode (checked against TELEGRAM_WEBHOOK_SECRET).
+  app.post("/api/telegram/webhook", express.json({ limit: "1mb" }), telegramWebhook);
 
   app.use("/api", apiLimiter);
   app.use("/api/auth", authRoutes);

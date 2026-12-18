@@ -80,9 +80,13 @@ export const users = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     name: text("name").notNull(),
-    /** Stored lower-case; uniqueness is enforced on that. */
-    email: text("email").notNull(),
-    passwordHash: text("password_hash").notNull(),
+    /** Stored lower-case; uniqueness is enforced on that. Null for Telegram-only accounts. */
+    email: text("email"),
+    /** Null for accounts that sign in only through Telegram. */
+    passwordHash: text("password_hash"),
+    /** Telegram user id, for accounts that sign in from the Telegram Mini App. */
+    telegramId: text("telegram_id"),
+    telegramUsername: text("telegram_username"),
     role: userRole("role").notNull().default("customer"),
     neighborhood: text("neighborhood"),
     phone: text("phone"),
@@ -96,7 +100,11 @@ export const users = pgTable(
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
     ...timestamps,
   },
-  (t) => [uniqueIndex("users_email_key").on(t.email), index("users_role_idx").on(t.role)],
+  (t) => [
+    uniqueIndex("users_email_key").on(t.email),
+    uniqueIndex("users_telegram_key").on(t.telegramId),
+    index("users_role_idx").on(t.role),
+  ],
 );
 
 export const organizations = pgTable(
@@ -161,6 +169,14 @@ export const roleApplications = pgTable(
   ],
 );
 
+/** Who took a photo and under which licence, for images that must be credited. */
+export interface ImageCredit {
+  author: string;
+  license: string;
+  /** The file's page (e.g. on Wikimedia Commons) with the full licence and original. */
+  page: string;
+}
+
 // ── Places ───────────────────────────────────────────────────────────────────
 
 export const places = pgTable(
@@ -188,6 +204,8 @@ export const places = pgTable(
     visibility: listingVisibility("visibility").notNull().default("public"),
     /** Image URLs; the first is the cover shown on cards and the listing page. */
     images: text("images").array().notNull().default(sql`'{}'::text[]`),
+    /** Credit for each image, in the same order, when its licence asks for one. */
+    imageCredits: jsonb("image_credits").$type<ImageCredit[]>().notNull().default([]),
     tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
     // ── Events ──
     startsAt: timestamp("starts_at", { withTimezone: true }),
@@ -197,7 +215,29 @@ export const places = pgTable(
     city: text("city"),
     country: text("country"),
     mapUrl: text("map_url"),
+    phone: text("phone"),
+    website: text("website"),
+    /**
+     * Where the listing came from: "manual" (entered in the app) or an open dataset such as
+     * "overture". Imported rows keep the dataset's id and licence so re-imports update the
+     * same row and the licence terms can be honoured.
+     */
+    source: text("source").notNull().default("manual"),
+    sourceId: text("source_id"),
+    sourceLicense: text("source_license"),
     capacity: integer("capacity"),
+    // ── What visitors need to decide ──
+    /** Occasions it suits: couples, romantic, working, family, birthday, groups. */
+    goodFor: text("good_for").array().notNull().default(sql`'{}'::text[]`),
+    /** none | street | free | paid; null when not known yet. */
+    parking: text("parking"),
+    /** none | slow | good | fast; null when not known yet. */
+    wifi: text("wifi"),
+    /** When someone from the team confirmed the phone number by calling it. */
+    phoneVerifiedAt: timestamp("phone_verified_at", { withTimezone: true }),
+    /** When the team last checked the listing's details in person or by phone. */
+    lastVerifiedAt: timestamp("last_verified_at", { withTimezone: true }),
+    lastVerifiedBy: uuid("last_verified_by").references(() => users.id, { onDelete: "set null" }),
     /** Age range for entry; both null when anyone may attend. */
     minAge: integer("min_age"),
     maxAge: integer("max_age"),
@@ -214,12 +254,15 @@ export const places = pgTable(
     index("places_org_idx").on(t.organizationId),
     index("places_created_by_idx").on(t.createdBy),
     index("places_kind_starts_idx").on(t.kind, t.startsAt),
+    uniqueIndex("places_source_key").on(t.source, t.sourceId).where(sql`${t.sourceId} is not null`),
     check("places_capacity_positive", sql`${t.capacity} is null or ${t.capacity} > 0`),
     check(
       "places_age_range",
       sql`(${t.minAge} is null or ${t.minAge} between 0 and 120) and (${t.maxAge} is null or ${t.maxAge} between 0 and 120)
         and (${t.minAge} is null or ${t.maxAge} is null or ${t.maxAge} >= ${t.minAge})`,
     ),
+    check("places_parking", sql`${t.parking} is null or ${t.parking} in ('none', 'street', 'free', 'paid')`),
+    check("places_wifi", sql`${t.wifi} is null or ${t.wifi} in ('none', 'slow', 'good', 'fast')`),
     check("places_ends_after_starts", sql`${t.endsAt} is null or ${t.startsAt} is null or ${t.endsAt} > ${t.startsAt}`),
   ],
 );
@@ -277,6 +320,26 @@ export const ticketWaves = pgTable(
     check("ticket_waves_sold_range", sql`${t.sold} >= 0 and ${t.sold} <= ${t.quantity}`),
     check("ticket_waves_max_per_order", sql`${t.maxPerOrder} is null or ${t.maxPerOrder} > 0`),
     check("ticket_waves_date_has_start", sql`${t.trigger} <> 'date' or ${t.startsAt} is not null`),
+  ],
+);
+
+/** "Remind me" taps on event cards in the Telegram bot; sent once, before the event. */
+export const botReminders = pgTable(
+  "bot_reminders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Telegram user id; for private chats it is also the chat to message. */
+    telegramUserId: text("telegram_user_id").notNull(),
+    placeId: text("place_id")
+      .notNull()
+      .references(() => places.id, { onDelete: "cascade" }),
+    remindAt: timestamp("remind_at", { withTimezone: true }).notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("bot_reminders_user_place_key").on(t.telegramUserId, t.placeId),
+    index("bot_reminders_due_idx").on(t.remindAt).where(sql`${t.sentAt} is null`),
   ],
 );
 

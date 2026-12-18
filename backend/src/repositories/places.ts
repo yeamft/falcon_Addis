@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, inArray, isNull, lt, or, sql, type SQL } from "drizzle-orm";
+import { and, arrayContains, asc, count, desc, eq, ilike, inArray, isNull, lt, or, sql, type SQL } from "drizzle-orm";
 import { db, type DbOrTx } from "../db/client";
 import { businessListings, organizations, placePrices, places } from "../db/schema";
 import type { Cursor } from "../lib/pagination";
@@ -12,6 +12,8 @@ export interface PlaceFilters {
   neighborhood?: string;
   kind?: PlaceKind;
   organizationId?: string;
+  /** Only places marked as good for this occasion. */
+  goodFor?: string;
 }
 
 /** Escapes LIKE wildcards so a search for "100%" matches literally. */
@@ -27,6 +29,7 @@ function filterConditions(f: PlaceFilters): SQL[] {
   if (f.neighborhood) out.push(eq(places.neighborhood, f.neighborhood));
   if (f.kind) out.push(eq(places.kind, f.kind));
   if (f.organizationId) out.push(eq(places.organizationId, f.organizationId));
+  if (f.goodFor) out.push(arrayContains(places.goodFor, [f.goodFor]));
   return out;
 }
 

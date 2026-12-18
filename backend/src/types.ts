@@ -4,7 +4,10 @@ export type UserRole = "customer" | "scout" | "business" | "admin" | "organizer"
 export interface PublicUser {
   id: string;
   name: string;
-  email: string;
+  /** Missing for accounts that sign in only through Telegram. */
+  email?: string;
+  /** Telegram @username, for accounts linked to Telegram. */
+  telegramUsername?: string;
   role: UserRole;
   neighborhood?: string;
   phone?: string;
@@ -19,7 +22,9 @@ export interface PublicUser {
 }
 
 export interface AuthUser extends PublicUser {
-  passwordHash: string;
+  /** Null for Telegram-only accounts, which have no password. */
+  passwordHash: string | null;
+  telegramId?: string;
   tokenVersion: number;
 }
 
@@ -48,7 +53,7 @@ export interface OrganizationMembership {
 export interface OrganizationMember {
   userId: string;
   name: string;
-  email: string;
+  email?: string;
   role: MemberRole;
   joinedAt: string;
 }
@@ -94,6 +99,8 @@ export interface Place {
   visibility: "public" | "unlisted";
   /** Image URLs; the first is the cover. */
   images: string[];
+  /** Credits for `images`, in the same order (empty when none are needed). */
+  imageCredits: { author: string; license: string; page: string }[];
   tags: string[];
   startsAt?: string;
   endsAt?: string;
@@ -102,6 +109,17 @@ export interface Place {
   city?: string;
   country?: string;
   mapUrl?: string;
+  phone?: string;
+  website?: string;
+  /** "manual", or the open dataset it was imported from (e.g. "overture"). */
+  source: string;
+  /** The dataset's licence, for imported listings. */
+  sourceLicense?: string;
+  goodFor: GoodFor[];
+  parking?: (typeof PARKING)[number];
+  wifi?: (typeof WIFI)[number];
+  phoneVerifiedAt?: string;
+  lastVerifiedAt?: string;
   capacity?: number;
   minAge?: number;
   maxAge?: number;
@@ -246,6 +264,12 @@ export const PLACE_CATEGORIES = [
   "Attraction",
   "Market",
 ] as const;
+/** Occasions a place can be marked as good for. */
+export const GOOD_FOR = ["couples", "romantic", "working", "family", "birthday", "groups"] as const;
+export type GoodFor = (typeof GOOD_FOR)[number];
+export const PARKING = ["none", "street", "free", "paid"] as const;
+export const WIFI = ["none", "slow", "good", "fast"] as const;
+
 export const EVENT_CATEGORIES = ["Event", "Live music", "Nightlife", "Comedy", "Arts & culture", "Festival", "Food & drink", "Sports", "Family", "Pop-up market", "Conference", "Workshop"] as const;
 export type PlaceCategory = (typeof PLACE_CATEGORIES)[number];
 

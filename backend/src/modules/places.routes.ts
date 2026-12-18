@@ -18,7 +18,7 @@ import {
   ticketsRepo,
   type PlacePriceInput,
 } from "../repositories";
-import { EVENT_CATEGORIES, PLACE_CATEGORIES, PRICE_AUDIENCES, PRICING_TYPES } from "../types";
+import { EVENT_CATEGORIES, GOOD_FOR, PARKING, PLACE_CATEGORIES, PRICE_AUDIENCES, PRICING_TYPES, WIFI } from "../types";
 
 const router = Router();
 
@@ -35,6 +35,7 @@ const listQuerySchema = pageQuerySchema(200, 500).extend({
   neighborhood: text(60).optional(),
   kind: z.enum(["place", "event"]).optional(),
   organizationId: z.string().uuid().optional(),
+  goodFor: z.enum(GOOD_FOR).optional(),
 });
 
 /** Uploaded images (served by this API) or other https images. */
@@ -67,6 +68,17 @@ const createPlaceSchema = z.object({
   city: optionalText(60),
   country: optionalText(60),
   mapUrl: z.string().trim().url().max(500).optional().nullable(),
+  phone: z
+    .string()
+    .trim()
+    .max(40)
+    .regex(/^[+\d][\d\s()-]*$/, "Use digits, spaces, +, - or brackets")
+    .optional()
+    .nullable(),
+  website: z.string().trim().url().max(300).optional().nullable(),
+  goodFor: z.array(z.enum(GOOD_FOR)).max(GOOD_FOR.length).optional(),
+  parking: z.enum(PARKING).optional().nullable(),
+  wifi: z.enum(WIFI).optional().nullable(),
   capacity: z.number().int().positive().max(1_000_000).optional().nullable(),
   minAge: z.number().int().min(0).max(120).optional().nullable(),
   maxAge: z.number().int().min(0).max(120).optional().nullable(),
@@ -231,7 +243,8 @@ router.get("/", async (req, res) => {
 /** Listings the caller manages: their organizations' places and their own submissions. */
 router.get("/mine", requireAuth, async (req, res) => {
   if (isAdmin(req)) {
-    const page = await placesRepo.list({}, { limit: 500, cursor: null });
+    // Every listing (imported open data included); the admin tables page through it.
+    const page = await placesRepo.list({}, { limit: 5000, cursor: null });
     return res.json({ places: await placesRepo.withPrices(page.items) });
   }
   const orgIds = (await membershipsOf(req)).map((m) => m.organizationId);
@@ -317,6 +330,38 @@ router.post("/", requireAuth, writeLimiter, validateBody(createPlaceSchema), asy
   res.status(201).json({ place });
 });
 
+/**
+ * Records that the team checked a listing (admins, and scouts in the field): sets the
+ * "last verified" date, and the phone's when the number was confirmed by calling it.
+ */
+router.post(
+  "/:id/verify",
+  requireAuth,
+  writeLimiter,
+  validateBody(z.object({ phoneConfirmed: z.boolean().optional() })),
+  async (req, res) => {
+    if (!isAdmin(req) && req.auth!.role !== "scout") throw forbidden("Only admins and scouts can verify listings");
+    const existing = await placesRepo.findById(req.params.id as string);
+    if (!existing) throw notFound("Place");
+    const now = new Date();
+    const { phoneConfirmed } = req.body as { phoneConfirmed?: boolean };
+    if (phoneConfirmed && !existing.phone) throw badRequest("This listing has no phone number to confirm");
+    const place = await placesRepo.update(existing.id, {
+      lastVerifiedAt: now,
+      lastVerifiedBy: req.auth!.sub,
+      ...(phoneConfirmed ? { phoneVerifiedAt: now } : {}),
+    });
+    await organizationsRepo.audit({
+      actorId: req.auth!.sub,
+      organizationId: existing.organizationId,
+      action: "place.verified",
+      entityType: "place",
+      entityId: existing.id,
+    });
+    res.json({ place });
+  },
+);
+
 router.patch("/:id", requireAuth, validateBody(updatePlaceSchema), async (req, res) => {
   const existing = await manageablePlace(req, req.params.id as string);
   const body = req.body as z.infer<typeof updatePlaceSchema>;
@@ -338,7 +383,13 @@ router.patch("/:id", requireAuth, validateBody(updatePlaceSchema), async (req, r
     maxAge: body.maxAge !== undefined ? body.maxAge : existing.maxAge,
   });
   if (ruleError) throw badRequest(ruleError);
-  const place = await placesRepo.update(existing.id, listingColumns(body));
+  const columns = {
+    ...listingColumns(body),
+    ...(body.goodFor ? { goodFor: [...new Set(body.goodFor)] } : {}),
+    // A new phone number needs confirming again.
+    ...(body.phone !== undefined && body.phone !== (existing.phone ?? null) ? { phoneVerifiedAt: null } : {}),
+  };
+  const place = await placesRepo.update(existing.id, columns);
   if (body.organizationId && place?.kind === "place") await placesRepo.ensureListing(place.id, body.organizationId);
   await organizationsRepo.audit({
     actorId: req.auth!.sub,

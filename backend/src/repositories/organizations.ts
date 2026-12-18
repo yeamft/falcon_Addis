@@ -83,7 +83,7 @@ export const organizationsRepo = {
       .innerJoin(users, eq(users.id, organizationMembers.userId))
       .where(eq(organizationMembers.organizationId, organizationId))
       .orderBy(organizationMembers.createdAt);
-    return rows.map((r) => ({ ...r, joinedAt: r.joinedAt.toISOString() }));
+    return rows.map((r) => ({ ...r, email: r.email ?? undefined, joinedAt: r.joinedAt.toISOString() }));
   },
 
   /** Adds or changes a member's role. */

@@ -36,6 +36,41 @@
       "when": 1797591986562,
       "tag": "0004_ticket_position",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797594185900,
+      "tag": "0005_place_sources",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797595204622,
+      "tag": "0006_image_credits",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797595504599,
+      "tag": "0007_visitor_info",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797597287884,
+      "tag": "0008_telegram_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797597807403,
+      "tag": "0009_bot_reminders",
+      "breakpoints": true
     }
   ]
 }

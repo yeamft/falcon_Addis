@@ -34,6 +34,26 @@ const schema = z.object({
   CORS_ORIGINS: z.string().default(""),
   /** Set when behind a proxy/load balancer, so rate limits see the client IP. */
   TRUST_PROXY: z.string().default(""),
+  /**
+   * Token of the Telegram bot whose Mini App opens this app (from @BotFather). Needed for
+   * "Sign in with Telegram"; without it that endpoint answers 503.
+   */
+  TELEGRAM_BOT_TOKEN: z.string().trim().default(""),
+  /**
+   * Runs the Telegram bot in this process: "polling" for local development (no public URL
+   * needed), "webhook" in production (needs PUBLIC_URL and TELEGRAM_WEBHOOK_SECRET), "off".
+   */
+  TELEGRAM_BOT_MODE: z.enum(["off", "polling", "webhook"]).default("off"),
+  /** Random string Telegram sends with every webhook call, so others can't post updates. */
+  TELEGRAM_WEBHOOK_SECRET: z.string().trim().default(""),
+  /** The Mini App's short name from @BotFather (/newapp), for t.me links that open it. */
+  TELEGRAM_APP_NAME: z.string().trim().default(""),
+  /** Public https address of the web app, for "Open" buttons when there's no Mini App yet. */
+  APP_URL: z
+    .string()
+    .trim()
+    .default("")
+    .transform((v) => v.replace(/\/$/, "")),
   /** Where uploaded images are stored. Use shared storage when running several instances. */
   UPLOAD_DIR: z.string().default("uploads"),
   /** Public base URL of this API (e.g. https://api.example.com), used in image links. */

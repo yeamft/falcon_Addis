@@ -1,21 +1,19 @@
 import bcrypt from "bcryptjs";
 
-const PLACEHOLDER_HASH = "replace-with-bcrypt-hash";
+const ROUNDS = 11;
+/** Compared against when the user doesn't exist, so timing doesn't reveal which emails are registered. */
+const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", ROUNDS);
 
-export function needsPasswordReset(hash: string | undefined): boolean {
-  if (!hash || hash === PLACEHOLDER_HASH) return true;
-  return !/^\$2[aby]\$\d{2}\$/.test(hash);
+export function hashPassword(password: string): Promise<string> {
+  return bcrypt.hash(password, ROUNDS);
 }
 
-export async function safePasswordMatch(password: string, hash: string | undefined): Promise<boolean> {
-  if (!hash || needsPasswordReset(hash)) return false;
+export async function verifyPassword(password: string, hash: string | undefined): Promise<boolean> {
+  const target = hash && /^\$2[aby]\$\d{2}\$/.test(hash) ? hash : DUMMY_HASH;
   try {
-    return bcrypt.compare(password, hash);
+    const match = await bcrypt.compare(password, target);
+    return match && target !== DUMMY_HASH;
   } catch {
     return false;
   }
-}
-
-export function hashPassword(password: string): string {
-  return bcrypt.hashSync(password, 10);
 }

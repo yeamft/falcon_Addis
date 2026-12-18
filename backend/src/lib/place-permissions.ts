@@ -18,12 +18,6 @@ export function canCreateListing(role: UserRole, category: string, kind?: Place[
   return false;
 }
 
-export function canManagePlace(role: UserRole, place: Place, userId: string): boolean {
-  if (role === "admin") return true;
-  if (!place.ownerId) return false;
-  return place.ownerId === userId;
-}
-
 export function initialStatusForRole(role: UserRole): Place["status"] {
   return role === "scout" ? "pending" : "active";
 }

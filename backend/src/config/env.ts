@@ -1,41 +1,75 @@
 import dotenv from "dotenv";
+import { z } from "zod";
 
 dotenv.config();
 
-const PLACEHOLDER_KEY_PATTERNS = [
-  /^your[-_]?service[-_]?role/i,
-  /^replace[-_]?with/i,
-  /^changeme$/i,
-  /^xxx+$/i,
-];
+const bool = z
+  .enum(["true", "false", "1", "0", ""])
+  .optional()
+  .transform((v) => v === "true" || v === "1");
 
-function isPlaceholderSecret(value: string | undefined): boolean {
-  if (!value?.trim()) return true;
-  const trimmed = value.trim();
-  if (trimmed.length < 30) return true;
-  return PLACEHOLDER_KEY_PATTERNS.some((re) => re.test(trimmed));
+const schema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  API_PORT: z.coerce.number().int().positive().default(4000),
+  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).optional(),
+
+  /**
+   * Postgres connection string (Supabase: Project Settings → Database → Connection string;
+   * use the pooler URL on port 6543 for serverless or many instances). Empty = embedded
+   * PGlite database for local development.
+   */
+  DATABASE_URL: z.string().trim().optional(),
+  /** Where the embedded dev database lives. "memory" = fresh database on every start. */
+  PGLITE_DIR: z.string().default(".pglite"),
+  /** Connections per API instance. Keep instances × pool under the database's limit. */
+  DB_POOL_MAX: z.coerce.number().int().positive().default(10),
+  /** Run pending migrations on startup. On by default for PGlite; use `npm run db:migrate` in production. */
+  MIGRATE_ON_START: bool,
+  /** Insert demo accounts and places when the database is empty. Never in production. */
+  SEED_DEMO: bool,
+
+  JWT_SECRET: z.string().default("dev-only-secret-change-me-dev-only-secret"),
+  JWT_EXPIRES_IN: z.string().default("7d"),
+  /** Comma-separated browser origins allowed to call the API. Empty = any (development only). */
+  CORS_ORIGINS: z.string().default(""),
+  /** Set when behind a proxy/load balancer, so rate limits see the client IP. */
+  TRUST_PROXY: z.string().default(""),
+  /** Where uploaded images are stored. Use shared storage when running several instances. */
+  UPLOAD_DIR: z.string().default("uploads"),
+  /** Public base URL of this API (e.g. https://api.example.com), used in image links. */
+  PUBLIC_URL: z
+    .string()
+    .trim()
+    .default("")
+    .transform((v) => v.replace(/\/$/, "")),
+});
+
+const parsed = schema.safeParse(process.env);
+if (!parsed.success) {
+  console.error("Invalid environment:", parsed.error.flatten().fieldErrors);
+  process.exit(1);
 }
+const raw = parsed.data;
 
 export const env = {
-  NODE_ENV: process.env.NODE_ENV ?? "development",
-  PORT: Number(process.env.API_PORT ?? 4000),
-  JWT_SECRET: process.env.JWT_SECRET ?? "change-me-in-production",
-  SUPABASE_URL: process.env.SUPABASE_URL?.trim(),
-  SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY?.trim(),
+  ...raw,
+  isProduction: raw.NODE_ENV === "production",
+  isTest: raw.NODE_ENV === "test",
+  usePglite: !raw.DATABASE_URL,
+  corsOrigins: raw.CORS_ORIGINS.split(",")
+    .map((o) => o.trim())
+    .filter(Boolean),
+  migrateOnStart: raw.MIGRATE_ON_START || !raw.DATABASE_URL,
+  seedDemo: raw.NODE_ENV !== "production" && (raw.SEED_DEMO || !raw.DATABASE_URL),
 };
 
-/** True only when URL and service-role key look real (not .env.example placeholders). */
-export function isSupabaseConfigured(): boolean {
-  const url = env.SUPABASE_URL;
-  const key = env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return false;
-  if (!url.includes("supabase.co")) return false;
-  if (isPlaceholderSecret(key)) return false;
-  return true;
-}
-
-export function assertCriticalEnv() {
-  if (env.NODE_ENV === "production" && env.JWT_SECRET === "change-me-in-production") {
-    throw new Error("JWT_SECRET must be set in production");
-  }
+/** Refuses to start production with settings that are only safe on a laptop. */
+export function assertProductionConfig() {
+  if (!env.isProduction) return;
+  const problems: string[] = [];
+  if (!env.DATABASE_URL) problems.push("DATABASE_URL is required");
+  if (env.JWT_SECRET.length < 32 || env.JWT_SECRET.startsWith("dev-only"))
+    problems.push("JWT_SECRET must be a random string of at least 32 characters");
+  if (env.corsOrigins.length === 0) problems.push("CORS_ORIGINS must list the frontend origin(s)");
+  if (problems.length) throw new Error(`Unsafe production config:\n- ${problems.join("\n- ")}`);
 }

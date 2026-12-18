@@ -1,118 +1,119 @@
 import { Router } from "express";
-import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import { z } from "zod";
-import { env } from "../config/env";
-import { safePasswordMatch } from "../lib/password";
-import { repositories } from "../lib/repositories";
+import { AppError, conflict, notFound } from "../lib/errors";
+import { hashPassword, verifyPassword } from "../lib/password";
+import { forgetAuthState, requireAuth, signToken } from "../middleware/auth";
+import { authLimiter } from "../middleware/rate-limit";
 import { validateBody } from "../middleware/validate";
-import { requireAuth } from "../middleware/auth";
+import { roleApplicationsRepo, usersRepo } from "../repositories";
+import { toPublicUser } from "../repositories/mappers";
+import type { AuthUser, PublicUser } from "../types";
 
 const router = Router();
 
-const loginSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(6),
-});
+const email = z.string().trim().toLowerCase().email().max(254);
+const password = z.string().min(8, "Use at least 8 characters").max(128);
+
+const loginSchema = z.object({ email, password: z.string().min(1).max(128) });
 
 const registerSchema = z.object({
-  name: z.string().min(2),
-  email: z.string().email(),
-  password: z.string().min(6),
-  neighborhood: z.string().optional(),
+  name: z.string().trim().min(2).max(80),
+  email,
+  password,
+  neighborhood: z.string().trim().max(60).optional(),
 });
 
 const roleApplicationSchema = z.object({
-  name: z.string().min(2),
-  email: z.string().email(),
-  password: z.string().min(6),
+  name: z.string().trim().min(2).max(80),
+  email,
+  password,
   requestedRole: z.enum(["business", "organizer"]),
-  organizationName: z.string().min(2),
-  phone: z.string().optional(),
-  neighborhood: z.string().optional(),
-  notes: z.string().optional(),
+  organizationName: z.string().trim().min(2).max(100),
+  phone: z.string().trim().max(30).optional(),
+  neighborhood: z.string().trim().max(60).optional(),
+  notes: z.string().trim().max(1000).optional(),
 });
 
-router.post("/register", validateBody(registerSchema), async (req, res) => {
-  const { name, email, password, neighborhood } = req.body as z.infer<typeof registerSchema>;
-  const existing = await repositories.users.findByEmail(email);
-  if (existing) return res.status(409).json({ message: "Email already registered" });
+const changePasswordSchema = z
+  .object({ currentPassword: z.string().min(1).max(128), newPassword: password })
+  .refine((v) => v.currentPassword !== v.newPassword, {
+    message: "Choose a password you haven't used here",
+    path: ["newPassword"],
+  });
 
-  const passwordHash = await bcrypt.hash(password, 10);
-  const user = await repositories.users.create({
-    name,
-    email,
-    passwordHash,
+async function publicUser(user: AuthUser): Promise<PublicUser> {
+  return { ...toPublicUser(user), organizations: await usersRepo.memberships(user.id) };
+}
+
+router.post("/register", authLimiter, validateBody(registerSchema), async (req, res) => {
+  const body = req.body as z.infer<typeof registerSchema>;
+  if (await usersRepo.findByEmail(body.email)) throw conflict("Email already registered");
+  const user = await usersRepo.create({
+    name: body.name,
+    email: body.email,
+    passwordHash: await hashPassword(body.password),
     role: "customer",
-    neighborhood,
+    neighborhood: body.neighborhood,
   });
-
-  const token = jwt.sign({ sub: user.id, role: user.role, email: user.email }, env.JWT_SECRET, {
-    expiresIn: "7d",
-  });
-  const { passwordHash: _passwordHash, ...safeUser } = user;
-  return res.status(201).json({ token, user: safeUser });
+  res.status(201).json({ token: signToken(user), user: await publicUser(user) });
 });
 
-router.post("/role-applications", validateBody(roleApplicationSchema), async (req, res) => {
-  const {
-    name,
-    email,
-    password,
-    requestedRole,
-    organizationName,
-    phone,
-    neighborhood,
-    notes,
-  } = req.body as z.infer<typeof roleApplicationSchema>;
-
-  const existing = await repositories.users.findByEmail(email);
-  if (existing) return res.status(409).json({ message: "Email already registered" });
-
-  const pending = await repositories.roleApplications.findPendingByEmail(email);
-  if (pending) return res.status(409).json({ message: "Application already pending admin approval" });
-
-  const passwordHash = await bcrypt.hash(password, 10);
-  const application = await repositories.roleApplications.create({
-    name,
-    email,
-    passwordHash,
-    requestedRole,
-    organizationName,
-    phone,
-    neighborhood,
-    notes,
-  });
-  const { passwordHash: _passwordHash, ...safeApplication } = application;
-  return res.status(201).json({ application: safeApplication });
-});
-
-router.post("/login", validateBody(loginSchema), async (req, res, next) => {
-  try {
-    const { email, password } = req.body as z.infer<typeof loginSchema>;
-    await repositories.users.ensureDemoPasswords();
-    const user = await repositories.users.findByEmail(email);
-
-    if (!user || !(await safePasswordMatch(password, user.passwordHash))) {
-      return res.status(401).json({ message: "Invalid email or password" });
-    }
-
-    const token = jwt.sign({ sub: user.id, role: user.role, email: user.email }, env.JWT_SECRET, {
-      expiresIn: "7d",
-    });
-
-    const { passwordHash: _passwordHash, ...safeUser } = user;
-    return res.json({ token, user: safeUser });
-  } catch (err) {
-    next(err);
+router.post("/role-applications", authLimiter, validateBody(roleApplicationSchema), async (req, res) => {
+  const body = req.body as z.infer<typeof roleApplicationSchema>;
+  if (await usersRepo.findByEmail(body.email)) throw conflict("Email already registered");
+  if (await roleApplicationsRepo.findPendingByEmail(body.email)) {
+    throw conflict("Application already pending admin approval");
   }
+  const { password: plain, ...rest } = body;
+  const application = await roleApplicationsRepo.create({ ...rest, passwordHash: await hashPassword(plain) });
+  res.status(201).json({ application });
+});
+
+router.post("/login", authLimiter, validateBody(loginSchema), async (req, res) => {
+  const { email: address, password: plain } = req.body as z.infer<typeof loginSchema>;
+  const user = await usersRepo.findByEmail(address);
+  // Same response and similar timing whether the email exists or not.
+  const ok = await verifyPassword(plain, user?.passwordHash);
+  if (!user || !ok) return res.status(401).json({ message: "Invalid email or password", code: "invalid_credentials" });
+  void usersRepo.touchLogin(user.id);
+  res.json({ token: signToken(user), user: await publicUser(user) });
 });
 
 router.get("/me", requireAuth, async (req, res) => {
-  const user = await repositories.users.findById(req.auth!.sub);
-  if (!user) return res.status(404).json({ message: "User not found" });
-  const { passwordHash: _passwordHash, ...safeUser } = user;
-  return res.json({ user: safeUser });
+  const user = await usersRepo.findById(req.auth!.sub);
+  if (!user) throw notFound("User");
+  res.json({ user: await publicUser(user) });
+});
+
+/**
+ * Changes the password and signs out every other device. The response carries a new token
+ * for this device, so the caller stays signed in.
+ */
+router.post("/change-password", requireAuth, authLimiter, validateBody(changePasswordSchema), async (req, res) => {
+  const { currentPassword, newPassword } = req.body as z.infer<typeof changePasswordSchema>;
+  const user = await usersRepo.findById(req.auth!.sub);
+  if (!user) throw notFound("User");
+  if (!(await verifyPassword(currentPassword, user.passwordHash))) {
+    throw new AppError(401, "Current password is incorrect", "invalid_credentials");
+  }
+  const updated = await usersRepo.setPassword(user.id, await hashPassword(newPassword));
+  if (!updated) throw notFound("User");
+  forgetAuthState(user.id);
+  res.json({ token: signToken(updated), user: await publicUser(updated) });
+});
+
+/** Swaps a valid token for a fresh one, so active users aren't signed out when it expires. */
+router.post("/refresh", requireAuth, async (req, res) => {
+  const user = await usersRepo.findById(req.auth!.sub);
+  if (!user) throw notFound("User");
+  res.json({ token: signToken(user), user: await publicUser(user) });
+});
+
+/** Ends every session on every device (tokens issued before now stop working). */
+router.post("/logout-all", requireAuth, async (req, res) => {
+  await usersRepo.revokeTokens(req.auth!.sub);
+  forgetAuthState(req.auth!.sub);
+  res.status(204).end();
 });
 
 export default router;

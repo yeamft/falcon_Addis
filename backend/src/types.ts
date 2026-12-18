@@ -1,11 +1,56 @@
 export type UserRole = "customer" | "scout" | "business" | "admin" | "organizer";
 
-export interface AuthUser {
+/** A user as the API returns it (never includes the password hash). */
+export interface PublicUser {
   id: string;
   name: string;
   email: string;
-  passwordHash: string;
   role: UserRole;
+  neighborhood?: string;
+  phone?: string;
+  bio?: string;
+  /** App preferences the client stores (interests, budget, travel style…). */
+  preferences: Record<string, unknown>;
+  scoutPoints: number;
+  lastLoginAt?: string;
+  createdAt: string;
+  /** Organizations (tenants) the user belongs to. */
+  organizations?: OrganizationMembership[];
+}
+
+export interface AuthUser extends PublicUser {
+  passwordHash: string;
+  tokenVersion: number;
+}
+
+export type OrgType = "business" | "organizer";
+export type MemberRole = "owner" | "admin" | "editor" | "viewer" | "cashier";
+
+export interface Organization {
+  id: string;
+  slug: string;
+  name: string;
+  type: OrgType;
+  phone?: string;
+  neighborhood?: string;
+  suspended: boolean;
+  createdAt: string;
+}
+
+export interface OrganizationMembership {
+  organizationId: string;
+  slug: string;
+  name: string;
+  type: OrgType;
+  role: MemberRole;
+}
+
+export interface OrganizationMember {
+  userId: string;
+  name: string;
+  email: string;
+  role: MemberRole;
+  joinedAt: string;
 }
 
 export interface RoleApplication {
@@ -25,7 +70,7 @@ export interface RoleApplication {
 }
 
 export type PlaceKind = "place" | "event";
-export type PlaceStatus = "active" | "pending";
+export type PlaceStatus = "active" | "pending" | "archived";
 
 export interface Place {
   id: string;
@@ -34,12 +79,58 @@ export interface Place {
   category: string;
   kind: PlaceKind;
   description?: string;
+  /** Creator of the listing (kept for older clients; tenancy is organizationId). */
   ownerId?: string;
+  /** The tenant that manages the listing, if any. */
+  organizationId?: string;
   status: PlaceStatus;
+  latitude?: number;
+  longitude?: number;
+  /** Average of reviews, null until the first review. */
+  rating: number | null;
+  reviewCount: number;
   eventDate?: string;
   eventPrice?: string;
+  visibility: "public" | "unlisted";
+  /** Image URLs; the first is the cover. */
+  images: string[];
+  tags: string[];
+  startsAt?: string;
+  endsAt?: string;
+  venueName?: string;
+  address?: string;
+  city?: string;
+  country?: string;
+  mapUrl?: string;
+  capacity?: number;
+  minAge?: number;
+  maxAge?: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export type WaveTrigger = "default" | "date" | "sell_out";
+
+export interface TicketWave {
+  id: string;
+  name: string;
+  description?: string;
+  price: number;
+  currency: string;
+  quantity: number;
+  maxPerOrder?: number;
+  trigger: WaveTrigger;
+  startsAt?: string;
+  sold: number;
+}
+
+export interface TicketType {
+  id: string;
+  name: string;
+  description?: string;
+  waves: TicketWave[];
+  /** The wave on sale now; null when every wave has sold out. */
+  currentWaveId: string | null;
 }
 
 export interface Trip {
@@ -47,7 +138,11 @@ export interface Trip {
   title: string;
   ownerId: string;
   stopPlaceIds: string[];
+  templateId?: string;
+  budget?: number;
+  costSettings?: Record<string, unknown>;
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface Bounty {
@@ -66,11 +161,23 @@ export interface ScoutSubmission {
   scoutId: string;
   note: string;
   status: "pending" | "approved" | "rejected";
+  reviewNote?: string;
+  reviewedAt?: string;
+  createdAt: string;
+}
+
+export interface Notification {
+  id: string;
+  title: string;
+  body: string;
+  link?: string;
+  read: boolean;
+  createdAt: string;
 }
 
 export interface BusinessListing {
   placeId: string;
-  ownerId: string;
+  organizationId: string;
   isOpen: boolean;
   crowd: "quiet" | "lively" | "packed";
   powerStatus: "on" | "off" | "unknown";
@@ -139,7 +246,7 @@ export const PLACE_CATEGORIES = [
   "Attraction",
   "Market",
 ] as const;
-export const EVENT_CATEGORIES = ["Event", "Live music", "Nightlife"] as const;
+export const EVENT_CATEGORIES = ["Event", "Live music", "Nightlife", "Comedy", "Arts & culture", "Festival", "Food & drink", "Sports", "Family", "Pop-up market", "Conference", "Workshop"] as const;
 export type PlaceCategory = (typeof PLACE_CATEGORIES)[number];
 
 /**
@@ -209,4 +316,49 @@ export interface PlacePrice {
 
 export interface PlaceWithPrices extends Place {
   prices: PlacePrice[];
+}
+
+// ── Ticket sales ─────────────────────────────────────────────────────────────
+
+export type OrderChannel = "door" | "manual" | "online";
+export type PaymentMethod = "cash" | "bank_transfer" | "telebirr" | "card" | "complimentary";
+export type OrderStatus = "paid" | "refunded";
+
+export interface IssuedTicket {
+  id: string;
+  orderId: string;
+  placeId: string;
+  ticketTypeId?: string;
+  waveId?: string;
+  ticketTypeName: string;
+  waveName: string;
+  price: number;
+  /** What the QR code encodes; door staff scan or type it. */
+  code: string;
+  status: "valid" | "void";
+  checkedInAt?: string;
+  checkedInBy?: string;
+  createdAt: string;
+}
+
+export interface Order {
+  id: string;
+  number: string;
+  placeId: string;
+  placeName?: string;
+  organizationId?: string;
+  buyerName: string;
+  buyerPhone?: string;
+  buyerEmail?: string;
+  channel: OrderChannel;
+  paymentMethod: PaymentMethod;
+  status: OrderStatus;
+  total: number;
+  currency: string;
+  soldBy?: string;
+  soldByName?: string;
+  note?: string;
+  refundedAt?: string;
+  createdAt: string;
+  tickets: IssuedTicket[];
 }

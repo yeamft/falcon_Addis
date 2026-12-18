@@ -30,3 +30,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Vercel build output (from `vercel build` or a local VERCEL=1 build)
+.vercel

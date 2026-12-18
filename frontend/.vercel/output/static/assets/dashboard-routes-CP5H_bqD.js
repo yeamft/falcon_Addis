@@ -1,0 +1,1 @@
+function s(a){switch(a){case"admin":return"/admin";case"business":return"/business";case"organizer":return"/organizer";case"scout":return"/scout";default:return"/dashboard"}}const r={"/dashboard":"My dashboard","/admin":"Admin dashboard","/business":"Business dashboard","/organizer":"Organizer dashboard","/scout":"Scout dashboard"};export{r as D,s as d};

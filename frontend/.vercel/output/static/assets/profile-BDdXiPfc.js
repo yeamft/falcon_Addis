@@ -1,0 +1,1 @@
+import{U as a,u as r,N as e}from"./index-HV8Quc7l.js";import{d as n}from"./dashboard-routes-CP5H_bqD.js";function i(){const{user:o}=a();if(!o)return r.jsx(e,{to:"/login",replace:!0});const t=n(o.role),s=o.role==="customer"||o.role==="organizer";return r.jsx(e,{to:t,hash:s?"account":void 0,replace:!0})}export{i as component};

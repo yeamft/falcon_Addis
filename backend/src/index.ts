@@ -19,18 +19,36 @@ async function ensureAdmin(email: string, password: string) {
   logger.info({ email }, "Created the first admin account");
 }
 
-const db = await connectDatabase();
-if (env.migrateOnStart) await runMigrations(db);
-if (env.seedDemo) await seedDemoData(db);
-if (env.seedDemo || env.SEED_CATALOG) {
-  // Idempotent: adds the Addis catalog and events to new and existing databases.
-  await seedCatalog(db);
-  // Open-data places from `npm run data:overture`, if that file exists.
-  await seedOverturePlaces(db);
-  // Wikimedia Commons photos from `npm run data:photos`, for places that have none yet.
-  await seedPlacePhotos(db);
+/** The database's own message (Drizzle wraps it), so startup failures say what's wrong. */
+function databaseCause(err: unknown): string {
+  let e = err as { message?: string; cause?: unknown; code?: string } | undefined;
+  while (e?.cause) e = e.cause as typeof e;
+  return [e?.code, e?.message].filter(Boolean).join(": ") || String(err);
 }
-if (env.ADMIN_EMAIL && env.ADMIN_PASSWORD) await ensureAdmin(env.ADMIN_EMAIL, env.ADMIN_PASSWORD);
+
+let db: Awaited<ReturnType<typeof connectDatabase>>;
+try {
+  db = await connectDatabase();
+  if (env.migrateOnStart) await runMigrations(db);
+} catch (err) {
+  logger.fatal({ cause: databaseCause(err) }, "Couldn't connect to or migrate the database. Check DATABASE_URL.");
+  process.exit(1);
+}
+try {
+  if (env.seedDemo) await seedDemoData(db);
+  if (env.seedDemo || env.SEED_CATALOG) {
+    // Idempotent: adds the Addis catalog and events to new and existing databases.
+    await seedCatalog(db);
+    // Open-data places from `npm run data:overture`, if that file exists.
+    await seedOverturePlaces(db);
+    // Wikimedia Commons photos from `npm run data:photos`, for places that have none yet.
+    await seedPlacePhotos(db);
+  }
+  if (env.ADMIN_EMAIL && env.ADMIN_PASSWORD) await ensureAdmin(env.ADMIN_EMAIL, env.ADMIN_PASSWORD);
+} catch (err) {
+  logger.fatal({ cause: databaseCause(err) }, "Database setup failed while loading data");
+  process.exit(1);
+}
 
 const server = createApp().listen(env.port, () => {
   logger.info(`API listening on port ${env.port}`);

@@ -5,6 +5,26 @@ const TOKEN_KEY = "addis-compass-api-token";
 export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") ?? "http://localhost:4000/api";
 
+const isLocalHost = (host: string) =>
+  /^(localhost|127\.\d+\.\d+\.\d+|0\.0\.0\.0|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$|\.local$/i.test(
+    host,
+  );
+
+/**
+ * False when a public copy of the site was built with a local API address (e.g. deployed
+ * with VITE_API_BASE_URL=http://localhost:…). Calling it would only make browsers ask visitors
+ * for permission to reach their own device or network, and fail; the app falls back to its
+ * built-in data instead.
+ */
+export function apiReachable(): boolean {
+  if (typeof window === "undefined") return true;
+  try {
+    return !isLocalHost(new URL(API_BASE_URL).hostname) || isLocalHost(window.location.hostname);
+  } catch {
+    return false;
+  }
+}
+
 export interface ApiUser {
   id: string;
   name: string;
@@ -380,6 +400,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   headers.set("Content-Type", "application/json");
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
+  if (!apiReachable()) throw new ApiError("The server isn't available", 0, "api_unavailable");
   const response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
   if (!response.ok) {
     const body = await response.json().catch(() => ({ message: response.statusText }));
@@ -631,6 +652,7 @@ export const apiClient = {
   /** Uploads one image (JPEG, PNG or WebP, up to 5 MB) and returns its URL. */
   uploadImage: async (file: File) => {
     const token = getApiToken();
+    if (!apiReachable()) throw new ApiError("The server isn't available", 0, "api_unavailable");
     const response = await fetch(`${API_BASE_URL}/uploads`, {
       method: "POST",
       headers: {

@@ -25,8 +25,11 @@ const schema = z.object({
   PGLITE_DIR: z.string().default(".pglite"),
   /** Connections per API instance. Keep instances × pool under the database's limit. */
   DB_POOL_MAX: z.coerce.number().int().positive().default(10),
-  /** Run pending migrations on startup. On by default for PGlite; use `npm run db:migrate` in production. */
-  MIGRATE_ON_START: bool,
+  /**
+   * Run pending migrations on startup (safe to repeat). On unless set to "false", e.g. when a
+   * deploy step runs `npm run db:migrate` instead.
+   */
+  MIGRATE_ON_START: z.enum(["true", "false", "1", "0", ""]).optional(),
   /** Insert demo accounts and places when the database is empty. Never in production. */
   SEED_DEMO: bool,
   /**
@@ -90,7 +93,7 @@ export const env = {
     .map((o) => o.trim())
     .filter(Boolean),
   port: raw.PORT ?? raw.API_PORT,
-  migrateOnStart: raw.MIGRATE_ON_START || !raw.DATABASE_URL,
+  migrateOnStart: raw.MIGRATE_ON_START !== "false" && raw.MIGRATE_ON_START !== "0",
   seedDemo: raw.NODE_ENV !== "production" && (raw.SEED_DEMO || !raw.DATABASE_URL),
 };
 

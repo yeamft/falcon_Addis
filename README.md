@@ -7,7 +7,7 @@ Discovery and landmark-based navigation for restaurants, cafés, and events in A
 | Folder | Description |
 |--------|-------------|
 | [`frontend/`](frontend/) | React 19 + Vite + TanStack Router — mobile + desktop web UI |
-| [`backend/`](backend/) | Express 5 API — JWT auth, places, trips, scout/business/admin portals |
+| [`backend/`](backend/) | Express 5 + Drizzle ORM on Postgres — multi-tenant API (see [`backend/README.md`](backend/README.md)) |
 
 ## Quick start
 
@@ -15,7 +15,7 @@ Discovery and landmark-based navigation for restaurants, cafés, and events in A
 
 ```bash
 cd backend
-cp .env.example .env   # optional; in-memory demo works without Supabase
+cp .env.example .env   # optional; without DATABASE_URL an embedded Postgres (PGlite) with demo data is used
 npm install
 npm run dev
 ```
@@ -51,9 +51,11 @@ Open the URL Vite prints (often `http://localhost:8081`).
 - **Rich mock catalog** merged with API places for discovery/detail content
 - Portals: `/admin`, `/business`, `/organizer`, `/scout`
 
-## Supabase (optional)
+## Database
 
-Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in `backend/.env`, then apply migrations under `backend/supabase/migrations/`.
+Local development needs nothing: the API runs an embedded Postgres (PGlite) in `backend/.pglite/`
+and seeds the demo accounts. For a real database (Supabase or any Postgres), set `DATABASE_URL`
+in `backend/.env` and run `npm run db:migrate`. Details in [`backend/README.md`](backend/README.md).
 
 ## Scripts (from repo root)
 

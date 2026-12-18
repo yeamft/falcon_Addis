@@ -31,7 +31,20 @@ export const CATEGORY_TO_TYPE = {
 } as const satisfies Record<string, Exclude<DestinationType, "event">>;
 
 export const PLACE_CATEGORIES = Object.keys(CATEGORY_TO_TYPE) as (keyof typeof CATEGORY_TO_TYPE)[];
-export const EVENT_CATEGORIES = ["Event", "Live music", "Nightlife"] as const;
+export const EVENT_CATEGORIES = [
+  "Event",
+  "Live music",
+  "Nightlife",
+  "Comedy",
+  "Arts & culture",
+  "Festival",
+  "Food & drink",
+  "Sports",
+  "Family",
+  "Pop-up market",
+  "Conference",
+  "Workshop",
+] as const;
 
 /** Plural labels for filters, in display order. */
 export const TYPE_LABELS: Record<DestinationType, string> = {

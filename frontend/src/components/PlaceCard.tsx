@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Star, MapPin, ShieldCheck } from "lucide-react";
 import { TYPE_LABEL } from "@/lib/categories";
 import type { Destination } from "@/lib/mock-data";
-import { fromPriceLabel } from "@/lib/pricing";
+import { placePriceLabel } from "@/lib/pricing";
 import { ratingText } from "@/lib/rating";
 
 export function PlaceCard({ d, large = false }: { d: Destination; large?: boolean }) {
@@ -51,7 +51,7 @@ export function PlaceCard({ d, large = false }: { d: Destination; large?: boolea
         <p className="line-clamp-1 text-xs text-muted-foreground">{d.tagline}</p>
         <div className="flex items-center gap-2 pt-1 text-[11px] text-muted-foreground">
           <span className="font-semibold text-foreground">
-            {fromPriceLabel(d.prices) ?? "$".repeat(d.priceLevel)}
+            {placePriceLabel(d)}
           </span>
           <span>·</span>
           <span>{d.cuisine ?? TYPE_LABEL[d.type]}</span>

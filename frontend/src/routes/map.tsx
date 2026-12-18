@@ -28,6 +28,7 @@ import {
   type TravelMode,
 } from "@/lib/routing";
 import { ratingText } from "@/lib/rating";
+import { placePriceLabel } from "@/lib/pricing";
 
 export const Route = createFileRoute("/map")({
   validateSearch: (search: Record<string, unknown>): { to?: string } =>
@@ -416,7 +417,7 @@ function MapListRow({
           </p>
           <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
             <Star className="h-3 w-3 fill-current text-amber-500" />
-            {ratingText(p)} · {"$".repeat(p.priceLevel)} · {formatDistance(distance)}
+            {ratingText(p)} · {placePriceLabel(p)} · {formatDistance(distance)}
           </p>
           <p
             className={`mt-0.5 text-xs font-semibold ${

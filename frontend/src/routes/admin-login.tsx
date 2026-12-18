@@ -1,6 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Shield } from "lucide-react";
-import { PortalLoginShell } from "@/components/portal/PortalDashboardShell";
 import { RoleLoginPanel } from "@/components/RoleLoginPanel";
 import { BRAND } from "@/lib/brand";
 
@@ -11,13 +9,10 @@ export const Route = createFileRoute("/admin-login")({
 
 function AdminLoginPage() {
   return (
-    <PortalLoginShell
-      brand="Admin"
-      title="Admin login"
-      description="Separate sign in for platform admins, moderation, approvals, and scout payouts."
-      icon={Shield}
-    >
-      <RoleLoginPanel portal="admin" variant="web" redirectTo="/admin" showHeader={false} />
-    </PortalLoginShell>
+    <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-4 py-10 text-foreground">
+      <div className="w-full max-w-md">
+        <RoleLoginPanel portal="admin" variant="web" redirectTo="/admin" showHeader={false} />
+      </div>
+    </main>
   );
 }

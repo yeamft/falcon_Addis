@@ -1,58 +1,92 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+  ArrowRight,
   BarChart3,
+  Banknote,
+  CheckCircle2,
   Eye,
   Gauge,
-  ListChecks,
-  MessageSquare,
+  Globe,
+  type LucideIcon,
   Navigation,
   RadioTower,
+  Settings,
   Store,
-  type LucideIcon,
   Users,
   Wifi,
   Zap,
-  Globe,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AccountPanel } from "@/components/portal/AccountPanel";
 import { ManageListingsPanel } from "@/components/portal/ManageListingsPanel";
-import { PortalAccessGate, PortalDashboardShell, type PortalNavItem } from "@/components/portal/PortalDashboardShell";
+import { OrgSwitcher } from "@/components/portal/OrgSwitcher";
+import {
+  PortalAccessGate,
+  PortalDashboardShell,
+  type PortalNavItem,
+} from "@/components/portal/PortalDashboardShell";
+import { PriceManager } from "@/components/portal/PriceManager";
+import { TeamManager } from "@/components/portal/TeamManager";
+import { Switch } from "@/components/ui/switch";
 import { useAppStore } from "@/hooks/use-app-store";
-import { usePlacesCatalog } from "@/lib/places-catalog";
+import { useHashSection } from "@/hooks/use-hash-section";
+import { useOrganizations } from "@/hooks/use-organizations";
+import { apiClient } from "@/lib/api-client";
 import { BRAND } from "@/lib/brand";
-
-const businessNavItems: PortalNavItem[] = [
-  { label: "Overview", href: "#overview", icon: BarChart3 },
-  { label: "Live status", href: "#live-status", icon: RadioTower },
-  { label: "Listings", href: "#listings", icon: Store },
-  { label: "Insights", href: "#insights", icon: Gauge },
-  { label: "Owner tasks", href: "#tasks", icon: ListChecks },
-];
-
-const dashboardCard = "rounded-3xl border border-slate-200 bg-white shadow-sm";
+import type { BusinessListing } from "@/types/app";
 
 export const Route = createFileRoute("/business")({
   component: BusinessPage,
   head: () => ({ meta: [{ title: `Business — ${BRAND}` }] }),
 });
 
+const SECTIONS = ["#overview", "#live-status", "#venues", "#prices", "#team", "#account"] as const;
+const card = "rounded-2xl border border-[var(--pc-border)] bg-white";
+const isVenue = (p: { kind?: string; category: string }) =>
+  p.kind !== "event" && !p.category.toLowerCase().includes("event");
+
 function BusinessPage() {
   const { user, signOut, businessListings, updateBusinessListing, syncFromApi } = useAppStore();
-  const [activeSection, setActiveSection] = useState(businessNavItems[0].href);
-  const [completedTaskIds, setCompletedTaskIds] = useState<Set<string>>(() => new Set());
-  const [ownerResponse, setOwnerResponse] = useState("");
-  const [savedOwnerResponse, setSavedOwnerResponse] = useState("");
-  const [lastStatusUpdate, setLastStatusUpdate] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const [activeSection, setActiveSection] = useHashSection(SECTIONS);
   const isBusiness = user?.role === "business";
-  const { getById } = usePlacesCatalog();
+  const orgs = useOrganizations();
+  const orgId = orgs.active?.organizationId;
+
+  const venuesQuery = useQuery({
+    queryKey: ["my-venues", user?.id],
+    queryFn: async () => (await apiClient.getMyPlaces()).places.filter(isVenue),
+    enabled: isBusiness,
+  });
+  // Venues of the organization being worked on (all of them for single-org accounts).
+  const venues = useMemo(
+    () =>
+      (venuesQuery.data ?? []).filter(
+        (v) => !orgId || !v.organizationId || v.organizationId === orgId,
+      ),
+    [venuesQuery.data, orgId],
+  );
+  const listings = useMemo(
+    () => businessListings.filter((l) => !orgId || !l.organizationId || l.organizationId === orgId),
+    [businessListings, orgId],
+  );
+
+  const [venueId, setVenueId] = useState<string | null>(null);
+  const listing: BusinessListing | undefined =
+    listings.find((l) => l.placeId === venueId) ?? listings[0];
+  const venue = venues.find((v) => v.id === listing?.placeId);
+  useEffect(() => {
+    if (listing && listing.placeId !== venueId) setVenueId(listing.placeId);
+  }, [listing, venueId]);
 
   if (!isBusiness) {
     return (
       <PortalAccessGate
         brand="Business"
         title="Business dashboard"
-        description="A separate owner workspace for managing listings, live status, customer signals, and venue performance."
+        description="Manage your venues, prices, live status and team."
         loginTo="/login"
         loginLabel="Sign in"
         icon={Store}
@@ -60,411 +94,422 @@ function BusinessPage() {
     );
   }
 
-  const listing = businessListings[0];
-  const place = listing ? getById(listing.placeId) : null;
-  const conversion = listing && listing.views > 0 ? Math.round((listing.navigations / listing.views) * 100) : 0;
+  const totals = listings.reduce(
+    (acc, l) => ({
+      views: acc.views + l.views,
+      navigations: acc.navigations + l.navigations,
+      checkIns: acc.checkIns + l.checkIns,
+    }),
+    { views: 0, navigations: 0, checkIns: 0 },
+  );
+  const conversion = totals.views > 0 ? Math.round((totals.navigations / totals.views) * 100) : 0;
+  const pendingVenues = venues.filter((v) => v.status === "pending").length;
+  const unpricedVenues = venues.filter((v) => !(v.prices?.length ?? 0)).length;
+
+  const navItems: PortalNavItem[] = [
+    { label: "Overview", href: "#overview", icon: BarChart3 },
+    { label: "Live status", href: "#live-status", icon: RadioTower },
+    { label: "Venues", href: "#venues", icon: Store, badge: pendingVenues },
+    { label: "Prices", href: "#prices", icon: Banknote, badge: unpricedVenues },
+    { label: "Team", href: "#team", icon: Users },
+    { label: "Account", href: "#account", icon: Settings },
+  ];
+  const current = navItems.find((n) => n.href === activeSection) ?? navItems[0];
 
   const handleSignOut = () => {
     signOut();
     toast.success("Signed out");
   };
 
-  const updateLiveStatus = (patch: Parameters<typeof updateBusinessListing>[1]) => {
+  const refreshVenues = () => {
+    void queryClient.invalidateQueries({ queryKey: ["my-venues"] });
+    void queryClient.invalidateQueries({ queryKey: ["places-catalog"] });
+    void syncFromApi();
+  };
+
+  const venuePicker =
+    listings.length > 1 ? (
+      <select
+        value={listing?.placeId}
+        onChange={(e) => setVenueId(e.target.value)}
+        aria-label="Venue"
+        className="h-10 rounded-xl border border-[var(--pc-border)] bg-white px-3 text-sm font-medium"
+      >
+        {listings.map((l) => (
+          <option key={l.placeId} value={l.placeId}>
+            {venues.find((v) => v.id === l.placeId)?.name ?? l.placeId}
+          </option>
+        ))}
+      </select>
+    ) : null;
+
+  const overview = (
+    <div className="space-y-6">
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Profile views" value={totals.views} icon={Eye} />
+        <Stat label="Directions started" value={totals.navigations} icon={Navigation} />
+        <Stat label="Check-ins" value={totals.checkIns} icon={CheckCircle2} />
+        <Stat label="Views → directions" value={`${conversion}%`} icon={Gauge} />
+      </section>
+
+      <section className={`${card} p-5`}>
+        <h2 className="text-base font-semibold">To do</h2>
+        <ul className="mt-3 divide-y divide-[var(--pc-border-soft)]">
+          <TodoRow
+            done={venues.length > 0}
+            title={
+              venues.length > 0
+                ? `${venues.length} venue${venues.length === 1 ? "" : "s"} listed`
+                : "Add your first venue"
+            }
+            onClick={() => setActiveSection("#venues")}
+          />
+          <TodoRow
+            done={venues.length > 0 && unpricedVenues === 0}
+            title={
+              unpricedVenues > 0
+                ? `${unpricedVenues} venue${unpricedVenues === 1 ? " has" : "s have"} no prices yet`
+                : "Every venue has prices"
+            }
+            detail="Listings with prices show up in budget searches and trip plans."
+            onClick={() => setActiveSection("#prices")}
+          />
+          <TodoRow
+            done={pendingVenues === 0}
+            title={
+              pendingVenues > 0
+                ? `${pendingVenues} venue${pendingVenues === 1 ? "" : "s"} waiting for review`
+                : "Nothing waiting for review"
+            }
+            onClick={() => setActiveSection("#venues")}
+          />
+          <TodoRow
+            done={!!listing}
+            title={
+              listing
+                ? `Live status: ${listing.isOpen ? "open" : "closed"}, ${listing.crowd}`
+                : "Set your live status"
+            }
+            detail="Update it when things change so visitors aren't surprised."
+            onClick={() => setActiveSection("#live-status")}
+          />
+        </ul>
+      </section>
+
+      {listings.length > 0 && (
+        <section className={`${card} overflow-x-auto p-5`}>
+          <h2 className="text-base font-semibold">By venue</h2>
+          <table className="mt-3 w-full min-w-[32rem] text-sm">
+            <thead className="text-left text-xs text-[var(--pc-text-3)]">
+              <tr>
+                <th className="py-2 font-medium">Venue</th>
+                <th className="py-2 text-right font-medium">Views</th>
+                <th className="py-2 text-right font-medium">Directions</th>
+                <th className="py-2 text-right font-medium">Check-ins</th>
+                <th className="py-2 text-right font-medium">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--pc-border-soft)]">
+              {listings.map((l) => {
+                const v = venues.find((x) => x.id === l.placeId);
+                return (
+                  <tr key={l.placeId}>
+                    <td className="py-2.5 font-medium">
+                      <Link
+                        to="/places/$id"
+                        params={{ id: l.placeId }}
+                        className="hover:text-primary"
+                      >
+                        {v?.name ?? l.placeId}
+                      </Link>
+                    </td>
+                    <td className="py-2.5 text-right tabular-nums">{l.views.toLocaleString()}</td>
+                    <td className="py-2.5 text-right tabular-nums">
+                      {l.navigations.toLocaleString()}
+                    </td>
+                    <td className="py-2.5 text-right tabular-nums">
+                      {l.checkIns.toLocaleString()}
+                    </td>
+                    <td className="py-2.5 text-right">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${l.isOpen ? "bg-[#e9f5ef] text-[#2f7d62]" : "bg-[var(--pc-hover)] text-[var(--pc-text-2)]"}`}
+                      >
+                        {l.isOpen ? "Open" : "Closed"}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </section>
+      )}
+    </div>
+  );
+
+  const update = (
+    patch: Partial<Pick<BusinessListing, "isOpen" | "crowd" | "powerStatus" | "wifiStatus">>,
+  ) => {
     if (!listing) return;
+    if (!orgs.canEdit) {
+      toast.error("Your role can't change live status");
+      return;
+    }
     updateBusinessListing(listing.placeId, patch);
-    setLastStatusUpdate(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
     toast.success("Live status updated");
   };
 
-  const toggleTask = (taskId: string) => {
-    setCompletedTaskIds((current) => {
-      const next = new Set(current);
-      if (next.has(taskId)) next.delete(taskId);
-      else next.add(taskId);
-      return next;
-    });
-  };
-
-  const listings = (
-    <div className={`${dashboardCard} p-5 md:p-6`} id="listings">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-            Listing management
-          </p>
-          <h2 className="mt-1 font-display text-xl font-bold">Your venues</h2>
-        </div>
-        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-          Owner scope
-        </span>
-      </div>
-      <ManageListingsPanel mode="business" role="business" variant="web" />
-    </div>
-  );
-
-  const controls = (
-    <div className="grid gap-4 md:grid-cols-2">
-      <ToggleRow
-        label="Open now"
-        description="Show customers whether they can visit right now."
-        icon={RadioTower}
-        on={listing?.isOpen ?? false}
-        disabled={!listing}
-        onToggle={() => {
-          if (!listing) return;
-          updateLiveStatus({ isOpen: !listing.isOpen });
-        }}
-      />
-      <Field label="Crowd level" icon={Users}>
-        <select
-          value={listing?.crowd ?? "quiet"}
-          disabled={!listing}
-          onChange={(e) => {
-            if (!listing) return;
-            updateLiveStatus({
-              crowd: e.target.value as typeof listing.crowd,
-            });
-          }}
-          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm disabled:bg-slate-100"
-        >
-          <option value="quiet">Quiet</option>
-          <option value="lively">Lively</option>
-          <option value="packed">Packed</option>
-        </select>
-      </Field>
-      <Field label="Power" icon={Zap}>
-        <select
-          value={listing?.powerStatus ?? "unknown"}
-          disabled={!listing}
-          onChange={(e) => {
-            if (!listing) return;
-            updateLiveStatus({
-              powerStatus: e.target.value as typeof listing.powerStatus,
-            });
-          }}
-          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm disabled:bg-slate-100"
-        >
-          <option value="on">On</option>
-          <option value="off">Off</option>
-          <option value="unknown">Unknown</option>
-        </select>
-      </Field>
-      <Field label="WiFi" icon={Wifi}>
-        <select
-          value={listing?.wifiStatus ?? "unknown"}
-          disabled={!listing}
-          onChange={(e) => {
-            if (!listing) return;
-            updateLiveStatus({
-              wifiStatus: e.target.value as typeof listing.wifiStatus,
-            });
-          }}
-          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm disabled:bg-slate-100"
-        >
-          <option value="on">On</option>
-          <option value="off">Off</option>
-          <option value="unknown">Unknown</option>
-        </select>
-      </Field>
-      <button
-        type="button"
-        onClick={() => setActiveSection("#tasks")}
-        className="rounded-3xl border border-dashed border-slate-300 bg-white p-5 text-left text-sm text-slate-500"
-      >
-        <MessageSquare className="mb-3 h-5 w-5 text-slate-400" />
-        <span className="block font-semibold text-slate-900">Respond to guidance & reviews</span>
-        <span className="mt-1 block text-sm">Keep customer-facing answers and review replies organized.</span>
-      </button>
-    </div>
-  );
-
-  const dashboard = (
-    <div className="space-y-8">
-      {activeSection === "#overview" && (
-        <>
-          <section id="overview" className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(20rem,0.65fr)]">
-            <div className={`${dashboardCard} p-6`}>
-              <h2 className="text-xl font-semibold">{place?.name ?? "No venue yet"}</h2>
-              <div className="mt-5 flex flex-wrap gap-2">
-                <StatusPill label="Status" value={listing?.isOpen ? "Open now" : "Closed or unset"} />
-                <StatusPill label="Last update" value={lastStatusUpdate ?? "Not yet"} />
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveSection("#live-status")}
-                className="mt-6 inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:brightness-110"
-              >
-                Update live status
-              </button>
-            </div>
-
-            <div className={`${dashboardCard} p-6`}>
-              <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100">
-                  <Store className="h-5 w-5" />
-                </span>
-                <div>
-                  <p className="text-sm font-semibold">{user.name}</p>
-                  <p className="text-xs text-slate-500">{user.email}</p>
-                </div>
-              </div>
-              <div className="mt-5 rounded-2xl bg-slate-100 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Primary venue</p>
-                <p className="mt-1 font-semibold">{place?.name ?? "Create a venue to start"}</p>
-                {place && <p className="mt-1 text-sm text-slate-500">{place.neighborhood} · {place.tagline}</p>}
-              </div>
-            </div>
-          </section>
-
-          <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <DashboardMetric label="Views" value={listing?.views ?? 0} icon={Eye} />
-            <DashboardMetric label="Navigations" value={listing?.navigations ?? 0} icon={Navigation} />
-            <DashboardMetric label="Check-ins" value={listing?.checkIns ?? 0} icon={Users} />
-            <DashboardMetric label="Nav conversion" value={`${conversion}%`} icon={Gauge} />
-          </section>
-        </>
-      )}
-
-      {activeSection === "#live-status" && (
-      <section id="live-status" className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)]">
-        <div className={`${dashboardCard} p-5 md:p-6`}>
-          <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-            <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-              Live status
-            </p>
-            <h2 className="mt-1 font-display text-xl font-bold">Customer-facing signals</h2>
-            </div>
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-              Last updated: {lastStatusUpdate ?? "not yet"}
-            </span>
+  const liveStatus = !listing ? (
+    <Empty
+      title="No venue yet"
+      detail="Add a venue to set whether it's open, how busy it is, and power and Wi-Fi."
+      action={() => setActiveSection("#venues")}
+      actionLabel="Add a venue"
+    />
+  ) : (
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="space-y-3">
+        {venuePicker}
+        <div className={`${card} flex items-center justify-between gap-4 p-5`}>
+          <div>
+            <p className="font-semibold">Open now</p>
+            <p className="text-sm text-[var(--pc-text-3)]">Shown on your listing straight away.</p>
           </div>
-          {controls}
-        </div>
-
-        <div className={`${dashboardCard} overflow-hidden`}>
-          {place ? (
-            <>
-              <img src={place.image} alt="" className="aspect-video w-full object-cover" />
-              <div className="p-5">
-                <p className="font-display text-lg font-bold">{place.name}</p>
-                <p className="mt-1 text-sm text-slate-500">{place.neighborhood} · {place.tagline}</p>
-                <Link
-                  to="/places/$id"
-                  params={{ id: place.id }}
-                  className="mt-4 inline-flex rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
-                >
-                  View public listing
-                </Link>
-              </div>
-            </>
-          ) : (
-            <div className="p-6">
-              <p className="font-semibold">No active venue yet</p>
-              <p className="mt-2 text-sm leading-6 text-slate-500">
-                Create a business venue below to unlock live status controls and performance insights.
-              </p>
-            </div>
-          )}
-        </div>
-      </section>
-      )}
-
-      {activeSection === "#listings" && listings}
-
-      {activeSection === "#insights" && (
-      <section id="insights" className="grid gap-4 md:grid-cols-3">
-        <InsightCard title="Peak interest" value="Evenings" description="Best time to update live status and offers." />
-        <InsightCard title="Customer intent" value={`${listing?.navigations ?? 0} routes`} description="Navigation taps show visit intent." />
-        <InsightCard title="Listing health" value={place ? "Published" : "Needs setup"} description="Keep photos, hours, and status fresh." />
-      </section>
-      )}
-
-      {activeSection === "#tasks" && (
-      <section id="tasks" className={`${dashboardCard} p-5 md:p-6`}>
-        <div className="mb-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-            Owner tasks
-          </p>
-          <h2 className="mt-1 font-display text-xl font-bold">Recommended next steps</h2>
+          <Switch
+            checked={listing.isOpen}
+            onCheckedChange={(v) => update({ isOpen: v })}
+            disabled={!orgs.canEdit}
+          />
         </div>
         <div className="grid gap-3 md:grid-cols-3">
-          {[
-            ["status", "Update today status", "Keep open, crowd, power, and WiFi signals current."],
-            ["feedback", "Reply to feedback", "Respond to guidance requests and customer reviews."],
-            ["listing", "Improve listing", "Add venue details so customers know what to expect."],
-          ].map(([id, title, description]) => (
-            <button
-              key={title}
-              type="button"
-              onClick={() => toggleTask(id)}
-              className="rounded-2xl border border-slate-200 p-4 text-left hover:bg-slate-50"
-            >
-              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-600">
-                {completedTaskIds.has(id) ? "Done" : "Open"}
-              </span>
-              <p className="mt-3 font-semibold">{title}</p>
-              <p className="mt-2 text-sm leading-6 text-slate-500">{description}</p>
-            </button>
-          ))}
-        </div>
-        <div className="mt-5 rounded-2xl border border-slate-200 p-4">
-          <p className="font-semibold">Owner response notes</p>
-          <p className="mt-1 text-sm text-slate-500">
-            Draft a reusable response for customer questions and review follow-ups.
-          </p>
-          <textarea
-            value={ownerResponse}
-            onChange={(event) => setOwnerResponse(event.target.value)}
-            rows={4}
-            placeholder="Thanks for visiting. We are open today and happy to help..."
-            className="mt-4 w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-slate-300"
+          <Choice
+            label="How busy"
+            icon={Users}
+            value={listing.crowd}
+            options={[
+              ["quiet", "Quiet"],
+              ["lively", "Lively"],
+              ["packed", "Packed"],
+            ]}
+            onChange={(v) => update({ crowd: v as BusinessListing["crowd"] })}
+            disabled={!orgs.canEdit}
           />
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setSavedOwnerResponse(ownerResponse.trim());
-                toast.success("Owner response saved");
-              }}
-              className="rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
-            >
-              Save response
-            </button>
-            {savedOwnerResponse && (
-              <span className="text-xs font-semibold text-emerald-700">Saved and ready to reuse</span>
-            )}
-          </div>
+          <Choice
+            label="Power"
+            icon={Zap}
+            value={listing.powerStatus}
+            options={[
+              ["on", "On"],
+              ["off", "Off (outage)"],
+              ["unknown", "Not sure"],
+            ]}
+            onChange={(v) => update({ powerStatus: v as BusinessListing["powerStatus"] })}
+            disabled={!orgs.canEdit}
+          />
+          <Choice
+            label="Wi-Fi"
+            icon={Wifi}
+            value={listing.wifiStatus}
+            options={[
+              ["on", "Working"],
+              ["off", "Down"],
+              ["unknown", "Not sure"],
+            ]}
+            onChange={(v) => update({ wifiStatus: v as BusinessListing["wifiStatus"] })}
+            disabled={!orgs.canEdit}
+          />
         </div>
-      </section>
+      </div>
+      {venue && (
+        <Link
+          to="/places/$id"
+          params={{ id: venue.id }}
+          className={`${card} block p-5 transition hover:border-primary/40`}
+        >
+          <p className="text-xs text-[var(--pc-text-3)]">Public listing</p>
+          <p className="mt-1 font-semibold">{venue.name}</p>
+          <p className="text-sm text-[var(--pc-text-3)]">
+            {venue.neighborhood} · {venue.category}
+          </p>
+          <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary">
+            View as a visitor <ArrowRight className="h-4 w-4" />
+          </span>
+        </Link>
       )}
     </div>
   );
+
+  const sections: Record<(typeof SECTIONS)[number], React.ReactNode> = {
+    "#overview": overview,
+    "#live-status": liveStatus,
+    "#venues": (
+      <ManageListingsPanel
+        mode="business"
+        role="business"
+        variant="web"
+        onChanged={refreshVenues}
+      />
+    ),
+    "#prices": (
+      <div className={`${card} p-5`}>
+        <PriceManager places={venues} readOnly={!orgs.canEdit} />
+      </div>
+    ),
+    "#team": orgs.active ? (
+      <div className={`${card} p-5`}>
+        <TeamManager org={orgs.active} />
+      </div>
+    ) : (
+      <Empty
+        title="No organization"
+        detail="Your account isn't part of a business organization yet. An admin sets this up when approving your application."
+      />
+    ),
+    "#account": <AccountPanel onSignOut={handleSignOut} />,
+  };
 
   return (
     <PortalDashboardShell
       brand="Business"
-      title="Business dashboard"
-      subtitle={place?.name ?? "Manage venues, live status, and customer signals"}
+      title={activeSection === "#overview" ? `Hi, ${user.name.split(" ")[0]}` : current.label}
+      subtitle={orgs.active?.name}
       userName={user.name}
       userEmail={user.email}
       icon={Store}
-      navItems={businessNavItems}
+      navItems={navItems}
       activeHref={activeSection}
       onNavigate={(item) => setActiveSection(item.href)}
       onSignOut={handleSignOut}
       sidebarTheme="light"
       sidebarFooter={[{ label: "Back to site", to: "/", icon: Globe }]}
-      actions={
-        <>
-          <button
-            type="button"
-            onClick={() => {
-              void syncFromApi();
-              toast.success("Business dashboard refreshed");
-            }}
-            className="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            Refresh
-          </button>
-        </>
-      }
+      actions={<OrgSwitcher orgs={orgs} />}
     >
-      {dashboard}
+      {sections[activeSection as (typeof SECTIONS)[number]]}
     </PortalDashboardShell>
   );
 }
 
-function DashboardMetric({
+function Stat({
   label,
   value,
   icon: Icon,
 }: {
   label: string;
-  value: string | number;
+  value: number | string;
   icon: LucideIcon;
 }) {
   return (
-    <div className={`${dashboardCard} p-5`}>
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">{label}</p>
-        <Icon className="h-4 w-4 text-slate-400" />
+    <div className={`${card} flex items-center gap-3 p-4`}>
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+        <Icon className="h-5 w-5" />
+      </span>
+      <div>
+        <p className="text-2xl font-semibold tabular-nums">
+          {typeof value === "number" ? value.toLocaleString() : value}
+        </p>
+        <p className="text-xs text-[var(--pc-text-2)]">{label}</p>
       </div>
-      <p className="mt-4 font-display text-3xl font-bold tracking-tight">{value}</p>
     </div>
   );
 }
 
-function ToggleRow({
+function TodoRow({
+  done,
+  title,
+  detail,
+  onClick,
+}: {
+  done: boolean;
+  title: string;
+  detail?: string;
+  onClick: () => void;
+}) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onClick}
+        className="flex w-full items-center gap-3 py-3 text-left"
+      >
+        <span
+          className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${done ? "bg-[#e9f5ef] text-[#2f7d62]" : "bg-[#fbf3e4] text-[#a97620]"}`}
+        >
+          {done ? (
+            <CheckCircle2 className="h-4 w-4" />
+          ) : (
+            <span className="h-2 w-2 rounded-full bg-current" />
+          )}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium">{title}</span>
+          {detail && <span className="block text-xs text-[var(--pc-text-3)]">{detail}</span>}
+        </span>
+        <ArrowRight className="h-4 w-4 text-[var(--pc-text-3)]" />
+      </button>
+    </li>
+  );
+}
+
+function Choice({
   label,
-  description,
   icon: Icon,
-  on,
-  onToggle,
+  value,
+  options,
+  onChange,
   disabled,
 }: {
   label: string;
-  description: string;
   icon: LucideIcon;
-  on: boolean;
-  onToggle: () => void;
+  value: string;
+  options: [string, string][];
+  onChange: (v: string) => void;
   disabled?: boolean;
 }) {
   return (
-    <label className={`${dashboardCard} flex items-center justify-between gap-4 p-5`}>
-      <span className="flex items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100">
-          <Icon className="h-5 w-5 text-slate-500" />
-        </span>
-        <span>
-          <span className="block text-sm font-semibold">{label}</span>
-          <span className="mt-1 block text-xs text-slate-500">{description}</span>
-        </span>
-      </span>
-      <input type="checkbox" checked={on} onChange={onToggle} disabled={disabled} />
-    </label>
+    <div className={`${card} p-4`}>
+      <p className="mb-2 flex items-center gap-2 text-xs font-semibold text-[var(--pc-text-3)]">
+        <Icon className="h-4 w-4" /> {label}
+      </p>
+      <div className="flex gap-1 rounded-lg bg-[var(--pc-hover)] p-1">
+        {options.map(([v, text]) => (
+          <button
+            key={v}
+            type="button"
+            disabled={disabled}
+            onClick={() => onChange(v)}
+            aria-pressed={value === v}
+            className={`flex-1 rounded-md px-2 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
+              value === v ? "bg-white shadow-sm" : "text-[var(--pc-text-2)]"
+            }`}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
-function Field({
-  label,
-  icon: Icon,
-  children,
+function Empty({
+  title,
+  detail,
+  action,
+  actionLabel,
 }: {
-  label: string;
-  icon: LucideIcon;
-  children: React.ReactNode;
+  title: string;
+  detail: string;
+  action?: () => void;
+  actionLabel?: string;
 }) {
   return (
-    <div className={`${dashboardCard} p-5`}>
-      <div className="mb-3 flex items-center gap-2">
-        <Icon className="h-4 w-4 text-slate-400" />
-        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{label}</p>
-      </div>
-      {children}
-    </div>
-  );
-}
-
-function StatusPill({ label, value, dark }: { label: string; value: string; dark?: boolean }) {
-  return (
-    <div className={dark ? "rounded-2xl bg-white/10 px-4 py-3" : "rounded-2xl bg-slate-100 px-4 py-3"}>
-      <p className={dark ? "text-[10px] font-semibold uppercase tracking-wider text-white/50" : "text-[10px] font-semibold uppercase tracking-wider text-slate-500"}>
-        {label}
-      </p>
-      <p className={dark ? "mt-1 text-sm font-semibold text-white" : "mt-1 text-sm font-semibold"}>
-        {value}
-      </p>
-    </div>
-  );
-}
-
-function InsightCard({ title, value, description }: { title: string; value: string; description: string }) {
-  return (
-    <div className={`${dashboardCard} p-5`}>
-      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">{title}</p>
-      <p className="mt-3 font-display text-2xl font-bold">{value}</p>
-      <p className="mt-2 text-sm leading-6 text-slate-500">{description}</p>
+    <div className={`${card} flex flex-col items-center gap-2 p-10 text-center`}>
+      <p className="font-semibold">{title}</p>
+      <p className="max-w-md text-sm text-[var(--pc-text-3)]">{detail}</p>
+      {action && (
+        <button type="button" onClick={action} className="mt-2 font-semibold text-primary">
+          {actionLabel} →
+        </button>
+      )}
     </div>
   );
 }

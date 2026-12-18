@@ -1,9 +1,21 @@
 import { useCallback, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Plus, Pencil, ExternalLink } from "lucide-react";
+import { ExternalLink, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { apiClient, type ApiPlace, type CreatePlaceInput } from "@/lib/api-client";
+import {
+  ActionsTd,
+  DataTable,
+  TablePagination,
+  Td,
+  Th,
+  THead,
+  Tr,
+} from "@/components/portal/DataTable";
+import { EventEditorView } from "@/components/portal/EventEditorView";
+import { ListingFormDialog } from "@/components/portal/ListingFormDialog";
+import { usePaged } from "@/hooks/use-paged";
+import { apiClient, type ApiPlace } from "@/lib/api-client";
 import { webCard } from "@/components/web/layout";
 import type { UserRole } from "@/types/app";
 import { EVENT_CATEGORIES, PLACE_CATEGORIES } from "@/lib/categories";
@@ -12,7 +24,13 @@ type PortalMode = "admin" | "business" | "organizer" | "scout";
 
 const modeMeta: Record<
   PortalMode,
-  { listingLabel: string; createLabel: string; categories: readonly string[]; defaultCategory: string; kind?: "place" | "event" }
+  {
+    listingLabel: string;
+    createLabel: string;
+    categories: readonly string[];
+    defaultCategory: string;
+    kind?: "place" | "event";
+  }
 > = {
   admin: {
     listingLabel: "All listings",
@@ -58,17 +76,11 @@ export function ManageListingsPanel({
   const queryClient = useQueryClient();
   const [places, setPlaces] = useState<ApiPlace[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
-  const [editing, setEditing] = useState<ApiPlace | null>(null);
-  const [form, setForm] = useState<CreatePlaceInput>({
-    name: "",
-    neighborhood: "Bole",
-    category: meta.defaultCategory,
-    description: "",
-    kind: meta.kind,
-    eventDate: "",
-    eventPrice: "",
-  });
+  // null: closed; "new": creating; a place: editing it.
+  // Organizers get the event editor in place of the list; other modes use the dialog.
+  const [formTarget, setFormTarget] = useState<ApiPlace | "new" | null>(null);
+
+  const paged = usePaged(places);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -80,7 +92,9 @@ export function ManageListingsPanel({
           : mode === "organizer"
             ? list.filter((p) => p.kind === "event" || p.category.toLowerCase().includes("event"))
             : mode === "business"
-              ? list.filter((p) => p.kind !== "event" && !p.category.toLowerCase().includes("event"))
+              ? list.filter(
+                  (p) => p.kind !== "event" && !p.category.toLowerCase().includes("event"),
+                )
               : list,
       );
     } catch (err) {
@@ -94,61 +108,10 @@ export function ManageListingsPanel({
     void load();
   }, [load]);
 
-  const resetForm = () => {
-    setForm({
-      name: "",
-      neighborhood: "Bole",
-      category: meta.defaultCategory,
-      description: "",
-      kind: meta.kind,
-      eventDate: "",
-      eventPrice: "",
-    });
-    setEditing(null);
-    setShowForm(false);
-  };
-
-  const startEdit = (p: ApiPlace) => {
-    setEditing(p);
-    setForm({
-      name: p.name,
-      neighborhood: p.neighborhood,
-      category: p.category,
-      description: p.description ?? "",
-      kind: p.kind,
-      eventDate: p.eventDate ?? "",
-      eventPrice: p.eventPrice ?? "",
-    });
-    setShowForm(true);
-  };
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.name.trim()) {
-      toast.error("Name is required");
-      return;
-    }
-    try {
-      if (editing) {
-        await apiClient.updatePlace(editing.id, form);
-        toast.success("Listing updated");
-      } else {
-        const { place } = await apiClient.createPlace(form);
-        toast.success(
-          place.status === "pending"
-            ? "Submitted for admin review"
-            : role === "organizer"
-              ? "Event published"
-              : "Listing published",
-        );
-      }
-      resetForm();
-      await load();
-      void queryClient.invalidateQueries({ queryKey: ["places-catalog"] });
-      onChanged?.();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Save failed");
-    }
+  const onSaved = () => {
+    void load();
+    void queryClient.invalidateQueries({ queryKey: ["places-catalog"] });
+    onChanged?.();
   };
 
   const approve = async (id: string) => {
@@ -164,19 +127,22 @@ export function ManageListingsPanel({
   };
 
   const card = variant === "web" ? webCard : "rounded-2xl bg-card p-4 ring-1 ring-border";
-  const isEventForm =
-    meta.kind === "event" || form.category.toLowerCase().includes("event");
+
+  if (mode === "organizer" && formTarget !== null) {
+    return (
+      <EventEditorView target={formTarget} onBack={() => setFormTarget(null)} onSaved={onSaved} />
+    );
+  }
 
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-lg font-bold text-[var(--web-brown-dark)]">{meta.listingLabel}</h2>
+        <h2 className="font-display text-lg font-bold text-[var(--web-brown-dark)]">
+          {meta.listingLabel}
+        </h2>
         <button
           type="button"
-          onClick={() => {
-            resetForm();
-            setShowForm(true);
-          }}
+          onClick={() => setFormTarget("new")}
           className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
         >
           <Plus className="h-4 w-4" />
@@ -184,89 +150,14 @@ export function ManageListingsPanel({
         </button>
       </div>
 
-      {showForm && (
-        <form onSubmit={submit} className={`${card} space-y-3 p-4`}>
-          <p className="text-sm font-semibold">{editing ? "Edit listing" : meta.createLabel}</p>
-          <input
-            value={form.name}
-            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-            placeholder="Name"
-            required
-            className="w-full rounded-lg border border-[var(--web-border)] px-3 py-2 text-sm"
-          />
-          <input
-            value={form.neighborhood}
-            onChange={(e) => setForm((f) => ({ ...f, neighborhood: e.target.value }))}
-            placeholder="Neighborhood"
-            required
-            className="w-full rounded-lg border border-[var(--web-border)] px-3 py-2 text-sm"
-          />
-          {mode === "admin" && (
-            <select
-              value={form.kind ?? "place"}
-              onChange={(e) =>
-                setForm((f) => ({
-                  ...f,
-                  kind: e.target.value as "place" | "event",
-                  category: e.target.value === "event" ? "Event" : "Restaurant",
-                }))
-              }
-              className="w-full rounded-lg border border-[var(--web-border)] px-3 py-2 text-sm"
-            >
-              <option value="place">Venue</option>
-              <option value="event">Event</option>
-            </select>
-          )}
-          <select
-            value={form.category}
-            onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
-            className="w-full rounded-lg border border-[var(--web-border)] px-3 py-2 text-sm"
-          >
-            {meta.categories.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-          <textarea
-            value={form.description}
-            onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-            placeholder="Description"
-            rows={3}
-            className="w-full rounded-lg border border-[var(--web-border)] px-3 py-2 text-sm"
-          />
-          {isEventForm && (
-            <>
-              <input
-                value={form.eventDate}
-                onChange={(e) => setForm((f) => ({ ...f, eventDate: e.target.value }))}
-                placeholder="e.g. Sat · 17:00"
-                className="w-full rounded-lg border border-[var(--web-border)] px-3 py-2 text-sm"
-              />
-              <input
-                value={form.eventPrice}
-                onChange={(e) => setForm((f) => ({ ...f, eventPrice: e.target.value }))}
-                placeholder="e.g. 300 ETB"
-                className="w-full rounded-lg border border-[var(--web-border)] px-3 py-2 text-sm"
-              />
-            </>
-          )}
-          <div className="flex gap-2">
-            <button
-              type="submit"
-              className="rounded-full bg-foreground px-4 py-2 text-xs font-semibold text-background"
-            >
-              {editing ? "Save changes" : "Publish"}
-            </button>
-            <button
-              type="button"
-              onClick={resetForm}
-              className="rounded-full px-4 py-2 text-xs font-semibold ring-1 ring-[var(--web-border)]"
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
+      {mode !== "organizer" && (
+        <ListingFormDialog
+          open={formTarget !== null}
+          onClose={() => setFormTarget(null)}
+          place={formTarget === "new" ? null : formTarget}
+          mode={mode}
+          onSaved={onSaved}
+        />
       )}
 
       {loading ? (
@@ -276,50 +167,63 @@ export function ManageListingsPanel({
           No listings yet. Create your first {mode === "organizer" ? "event" : "place"}.
         </p>
       ) : (
-        <ul className="space-y-2">
-          {places.map((p) => (
-            <li key={p.id} className={`${card} flex flex-wrap items-center justify-between gap-3 p-4`}>
-              <div>
-                <p className="font-semibold text-[var(--web-brown-dark)]">{p.name}</p>
-                <p className="text-xs text-[var(--web-muted)]">
-                  {p.neighborhood} · {p.category}
-                  {p.status === "pending" && (
-                    <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-amber-800">
-                      Pending review
-                    </span>
-                  )}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {mode === "admin" && p.status === "pending" && (
-                  <button
-                    type="button"
-                    onClick={() => void approve(p.id)}
-                    className="rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground"
-                  >
-                    Approve
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => startEdit(p)}
-                  className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-[var(--web-border)]"
-                >
-                  <Pencil className="h-3 w-3" /> Edit
-                </button>
-                {p.status === "active" && (
-                  <Link
-                    to="/places/$id"
-                    params={{ id: p.id }}
-                    className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold text-[var(--web-tan)]"
-                  >
-                    <ExternalLink className="h-3 w-3" /> View
-                  </Link>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
+        <div>
+          <DataTable className="rounded-xl border border-[var(--web-border)]">
+            <THead>
+              <Th>Name</Th>
+              <Th>Neighborhood</Th>
+              <Th className="hidden sm:table-cell">Category</Th>
+              <Th>Status</Th>
+              <Th className="text-right">Actions</Th>
+            </THead>
+            <tbody>
+              {paged.pageItems.map((p) => (
+                <Tr key={p.id}>
+                  <Td className="font-semibold text-[var(--web-brown-dark)]">{p.name}</Td>
+                  <Td className="text-[var(--web-muted)]">{p.neighborhood}</Td>
+                  <Td className="hidden text-[var(--web-muted)] sm:table-cell">{p.category}</Td>
+                  <Td>
+                    {p.status === "pending" ? (
+                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs whitespace-nowrap text-amber-800 dark:bg-amber-950/50 dark:text-amber-200">
+                        Pending review
+                      </span>
+                    ) : (
+                      <span className="text-xs capitalize text-[var(--web-muted)]">{p.status}</span>
+                    )}
+                  </Td>
+                  <ActionsTd>
+                    {mode === "admin" && p.status === "pending" && (
+                      <button
+                        type="button"
+                        onClick={() => void approve(p.id)}
+                        className="rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground"
+                      >
+                        Approve
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setFormTarget(p)}
+                      className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-[var(--web-border)]"
+                    >
+                      <Pencil className="h-3 w-3" /> Edit
+                    </button>
+                    {p.status === "active" && (
+                      <Link
+                        to="/places/$id"
+                        params={{ id: p.id }}
+                        className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold text-[var(--web-tan)]"
+                      >
+                        <ExternalLink className="h-3 w-3" /> View
+                      </Link>
+                    )}
+                  </ActionsTd>
+                </Tr>
+              ))}
+            </tbody>
+          </DataTable>
+          <TablePagination paged={paged} label="listings" />
+        </div>
       )}
     </section>
   );

@@ -1,5 +1,6 @@
 import { useI18n } from "@/i18n/context";
 import type { DiscoverFilters } from "@/types/app";
+import { SPEND_BANDS } from "@/lib/pricing";
 
 const chips = ["All", "Restaurants", "Cafés", "Events", "Hidden gems", "Open now"] as const;
 
@@ -46,7 +47,7 @@ export function DiscoverFiltersBar({
           on={filters.cashOnly}
           onToggle={() => onChange({ cashOnly: !filters.cashOnly })}
         />
-        {[1, 2, 3].map((level) => (
+        {SPEND_BANDS.map(({ band: level, short }) => (
           <button
             key={level}
             type="button"
@@ -59,7 +60,7 @@ export function DiscoverFiltersBar({
                 : "bg-secondary"
             }`}
           >
-            {"$".repeat(level)}
+            {short} ETB
           </button>
         ))}
         {(["quiet", "lively", "packed"] as const).map((v) => (

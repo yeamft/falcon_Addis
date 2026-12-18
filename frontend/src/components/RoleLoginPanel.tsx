@@ -82,7 +82,7 @@ export function RoleLoginPanel({
 
   const shellClass =
     variant === "web"
-      ? "mx-auto max-w-md rounded-2xl bg-white p-8 shadow-sm ring-1 ring-[var(--web-border)]"
+      ? "mx-auto max-w-md rounded-2xl bg-card p-8 text-card-foreground shadow-sm ring-1 ring-[var(--web-border)]"
       : "rounded-2xl bg-card p-6 ring-1 ring-border";
 
   return (
@@ -90,7 +90,9 @@ export function RoleLoginPanel({
       <div className={showHeader ? "mb-6 flex flex-col items-center text-center" : "hidden"}>
         <div
           className={`flex h-14 w-14 items-center justify-center rounded-2xl ${
-            variant === "web" ? "bg-[var(--web-olive)]/15 text-[var(--web-olive)]" : "bg-primary/10 text-primary"
+            variant === "web"
+              ? "bg-[var(--web-olive)]/15 text-[var(--web-olive)]"
+              : "bg-primary/10 text-primary"
           }`}
         >
           <Icon className="h-7 w-7" />
@@ -102,7 +104,9 @@ export function RoleLoginPanel({
         >
           {meta.title}
         </h2>
-        <p className={`mt-2 text-sm ${variant === "web" ? "text-[var(--web-muted)]" : "text-muted-foreground"}`}>
+        <p
+          className={`mt-2 text-sm ${variant === "web" ? "text-[var(--web-muted)]" : "text-muted-foreground"}`}
+        >
           {meta.description}
         </p>
       </div>
@@ -111,7 +115,7 @@ export function RoleLoginPanel({
         <div
           className={`mb-4 rounded-xl px-4 py-3 text-sm ${
             variant === "web"
-              ? "bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200"
+              ? "bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-100 dark:ring-emerald-800"
               : "bg-success/15 text-success-foreground"
           }`}
         >
@@ -148,7 +152,7 @@ export function RoleLoginPanel({
         <div
           className={`mb-4 rounded-xl px-4 py-3 text-sm ${
             variant === "web"
-              ? "bg-amber-50 text-amber-900 ring-1 ring-amber-200"
+              ? "bg-amber-50 text-amber-900 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-100 dark:ring-amber-800"
               : "bg-warning/15 text-warning-foreground"
           }`}
         >
@@ -169,7 +173,7 @@ export function RoleLoginPanel({
             autoComplete="username"
             className={
               variant === "web"
-                ? "w-full rounded-xl border border-[var(--web-border)] bg-white px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[var(--web-tan)]"
+                ? "w-full rounded-xl border border-[var(--web-border)] bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-[var(--web-tan)]"
                 : "w-full rounded-xl bg-secondary px-4 py-2.5 text-sm outline-none"
             }
           />
@@ -187,7 +191,7 @@ export function RoleLoginPanel({
             autoComplete="current-password"
             className={
               variant === "web"
-                ? "w-full rounded-xl border border-[var(--web-border)] bg-white px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[var(--web-tan)]"
+                ? "w-full rounded-xl border border-[var(--web-border)] bg-background px-4 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-[var(--web-tan)]"
                 : "w-full rounded-xl bg-secondary px-4 py-2.5 text-sm outline-none"
             }
           />

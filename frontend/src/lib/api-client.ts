@@ -11,6 +11,76 @@ export interface ApiUser {
   email: string;
   role: UserRole;
   neighborhood?: string;
+  /** Organizations (tenants) the user belongs to. */
+  organizations?: ApiMembership[];
+}
+
+/** A user as the admin directory lists them. */
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  neighborhood?: string;
+  phone?: string;
+  scoutPoints: number;
+  lastLoginAt?: string;
+  createdAt: string;
+}
+
+export type MemberRole = "owner" | "admin" | "editor" | "viewer";
+
+export interface ApiMembership {
+  organizationId: string;
+  slug: string;
+  name: string;
+  type: "business" | "organizer";
+  role: MemberRole;
+}
+
+export interface ApiOrganization {
+  id: string;
+  slug: string;
+  name: string;
+  type: "business" | "organizer";
+  phone?: string;
+  neighborhood?: string;
+  suspended: boolean;
+  createdAt: string;
+}
+
+export interface AdminOrganization extends ApiOrganization {
+  members: number;
+  listings: number;
+}
+
+export interface ApiMember {
+  userId: string;
+  name: string;
+  email: string;
+  role: MemberRole;
+  joinedAt: string;
+}
+
+export interface ApiAuditEntry {
+  id: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  actorId?: string;
+  actorName?: string;
+  createdAt: string;
+}
+
+/** An error from the API, with the HTTP status and the server's error code. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+    public code?: string,
+  ) {
+    super(message);
+  }
 }
 
 export interface ApiReport {
@@ -68,7 +138,7 @@ export interface ApiRoleApplication {
 }
 
 export type ApiPlaceKind = "place" | "event";
-export type ApiPlaceStatus = "active" | "pending";
+export type ApiPlaceStatus = "active" | "pending" | "archived";
 
 export type PricingType =
   | "FREE"
@@ -133,12 +203,86 @@ export interface ApiPlace {
   kind?: ApiPlaceKind;
   description?: string;
   ownerId?: string;
+  /** Organization (tenant) that manages the listing. */
+  organizationId?: string;
   status?: ApiPlaceStatus;
+  latitude?: number;
+  longitude?: number;
   eventDate?: string;
   eventPrice?: string;
+  visibility?: "public" | "unlisted";
+  /** Image URLs; the first is the cover. */
+  images?: string[];
+  tags?: string[];
+  startsAt?: string;
+  endsAt?: string;
+  venueName?: string;
+  address?: string;
+  city?: string;
+  country?: string;
+  mapUrl?: string;
+  capacity?: number;
+  minAge?: number;
+  maxAge?: number;
+  /** Events only, on the single-place endpoint. */
+  ticketTypes?: ApiTicketType[];
   prices?: PlacePrice[];
+  /** Average review rating; null until the first review. */
+  rating?: number | null;
+  reviewCount?: number;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface ApiReview {
+  id: string;
+  placeId: string;
+  userId: string;
+  author: string;
+  text: string;
+  rating: number;
+  createdAt: string;
+}
+
+export type WaveTrigger = "default" | "date" | "sell_out";
+
+export interface ApiTicketWave {
+  id: string;
+  name: string;
+  description?: string;
+  price: number;
+  currency: string;
+  quantity: number;
+  maxPerOrder?: number;
+  trigger: WaveTrigger;
+  startsAt?: string;
+  sold: number;
+}
+
+export interface ApiTicketType {
+  id: string;
+  name: string;
+  description?: string;
+  waves: ApiTicketWave[];
+  /** The wave on sale now; null when sold out. */
+  currentWaveId: string | null;
+}
+
+/** What the ticket editor sends: ids are kept for existing items, left out for new ones. */
+export interface TicketTypeInput {
+  id?: string;
+  name: string;
+  description?: string;
+  waves: {
+    id?: string;
+    name: string;
+    description?: string;
+    price: number;
+    quantity: number;
+    maxPerOrder?: number | null;
+    trigger: WaveTrigger;
+    startsAt?: string | null;
+  }[];
 }
 
 export interface CreatePlaceInput {
@@ -149,6 +293,27 @@ export interface CreatePlaceInput {
   kind?: ApiPlaceKind;
   eventDate?: string;
   eventPrice?: string;
+  latitude?: number;
+  longitude?: number;
+  visibility?: "public" | "unlisted";
+  images?: string[];
+  tags?: string[];
+  startsAt?: string | null;
+  endsAt?: string | null;
+  venueName?: string | null;
+  address?: string | null;
+  city?: string | null;
+  country?: string | null;
+  mapUrl?: string | null;
+  capacity?: number | null;
+  minAge?: number | null;
+  maxAge?: number | null;
+}
+
+/** Fields only admins may change on an existing listing. */
+export interface AdminPlacePatch extends Partial<CreatePlaceInput> {
+  status?: ApiPlaceStatus;
+  organizationId?: string | null;
 }
 
 const demoCredentials: Record<
@@ -186,11 +351,28 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   const response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ message: response.statusText }));
-    throw new Error(error.message ?? "API request failed");
+    const body = await response.json().catch(() => ({ message: response.statusText }));
+    // A rejected token means the session ended (expired or signed out elsewhere).
+    if (response.status === 401 && token && body.code === "invalid_token") setApiToken(null);
+    throw new ApiError(
+      validationMessage(body) ?? body.message ?? "Request failed",
+      response.status,
+      body.code,
+    );
   }
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
+}
+
+/** The first field error from a validation response, e.g. "password: Use at least 8 characters". */
+function validationMessage(body: {
+  code?: string;
+  issues?: { fieldErrors?: Record<string, string[]>; formErrors?: string[] };
+}): string | null {
+  if (body.code !== "validation" || !body.issues) return null;
+  const [field, messages] = Object.entries(body.issues.fieldErrors ?? {})[0] ?? [];
+  if (field && messages?.[0]) return `${field}: ${messages[0]}`;
+  return body.issues.formErrors?.[0] ?? null;
 }
 
 export async function checkApiHealth(): Promise<boolean> {
@@ -255,14 +437,62 @@ export const apiClient = {
 
   signOut: () => setApiToken(null),
 
-  getPlaces: () => request<{ places: ApiPlace[] }>("/places"),
+  /** Every active place, following the API's pages (capped as a safety net). */
+  getPlaces: async () => {
+    const places: ApiPlace[] = [];
+    let cursor: string | null = null;
+    for (let page = 0; page < 20; page++) {
+      const query: string = cursor
+        ? `?limit=500&cursor=${encodeURIComponent(cursor)}`
+        : "?limit=500";
+      const res: { places: ApiPlace[]; nextCursor?: string | null } = await request(
+        `/places${query}`,
+      );
+      places.push(...res.places);
+      cursor = res.nextCursor ?? null;
+      if (!cursor) break;
+    }
+    return { places };
+  },
+  /** One place with its prices and latest reviews. */
+  getPlace: (id: string) =>
+    request<{ place: ApiPlace; reviews: ApiReview[] }>(`/places/${encodeURIComponent(id)}`),
 
   getMyPlaces: () => request<{ places: ApiPlace[] }>("/places/mine"),
+
+  // ── Organizations (tenants) ──
+  getMyOrganizations: () => request<{ organizations: ApiMembership[] }>("/me/organizations"),
+  getOrganization: (orgId: string) =>
+    request<{ organization: ApiOrganization }>(`/organizations/${orgId}`),
+  updateOrganization: (
+    orgId: string,
+    patch: { name?: string; phone?: string; neighborhood?: string },
+  ) =>
+    request<{ organization: ApiOrganization }>(`/organizations/${orgId}`, {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    }),
+  getOrganizationMembers: (orgId: string) =>
+    request<{ members: ApiMember[] }>(`/organizations/${orgId}/members`),
+  addOrganizationMember: (orgId: string, email: string, role: MemberRole) =>
+    request<{ members: ApiMember[] }>(`/organizations/${orgId}/members`, {
+      method: "POST",
+      body: JSON.stringify({ email, role }),
+    }),
+  changeMemberRole: (orgId: string, userId: string, role: MemberRole) =>
+    request<{ members: ApiMember[] }>(`/organizations/${orgId}/members/${userId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ role }),
+    }),
+  removeMember: (orgId: string, userId: string) =>
+    request<void>(`/organizations/${orgId}/members/${userId}`, { method: "DELETE" }),
+  getOrganizationAudit: (orgId: string) =>
+    request<{ entries: ApiAuditEntry[] }>(`/organizations/${orgId}/audit`),
 
   createPlace: (input: CreatePlaceInput) =>
     request<{ place: ApiPlace }>("/places", { method: "POST", body: JSON.stringify(input) }),
 
-  updatePlace: (id: string, input: Partial<CreatePlaceInput>) =>
+  updatePlace: (id: string, input: AdminPlacePatch) =>
     request<{ place: ApiPlace }>(`/places/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
 
   getPlacePrices: (placeId: string) =>
@@ -296,6 +526,16 @@ export const apiClient = {
   getBusinessListings: () => request<{ listings: BusinessListing[] }>("/business/listings"),
 
   getAdminDashboard: () => request<AdminDashboardData>("/admin/dashboard"),
+  getAdminOrganizations: () =>
+    request<{ organizations: AdminOrganization[] }>("/admin/organizations"),
+  suspendOrganization: (orgId: string) =>
+    request<{ organization: ApiOrganization }>(`/admin/organizations/${orgId}/suspend`, {
+      method: "POST",
+    }),
+  unsuspendOrganization: (orgId: string) =>
+    request<{ organization: ApiOrganization }>(`/admin/organizations/${orgId}/unsuspend`, {
+      method: "POST",
+    }),
 
   resolveReport: (reportId: string) =>
     request<{ report: ApiReport }>(`/admin/reports/${reportId}/resolve`, { method: "POST" }),
@@ -314,6 +554,85 @@ export const apiClient = {
 
   updateBusinessListing: (placeId: string, patch: Record<string, unknown>) =>
     request(`/business/listings/${placeId}`, { method: "PATCH", body: JSON.stringify(patch) }),
+
+  getAdminUsers: (params: { q?: string; role?: UserRole; limit?: number; cursor?: string }) => {
+    const query = new URLSearchParams();
+    for (const [k, v] of Object.entries(params))
+      if (v !== undefined && v !== "") query.set(k, String(v));
+    return request<{ users: AdminUser[]; nextCursor: string | null }>(`/admin/users?${query}`);
+  },
+
+  changeUserRole: (userId: string, role: UserRole) =>
+    request<{ user: AdminUser }>(`/admin/users/${userId}/role`, {
+      method: "PATCH",
+      body: JSON.stringify({ role }),
+    }),
+
+  revokeUserSessions: (userId: string) =>
+    request<void>(`/admin/users/${userId}/revoke-sessions`, { method: "POST" }),
+
+  getTickets: (placeId: string) =>
+    request<{ ticketTypes: ApiTicketType[] }>(`/places/${encodeURIComponent(placeId)}/tickets`),
+
+  saveTickets: (placeId: string, ticketTypes: TicketTypeInput[]) =>
+    request<{ ticketTypes: ApiTicketType[] }>(`/places/${encodeURIComponent(placeId)}/tickets`, {
+      method: "PUT",
+      body: JSON.stringify({ ticketTypes }),
+    }),
+
+  /** Uploads one image (JPEG, PNG or WebP, up to 5 MB) and returns its URL. */
+  uploadImage: async (file: File) => {
+    const token = getApiToken();
+    const response = await fetch(`${API_BASE_URL}/uploads`, {
+      method: "POST",
+      headers: {
+        "Content-Type": file.type,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: file,
+    });
+    const body = await response.json().catch(() => ({ message: response.statusText }));
+    if (!response.ok)
+      throw new ApiError(body.message ?? "Upload failed", response.status, body.code);
+    return body as { url: string; path: string };
+  },
+
+  rejectPlace: (id: string, note?: string) =>
+    request<{ place: ApiPlace }>(`/admin/places/${encodeURIComponent(id)}/reject`, {
+      method: "POST",
+      body: JSON.stringify({ note: note || undefined }),
+    }),
+
+  deletePlace: (id: string) =>
+    request<void>(`/admin/places/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
+  createBounty: (input: {
+    title: string;
+    neighborhood: string;
+    reward: number;
+    placeId?: string;
+  }) =>
+    request<{ bounty: BountyTask }>("/admin/bounties", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+
+  cancelBounty: (id: string) => request<void>(`/admin/bounties/${id}`, { method: "DELETE" }),
+
+  getAdminReviews: (params: { q?: string; limit?: number; cursor?: string }) => {
+    const query = new URLSearchParams();
+    for (const [k, v] of Object.entries(params))
+      if (v !== undefined && v !== "") query.set(k, String(v));
+    return request<{ reviews: ApiReview[]; nextCursor: string | null }>(`/admin/reviews?${query}`);
+  },
+
+  deleteReview: (id: string) => request<void>(`/admin/reviews/${id}`, { method: "DELETE" }),
+
+  rejectSubmission: (submissionId: string, note?: string) =>
+    request(`/admin/submissions/${submissionId}/reject`, {
+      method: "POST",
+      body: JSON.stringify({ note: note || undefined }),
+    }),
 
   approveSubmission: (submissionId: string) =>
     request(`/admin/submissions/${submissionId}/approve`, { method: "POST" }),

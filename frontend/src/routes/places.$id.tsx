@@ -1,34 +1,37 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo } from "react";
 import {
   ArrowLeft,
-  Star,
-  ShieldCheck,
-  MapPin,
-  Clock,
-  Users,
-  Navigation,
   Bookmark,
-  Share2,
-  AlertTriangle,
+  CalendarDays,
   CheckCircle2,
-  ChevronDown,
+  Clock,
   Download,
+  MapPin,
+  Navigation,
   Route as RouteIcon,
+  Share2,
+  ShieldCheck,
+  Star,
 } from "lucide-react";
+import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
+import { PlaceDetailExtras } from "@/components/place/PlaceDetailExtras";
+import { PlacePriceList } from "@/components/place/PlacePriceList";
+import { PlaceReviews } from "@/components/place/PlaceReviews";
+import { ReportIssueForm } from "@/components/place/ReportIssueForm";
 import { PlaceDetailWeb } from "@/components/web/PlaceDetailWeb";
 import { ResponsiveLayout, WebPageShell } from "@/components/web/layout";
-import { usePlacesCatalog } from "@/lib/places-catalog";
-import { PlaceDetailExtras } from "@/components/place/PlaceDetailExtras";
-import { enrichPlace } from "@/lib/enrich-place";
-import { sharePlace, shareTelegram, shareWhatsApp } from "@/lib/share";
 import { useAppStore } from "@/hooks/use-app-store";
 import { useI18n } from "@/i18n/context";
-import { toast } from "sonner";
-import { isRated, ratingText } from "@/lib/rating";
+import { BRAND } from "@/lib/brand";
 import { TYPE_LABEL } from "@/lib/categories";
-import { fromPriceLabel } from "@/lib/pricing";
+import type { Destination } from "@/lib/mock-data";
+import { curatedDetails, googleMapsHref } from "@/lib/place-details";
+import { usePlaceReviews } from "@/lib/place-reviews";
+import { usePlacesCatalog } from "@/lib/places-catalog";
+import { placePriceLabel } from "@/lib/pricing";
+import { sharePlace, shareTelegram, shareWhatsApp } from "@/lib/share";
 
 export const Route = createFileRoute("/places/$id")({
   component: PlaceDetail,
@@ -36,49 +39,37 @@ export const Route = createFileRoute("/places/$id")({
 
 function PlaceDetail() {
   const { id } = Route.useParams();
-  const navigate = useNavigate();
   const { getById } = usePlacesCatalog();
   const d = getById(id);
-  const {
-    user,
-    savedPlaceIds,
-    trips,
-    toggleSave,
-    addReview,
-    reviews,
-    markVisited,
-    checkIn,
-    addStopToTrip,
-    createTrip,
-    cacheOffline,
-    offlinePlaceIds,
-    reportIssue,
-  } = useAppStore();
-  const { t } = useI18n();
-  const [reviewText, setReviewText] = useState("");
-  const [reviewRating, setReviewRating] = useState(5);
-  const [showReviews, setShowReviews] = useState(false);
 
   useEffect(() => {
-    if (d) markVisited(d.id);
-  }, [d?.id, markVisited]);
+    if (d) document.title = `${d.name} — ${BRAND}`;
+  }, [d]);
 
   if (!d) {
     return (
       <ResponsiveLayout
         web={
           <WebPageShell title="Place not found">
-            <Link to="/" className="text-[var(--web-tan)]">
-              ← Back to discover
-            </Link>
+            <div className="web-card p-12 text-center">
+              <p className="font-semibold text-[var(--web-brown-dark)]">
+                We couldn't find this place
+              </p>
+              <p className="mt-1 text-sm text-[var(--web-muted)]">
+                It may have been removed or the link is wrong.
+              </p>
+              <Link to="/places" className="web-btn-primary mt-6 inline-flex">
+                Browse places
+              </Link>
+            </div>
           </WebPageShell>
         }
         mobile={
           <AppShell>
             <div className="p-8 text-center">
-              <p className="text-muted-foreground">Place not found.</p>
-              <Link to="/" className="mt-4 inline-block text-primary">
-                ← Back to discover
+              <p className="font-semibold">We couldn't find this place</p>
+              <Link to="/places" className="mt-4 inline-block text-primary">
+                Browse places
               </Link>
             </div>
           </AppShell>
@@ -87,18 +78,40 @@ function PlaceDetail() {
     );
   }
 
+  return <ResponsiveLayout web={<PlaceDetailWeb d={d} />} mobile={<PlaceDetailMobile d={d} />} />;
+}
+
+function PlaceDetailMobile({ d }: { d: Destination }) {
+  const navigate = useNavigate();
+  const {
+    savedPlaceIds,
+    trips,
+    toggleSave,
+    markVisited,
+    checkIn,
+    addStopToTrip,
+    createTrip,
+    cacheOffline,
+    offlinePlaceIds,
+  } = useAppStore();
+  const { t } = useI18n();
+  const { reviews, rating, reviewCount, refetch } = usePlaceReviews(d);
+  const details = useMemo(() => curatedDetails(d), [d]);
+
+  useEffect(() => {
+    markVisited(d.id);
+  }, [d.id, markVisited]);
+
+  const isSaved = savedPlaceIds.includes(d.id);
+  const isOffline = offlinePlaceIds.includes(d.id);
+  const price = placePriceLabel(d);
+  const showLiveInfo = !d.placeholderInfo;
   const difficultyLabel = {
     easy: "Easy to find",
     moderate: "A bit tricky to find",
     tricky: "Hard to find, use the guide",
   }[d.difficulty];
-  const place = enrichPlace(d);
-  const isSaved = savedPlaceIds.includes(d.id);
-  const isOffline = offlinePlaceIds.includes(d.id);
-  const placeReviews = reviews.filter((r) => r.placeId === d.id);
-  const mapsHref = `https://www.google.com/maps/search/?api=1&query=${d.lat},${d.lng}`;
 
-  const price = d.eventPrice ?? fromPriceLabel(d.prices) ?? "$".repeat(d.priceLevel);
   const goBack = () => {
     if (window.history.length > 1) window.history.back();
     else void navigate({ to: "/places" });
@@ -107,10 +120,10 @@ function PlaceDetail() {
     const tripId = trips[0]?.id;
     if (tripId) addStopToTrip(tripId, d.id);
     else void createTrip({ title: `Trip with ${d.name}`, stops: [{ placeId: d.id, order: 0 }] });
-    toast.success("Added to your trip");
+    toast.success(tripId ? `Added to ${trips[0].title}` : "Started a new trip");
   };
 
-  const mobile = (
+  return (
     <AppShell hideNav>
       {/* Photo */}
       <div className="relative">
@@ -137,36 +150,44 @@ function PlaceDetail() {
         </div>
       </div>
 
-      <div className="relative z-10 -mt-5 rounded-t-3xl bg-background px-5 pt-6 pb-28">
+      <div className="relative z-10 -mt-5 space-y-6 rounded-t-3xl bg-background px-5 pt-6 pb-28">
         {/* Summary */}
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {TYPE_LABEL[d.type]} · {d.neighborhood}
-        </p>
-        <h1 className="mt-1 font-display text-[26px] font-bold leading-tight">{d.name}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{d.tagline}</p>
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          <span className="inline-flex items-center gap-1 font-semibold">
-            <Star className="h-4 w-4 fill-warning text-warning" />
-            {ratingText(d)}
-            {isRated(d) && (
-              <span className="font-normal text-muted-foreground">
-                ({d.reviewCount.toLocaleString()})
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            {d.cuisine ?? TYPE_LABEL[d.type]} · {d.neighborhood}
+          </p>
+          <h1 className="mt-1 font-display text-[26px] font-bold leading-tight">{d.name}</h1>
+          {d.tagline && <p className="mt-1 text-sm text-muted-foreground">{d.tagline}</p>}
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <a href="#reviews" className="inline-flex items-center gap-1 font-semibold">
+              <Star className="h-4 w-4 fill-amber-500 text-amber-500" />
+              {reviewCount > 0 ? (
+                <>
+                  {rating.toFixed(1)}
+                  <span className="font-normal text-muted-foreground">
+                    ({reviewCount.toLocaleString()})
+                  </span>
+                </>
+              ) : (
+                <span className="font-normal text-muted-foreground">New</span>
+              )}
+            </a>
+            {showLiveInfo && d.type !== "event" && (
+              <span className={`font-semibold ${d.isOpen ? "text-success" : "text-destructive"}`}>
+                {d.isOpen ? "Open now" : "Closed"}
               </span>
             )}
-          </span>
-          <span className={`font-semibold ${d.isOpen ? "text-success" : "text-destructive"}`}>
-            {d.isOpen ? "Open now" : "Closed"}
-          </span>
-          {d.scoutVerified && (
-            <span className="inline-flex items-center gap-1 text-success">
-              <ShieldCheck className="h-4 w-4" /> Verified
-            </span>
-          )}
+            {d.scoutVerified && (
+              <span className="inline-flex items-center gap-1 text-success">
+                <ShieldCheck className="h-4 w-4" /> Verified
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Quick actions */}
-        <div className="mt-5 grid grid-cols-4 gap-2">
-          <QuickAction label="Directions" href={mapsHref}>
+        <div className="grid grid-cols-4 gap-2">
+          <QuickAction label="Directions" href={googleMapsHref(d)}>
             <MapPin className="h-5 w-5" />
           </QuickAction>
           <QuickAction label="Add to trip" onClick={addToTrip}>
@@ -192,26 +213,25 @@ function PlaceDetail() {
           </QuickAction>
         </div>
 
-        {d.type === "event" && d.eventDate && (
-          <section className="mt-5 rounded-2xl bg-primary/10 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-              {d.eventDate}
-            </p>
-            <p className="mt-1 font-display text-lg font-bold">{d.eventPrice}</p>
-            <p className="text-xs text-muted-foreground">At the door · cash or transfer</p>
-          </section>
-        )}
-
         {/* Key info */}
-        <ul className="mt-5 divide-y divide-border rounded-2xl bg-card ring-1 ring-border">
-          <InfoRow icon={<Clock className="h-4 w-4" />} title={d.hours}>
-            {d.isOpen ? "Open now" : "Closed now"}
-          </InfoRow>
-          <InfoRow icon={<Navigation className="h-4 w-4" />} title={`Near ${d.nearestLandmark}`}>
-            {d.walkFromLandmark} · {difficultyLabel}
-          </InfoRow>
-          <InfoRow icon={<Users className="h-4 w-4" />} title="Crowd">
-            <span className="capitalize">{d.crowd}</span>
+        <ul className="divide-y divide-border rounded-2xl bg-card ring-1 ring-border">
+          {d.type === "event" && d.eventDate && (
+            <InfoRow icon={<CalendarDays className="h-4 w-4" />} title={d.eventDate}>
+              {d.neighborhood}
+            </InfoRow>
+          )}
+          {showLiveInfo && d.type !== "event" && (
+            <InfoRow icon={<Clock className="h-4 w-4" />} title={d.hours}>
+              {d.isOpen ? "Open now" : "Closed now"}
+            </InfoRow>
+          )}
+          <InfoRow
+            icon={<Navigation className="h-4 w-4" />}
+            title={showLiveInfo ? `Near ${d.nearestLandmark}` : d.neighborhood}
+          >
+            {showLiveInfo
+              ? `${d.walkFromLandmark} · ${difficultyLabel}`
+              : "Exact directions not added yet"}
           </InfoRow>
           {d.scoutVerified && (
             <InfoRow icon={<ShieldCheck className="h-4 w-4" />} title="Checked by a scout">
@@ -220,17 +240,13 @@ function PlaceDetail() {
           )}
         </ul>
 
-        {/* About */}
-        <section className="mt-6">
-          <h2 className="font-display text-lg font-bold">About</h2>
-          <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{d.description}</p>
-        </section>
+        <MobileSection title="About">
+          <p className="text-[15px] leading-relaxed text-muted-foreground">{d.description}</p>
+        </MobileSection>
 
-        {/* Photos */}
-        {d.gallery.length > 0 && (
-          <section className="mt-6">
-            <h2 className="font-display text-lg font-bold">Photos</h2>
-            <div className="no-scrollbar -mx-5 mt-3 flex snap-x gap-2 overflow-x-auto px-5">
+        {d.gallery.length > 1 && (
+          <MobileSection title="Photos">
+            <div className="no-scrollbar -mx-5 flex snap-x gap-2 overflow-x-auto px-5">
               {d.gallery.map((src, i) => (
                 <img
                   key={i}
@@ -241,115 +257,51 @@ function PlaceDetail() {
                 />
               ))}
             </div>
-          </section>
+          </MobileSection>
         )}
 
-        <PlaceDetailExtras place={d} enriched={place} variant="mobile" />
+        <MobileSection title={d.type === "event" ? "Tickets" : "Prices"}>
+          <div className="rounded-2xl bg-card p-4 ring-1 ring-border">
+            <PlacePriceList place={d} variant="mobile" />
+          </div>
+        </MobileSection>
 
-        {/* Reviews */}
-        <section className="mt-6">
-          <button
-            type="button"
-            onClick={() => setShowReviews(!showReviews)}
-            aria-expanded={showReviews}
-            className="flex w-full items-center justify-between rounded-2xl bg-card px-4 py-3.5 ring-1 ring-border"
-          >
-            <span className="font-display text-base font-bold">
-              {t("reviews")}
-              {placeReviews.length > 0 && (
-                <span className="ml-1.5 font-sans text-sm font-normal text-muted-foreground">
-                  {placeReviews.length}
-                </span>
-              )}
-            </span>
-            <ChevronDown
-              className={`h-5 w-5 text-muted-foreground transition ${showReviews ? "rotate-180" : ""}`}
-            />
-          </button>
-          {showReviews && (
-            <>
-              <div className="mt-3 space-y-2">
-                {placeReviews.length === 0 ? (
-                  <p className="px-1 text-sm text-muted-foreground">
-                    No reviews yet. Be the first.
-                  </p>
-                ) : (
-                  placeReviews.slice(0, 4).map((r) => (
-                    <div key={r.createdAt} className="rounded-xl bg-card p-3 ring-1 ring-border">
-                      <p className="text-sm font-semibold">
-                        {r.author} · {r.rating}★
-                      </p>
-                      <p className="text-sm text-muted-foreground">{r.text}</p>
-                    </div>
-                  ))
-                )}
-              </div>
-              <div className="mt-3 space-y-2 rounded-xl bg-card p-3 ring-1 ring-border">
-                <div className="flex gap-1" role="radiogroup" aria-label="Your rating">
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      role="radio"
-                      aria-checked={reviewRating === n}
-                      aria-label={`${n} stars`}
-                      onClick={() => setReviewRating(n)}
-                      className="p-1"
-                    >
-                      <Star
-                        className={`h-6 w-6 ${n <= reviewRating ? "fill-warning text-warning" : "text-muted-foreground/40"}`}
-                      />
-                    </button>
-                  ))}
-                </div>
-                <textarea
-                  value={reviewText}
-                  onChange={(e) => setReviewText(e.target.value)}
-                  placeholder="Share a useful tip…"
-                  rows={3}
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
-                />
-                <button
-                  type="button"
-                  disabled={!reviewText.trim()}
-                  onClick={() => {
-                    addReview({
-                      placeId: d.id,
-                      author: user?.name ?? "Guest",
-                      text: reviewText.trim(),
-                      rating: reviewRating,
-                    });
-                    setReviewText("");
-                    setReviewRating(5);
-                    toast.success("Review posted, thank you!");
-                  }}
-                  className="w-full rounded-lg bg-primary px-3 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
-                >
-                  Post review
-                </button>
-              </div>
-            </>
-          )}
+        {details && <PlaceDetailExtras place={d} details={details} variant="mobile" />}
+
+        <section id="reviews" className="scroll-mt-4">
+          <h2 className="mb-3 font-display text-lg font-bold">
+            {t("reviews")}
+            {reviewCount > 0 && (
+              <span className="ml-1.5 font-sans text-sm font-normal text-muted-foreground">
+                {rating.toFixed(1)} · {reviewCount}
+              </span>
+            )}
+          </h2>
+          <PlaceReviews
+            place={d}
+            reviews={reviews}
+            variant="mobile"
+            onPosted={() => void refetch()}
+          />
         </section>
 
-        <div className="mt-6 flex items-center justify-center gap-4 text-xs text-muted-foreground">
-          <button type="button" onClick={() => shareWhatsApp(d.name, window.location.href)}>
-            WhatsApp
-          </button>
-          <span aria-hidden>·</span>
-          <button type="button" onClick={() => shareTelegram(d.name, window.location.href)}>
-            Telegram
-          </button>
-          <span aria-hidden>·</span>
+        <ReportIssueForm placeId={d.id} variant="mobile" />
+
+        <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground">
+          <span>Share on</span>
           <button
             type="button"
-            onClick={() => {
-              reportIssue(d.id, "listing", "Out of date");
-              toast.success("Thanks, a scout will check it.");
-            }}
-            className="inline-flex items-center gap-1"
+            onClick={() => shareWhatsApp(d.name, window.location.href)}
+            className="font-semibold"
           >
-            <AlertTriangle className="h-3.5 w-3.5" /> Report
+            WhatsApp
+          </button>
+          <button
+            type="button"
+            onClick={() => shareTelegram(d.name, window.location.href)}
+            className="font-semibold"
+          >
+            Telegram
           </button>
         </div>
       </div>
@@ -359,9 +311,11 @@ function PlaceDetail() {
         <div className="flex items-center gap-3">
           <div className="min-w-0">
             <p className="text-[11px] text-muted-foreground">
-              {d.type === "event" ? "Entry" : "Price"}
+              {d.type === "event" ? "Entry" : price.startsWith("Est.") ? "Typical spend" : "Price"}
             </p>
-            <p className="truncate font-display text-base font-bold">{price}</p>
+            <p className="truncate font-display text-base font-bold">
+              {price.replace(/^Est\. /, "~")}
+            </p>
           </div>
           <Link
             to="/map"
@@ -375,8 +329,15 @@ function PlaceDetail() {
       </div>
     </AppShell>
   );
+}
 
-  return <ResponsiveLayout web={<PlaceDetailWeb d={d} />} mobile={mobile} />;
+function MobileSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <h2 className="mb-2 font-display text-lg font-bold">{title}</h2>
+      {children}
+    </section>
+  );
 }
 
 function RoundButton({

@@ -200,6 +200,9 @@ function applyAccentPalette(accentPalette: AccentPalette) {
   if (meta) meta.setAttribute("content", ACCENT_THEME_HEX[accentPalette]);
 }
 
+const VIEW_DEDUPE_MS = 30 * 60_000;
+const lastViewAt = new Map<string, number>();
+
 export type Store = AppState & {
   apiSynced: boolean;
   signIn: (role?: UserRole) => Promise<void>;
@@ -223,14 +226,21 @@ export type Store = AppState & {
   updateTrip: (id: string, patch: Partial<Trip>) => void;
   deleteTrip: (id: string) => void;
   addStopToTrip: (tripId: string, placeId: string) => void;
-  createTripFromTemplate: (templateId: string, title: string, placeIds: string[]) => Promise<string>;
+  createTripFromTemplate: (
+    templateId: string,
+    title: string,
+    placeIds: string[],
+  ) => Promise<string>;
   claimBounty: (bountyId: string) => void;
   submitBounty: (submission: Omit<ScoutSubmission, "createdAt" | "status">) => void;
   submitNavFeedback: (placeId: string, result: "worked" | "lost", issue?: string) => void;
   cacheOffline: (placeId: string) => void;
   reportIssue: (placeId: string, type: string, message: string) => void;
   resolveReport: (reportId: string) => void;
-  createBountyFromReport: (reportId: string, reportFallback?: Pick<ReportIssue, "placeId" | "type">) => void;
+  createBountyFromReport: (
+    reportId: string,
+    reportFallback?: Pick<ReportIssue, "placeId" | "type">,
+  ) => void;
   updateBusinessListing: (placeId: string, patch: Partial<BusinessListing>) => void;
   approveBounty: (bountyId: string) => void;
   approveSubmission: (submissionId: string) => void;
@@ -367,6 +377,28 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     void syncFromApi();
   }, [syncFromApi]);
 
+  /**
+   * Stable across renders (pages call it from an effect), and counts a view at most once
+   * per place every 30 minutes so reloads don't inflate a venue's stats.
+   */
+  const markVisited = useCallback(
+    (placeId: string) => {
+      const now = Date.now();
+      const last = lastViewAt.get(placeId) ?? 0;
+      if (now - last < VIEW_DEDUPE_MS) return;
+      lastViewAt.set(placeId, now);
+      void apiClient.trackPlace(placeId, "views");
+      update((s) => ({
+        ...s,
+        recentPlaceIds: [placeId, ...s.recentPlaceIds.filter((id) => id !== placeId)].slice(0, 30),
+        businessListings: s.businessListings.map((b) =>
+          b.placeId === placeId ? { ...b, views: b.views + 1 } : b,
+        ),
+      }));
+    },
+    [update],
+  );
+
   const store = useMemo((): Store => {
     const signIn = async (role: UserRole = "customer") => {
       try {
@@ -457,16 +489,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           .catch((error) => console.warn("Backend save toggle failed", error));
       }
     };
-    const markVisited = (placeId: string) => {
-      void apiClient.trackPlace(placeId, "views");
-      update((s) => ({
-        ...s,
-        recentPlaceIds: [placeId, ...s.recentPlaceIds.filter((id) => id !== placeId)].slice(0, 30),
-        businessListings: s.businessListings.map((b) =>
-          b.placeId === placeId ? { ...b, views: b.views + 1 } : b,
-        ),
-      }));
-    };
     const checkIn = (placeId: string, note?: string) => {
       void apiClient.trackPlace(placeId, "checkIns");
       const createdAt = new Date().toISOString();
@@ -492,10 +514,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
                 },
                 ...s.checkIns.filter((c) => c.createdAt !== createdAt),
               ],
-              recentPlaceIds: [
-                placeId,
-                ...s.recentPlaceIds.filter((id) => id !== placeId),
-              ].slice(0, 30),
+              recentPlaceIds: [placeId, ...s.recentPlaceIds.filter((id) => id !== placeId)].slice(
+                0,
+                30,
+              ),
             })),
           )
           .catch((error) => console.warn("Backend check-in failed", error));
@@ -593,7 +615,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       }
     };
     const deleteTrip = (id: string) => {
-      void apiClient.deleteTrip(id).catch((error) => console.warn("Backend trip delete failed", error));
+      void apiClient
+        .deleteTrip(id)
+        .catch((error) => console.warn("Backend trip delete failed", error));
       update((s) => ({ ...s, trips: s.trips.filter((t) => t.id !== id) }));
       void syncFromApi();
     };
@@ -743,7 +767,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         reports: s.reports.filter((report) => report.id !== reportId),
       }));
     };
-    const createBountyFromReport = (reportId: string, reportFallback?: Pick<ReportIssue, "placeId" | "type">) => {
+    const createBountyFromReport = (
+      reportId: string,
+      reportFallback?: Pick<ReportIssue, "placeId" | "type">,
+    ) => {
       update((s) => {
         const report = s.reports.find((item) => item.id === reportId);
         const reportDetails = report ?? reportFallback;
@@ -841,7 +868,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       }));
     const updatePreferences = (patch: Partial<AppUser["preferences"]>) =>
       update((s) =>
-        s.user ? { ...s, user: { ...s.user, preferences: { ...s.user.preferences, ...patch } } } : s,
+        s.user
+          ? { ...s, user: { ...s.user, preferences: { ...s.user.preferences, ...patch } } }
+          : s,
       );
 
     return {
@@ -881,7 +910,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       markNotificationRead,
       updatePreferences,
     };
-  }, [state, update, syncFromApi, apiSynced]);
+  }, [state, update, syncFromApi, apiSynced, markVisited]);
 
   return <AppStoreContext.Provider value={store}>{children}</AppStoreContext.Provider>;
 }

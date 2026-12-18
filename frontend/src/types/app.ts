@@ -114,7 +114,9 @@ export interface BountyTask {
 
 export interface BusinessListing {
   placeId: string;
-  ownerId: string;
+  /** Organization (tenant) that manages the listing. */
+  organizationId?: string;
+  ownerId?: string;
   claimedAt: string;
   isOpen: boolean;
   crowd: "quiet" | "lively" | "packed";

@@ -1,21 +1,35 @@
 import { useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   AlertTriangle,
+  Banknote,
   BarChart3,
+  Building2,
+  CalendarDays,
   CheckCircle2,
   ClipboardCheck,
   FileWarning,
   Landmark,
   Loader2,
   MapPin,
+  MessageSquareText,
   RefreshCw,
   Shield,
+  Target,
+  UserRound,
   Users,
   type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
-import { ManageListingsPanel } from "@/components/portal/ManageListingsPanel";
+import { AdminBounties } from "@/components/portal/AdminBounties";
+import { AdminListings } from "@/components/portal/AdminListings";
+import { AdminOrganizations } from "@/components/portal/AdminOrganizations";
+import { AdminReviews } from "@/components/portal/AdminReviews";
+import { AdminUsers } from "@/components/portal/AdminUsers";
+import { ActionsTd, DataTable, PagedRows, Td, Th, THead, Tr } from "@/components/portal/DataTable";
+import { SubmissionReviewDialog } from "@/components/portal/SubmissionReviewDialog";
+import { PriceManager } from "@/components/portal/PriceManager";
 import {
   PortalAccessGate,
   PortalDashboardShell,
@@ -34,6 +48,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useAdminDashboard } from "@/hooks/use-admin-dashboard";
 import { useApiHealth } from "@/hooks/use-api-sync";
+import { useHashSection } from "@/hooks/use-hash-section";
 import { useAppStore } from "@/hooks/use-app-store";
 import { apiClient, type ApiRoleApplication } from "@/lib/api-client";
 import { usePlacesCatalog } from "@/lib/places-catalog";
@@ -69,9 +84,34 @@ export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [{ title: `Admin — ${BRAND}` }] }),
 });
 
-type Section = "#overview" | "#applications" | "#listings" | "#submissions" | "#reports";
+type Section =
+  | "#overview"
+  | "#applications"
+  | "#listings"
+  | "#events"
+  | "#bounties"
+  | "#reviews"
+  | "#prices"
+  | "#organizations"
+  | "#users"
+  | "#submissions"
+  | "#reports";
 
-const card = "rounded-[10px] border border-[var(--pc-border-soft)] bg-white";
+const ADMIN_SECTIONS: readonly Section[] = [
+  "#overview",
+  "#applications",
+  "#listings",
+  "#events",
+  "#bounties",
+  "#reviews",
+  "#submissions",
+  "#reports",
+  "#prices",
+  "#organizations",
+  "#users",
+];
+
+const card = "rounded-[10px] border border-[var(--pc-border-soft)] bg-[var(--pc-surface)]";
 
 const SECTION_META: Record<Section, { title: string; description: string }> = {
   "#overview": {
@@ -83,8 +123,35 @@ const SECTION_META: Record<Section, { title: string; description: string }> = {
     description: "Approve businesses and event organizers before they can publish listings.",
   },
   "#listings": {
-    title: "Listings",
-    description: "Every place and event. Listings added by scouts stay hidden until approved.",
+    title: "Venues",
+    description:
+      "Every venue on the platform. Approve scouts' submissions, fix details, archive or delete.",
+  },
+  "#events": {
+    title: "Events",
+    description:
+      "Every event, upcoming and past, with its tickets. Create, edit, archive or delete.",
+  },
+  "#bounties": {
+    title: "Scout bounties",
+    description:
+      "Missions scouts can claim, and where each one is. Post new ones or cancel open ones.",
+  },
+  "#reviews": {
+    title: "Reviews",
+    description: "Every review, newest first. Remove spam or abuse; ratings update automatically.",
+  },
+  "#prices": {
+    title: "Prices",
+    description: "Fix any listing's prices. Prices you save are marked verified.",
+  },
+  "#organizations": {
+    title: "Organizations",
+    description: "Businesses and event organizers on the platform, their teams, and suspensions.",
+  },
+  "#users": {
+    title: "Users",
+    description: "Every account on the platform. Change roles or sign someone out of all devices.",
   },
   "#submissions": {
     title: "Scout submissions",
@@ -159,8 +226,10 @@ function AdminPage() {
     createBountyFromReport: createLocalBounty,
     syncFromApi,
   } = useAppStore();
-  const [section, setSection] = useState<Section>("#overview");
+  const [rawSection, setSection] = useHashSection(ADMIN_SECTIONS);
+  const section = rawSection as Section;
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [reviewing, setReviewing] = useState<QueueSubmission | null>(null);
   const isAdmin = user?.role === "admin";
   const catalog = usePlacesCatalog();
   const { getById } = catalog;
@@ -216,6 +285,8 @@ function AdminPage() {
     : localReports.map((r) => ({ ...r, bountyCreated: r.bountyCreated ?? false }));
   const applications: ApiRoleApplication[] = data?.roleApplications ?? [];
   const pendingPlaces = data?.stats.pendingPlaces ?? data?.pendingPlaces?.length ?? 0;
+  const pendingEvents = (data?.pendingPlaces ?? []).filter((p) => p.kind === "event").length;
+  const pendingVenues = Math.max(0, pendingPlaces - pendingEvents);
   const openBounties =
     data?.stats.openBounties ?? localBounties.filter((b) => b.status === "open").length;
 
@@ -261,13 +332,6 @@ function AdminPage() {
       group: "Moderation",
     },
     {
-      label: "Listings",
-      href: "#listings",
-      icon: Landmark,
-      badge: pendingPlaces,
-      group: "Moderation",
-    },
-    {
       label: "Submissions",
       href: "#submissions",
       icon: ClipboardCheck,
@@ -281,6 +345,19 @@ function AdminPage() {
       badge: reports.length,
       group: "Moderation",
     },
+    { label: "Reviews", href: "#reviews", icon: MessageSquareText, group: "Moderation" },
+    { label: "Venues", href: "#listings", icon: Landmark, badge: pendingVenues, group: "Catalog" },
+    {
+      label: "Events",
+      href: "#events",
+      icon: CalendarDays,
+      badge: pendingEvents,
+      group: "Catalog",
+    },
+    { label: "Prices", href: "#prices", icon: Banknote, group: "Catalog" },
+    { label: "Bounties", href: "#bounties", icon: Target, group: "Scouting" },
+    { label: "Organizations", href: "#organizations", icon: Building2, group: "Directory" },
+    { label: "Users", href: "#users", icon: UserRound, group: "Directory" },
   ];
 
   /** Runs an admin action with a busy state, error toast and data refresh. */
@@ -321,6 +398,17 @@ function AdminPage() {
         else approveLocalBounty(s.bountyId);
       },
       `Submission approved · ${s.reward} ETB reward`,
+    );
+
+  const rejectSubmission = (s: QueueSubmission, note: string) =>
+    run(
+      `sub-${s.id ?? s.bountyId}`,
+      async () => {
+        if (!s.id) throw new Error("Rejecting needs the API. Refresh once it is online.");
+        await apiClient.rejectSubmission(s.id, note);
+        await syncFromApi();
+      },
+      "Submission sent back to the scout",
     );
 
   const resolveReport = (r: QueueReport) =>
@@ -508,7 +596,9 @@ function AdminPage() {
                       </td>
                       <td className="px-4 py-2.5 text-right tabular-nums">
                         {d.rating.toFixed(1)}
-                        <span className="ml-1 text-xs text-[var(--pc-text-3)]">({d.reviewCount})</span>
+                        <span className="ml-1 text-xs text-[var(--pc-text-3)]">
+                          ({d.reviewCount})
+                        </span>
                       </td>
                       <td className="px-4 py-2.5">
                         <Tag tone={trust ? TRUST_TONE[trust] : "default"}>
@@ -527,48 +617,63 @@ function AdminPage() {
       <Card
         className="sm:col-span-2 xl:col-span-8"
         title="Needs your attention"
-        bodyClassName="px-6 py-2"
+        bodyClassName="p-0"
         extra={
           <span className="text-[var(--pc-text-3)]">
             {waiting === 0 ? "All caught up" : `${waiting} waiting`}
           </span>
         }
       >
-        <ul className="divide-y divide-[var(--pc-border-soft)]">
-          {queue.map((q) => (
-            <li key={q.section} className="flex items-center gap-3 py-3">
-              <q.icon
-                className={cn(
-                  "h-4 w-4 shrink-0",
-                  q.count > 0 ? "text-[#a97620]" : "text-[var(--pc-text-3)]",
-                )}
-              />
-              <span className="min-w-0 flex-1 truncate">{q.label}</span>
-              <span
-                className={cn(
-                  "w-6 text-right font-semibold tabular-nums",
-                  q.count === 0 && "text-[var(--pc-text-3)]",
-                )}
-              >
-                {q.count}
-              </span>
-              <button
-                type="button"
-                onClick={() => setSection(q.section)}
-                disabled={q.count === 0}
-                className="text-[#1677ff] hover:text-[#4096ff] disabled:cursor-default disabled:text-[var(--pc-border-strong)]"
-              >
-                Review
-              </button>
-            </li>
-          ))}
-        </ul>
+        <DataTable>
+          <THead>
+            <Th>Queue</Th>
+            <Th className="text-right">Waiting</Th>
+            <Th className="text-right">
+              <span className="sr-only">Action</span>
+            </Th>
+          </THead>
+          <tbody>
+            {queue.map((q) => (
+              <Tr key={q.section}>
+                <Td>
+                  <span className="flex items-center gap-2">
+                    <q.icon
+                      className={cn(
+                        "h-4 w-4 shrink-0",
+                        q.count > 0 ? "text-[#a97620]" : "text-[var(--pc-text-3)]",
+                      )}
+                    />
+                    {q.label}
+                  </span>
+                </Td>
+                <Td
+                  className={cn(
+                    "text-right font-semibold tabular-nums",
+                    q.count === 0 && "text-[var(--pc-text-3)]",
+                  )}
+                >
+                  {q.count}
+                </Td>
+                <Td className="text-right">
+                  <button
+                    type="button"
+                    onClick={() => setSection(q.section)}
+                    disabled={q.count === 0}
+                    className="text-[#1677ff] hover:text-[#4096ff] disabled:cursor-default disabled:text-[var(--pc-border-strong)]"
+                  >
+                    Review
+                  </button>
+                </Td>
+              </Tr>
+            ))}
+          </tbody>
+        </DataTable>
       </Card>
 
       <Card
         className="sm:col-span-2 xl:col-span-10"
         title="Latest reports"
-        bodyClassName="px-6 py-2"
+        bodyClassName="p-0"
         extra={
           reports.length > 0 && (
             <button
@@ -584,44 +689,56 @@ function AdminPage() {
         {reports.length === 0 ? (
           <Empty icon={CheckCircle2} text="No open reports." />
         ) : (
-          <ul className="divide-y divide-[var(--pc-border-soft)]">
-            {reports.slice(0, 4).map((r) => (
-              <li key={r.id} className="flex items-start gap-3 py-3">
-                <TypeTag type={r.type} />
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium">{placeName(r.placeId)}</p>
-                  <p className="truncate text-[var(--pc-text-2)]">{r.message}</p>
-                </div>
-                <span className="shrink-0 text-xs text-[var(--pc-text-3)]">{timeAgo(r.createdAt)}</span>
-              </li>
-            ))}
-          </ul>
+          <DataTable>
+            <THead>
+              <Th>Type</Th>
+              <Th>Place</Th>
+              <Th>Message</Th>
+              <Th className="text-right">When</Th>
+            </THead>
+            <tbody>
+              {reports.slice(0, 4).map((r) => (
+                <Tr key={r.id}>
+                  <Td>
+                    <TypeTag type={r.type} />
+                  </Td>
+                  <Td className="font-medium whitespace-nowrap">{placeName(r.placeId)}</Td>
+                  <Td className="max-w-64 truncate text-[var(--pc-text-2)]">{r.message}</Td>
+                  <Td className="text-right text-xs whitespace-nowrap text-[var(--pc-text-3)]">
+                    {timeAgo(r.createdAt)}
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </DataTable>
         )}
       </Card>
 
-      <Card className="sm:col-span-2 xl:col-span-6" title="System status">
-        <dl className="space-y-3">
-          <StatusRow
-            label="API"
-            ok={Boolean(apiOnline)}
-            value={apiOnline ? "Online" : "Unreachable"}
-          />
-          <StatusRow
-            label="Admin data"
-            ok={live}
-            value={live ? "Live" : admin.isLoading ? "Loading…" : "Demo data"}
-          />
-          <div className="flex items-center justify-between gap-3">
-            <dt className="text-[var(--pc-text-2)]">Registered users</dt>
-            <dd className="font-medium tabular-nums">{data?.stats.users ?? "—"}</dd>
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            <dt className="text-[var(--pc-text-2)]">Last updated</dt>
-            <dd className="font-medium">
-              {admin.dataUpdatedAt ? timeAgo(new Date(admin.dataUpdatedAt).toISOString()) : "—"}
-            </dd>
-          </div>
-        </dl>
+      <Card className="sm:col-span-2 xl:col-span-6" title="System status" bodyClassName="p-0">
+        <DataTable>
+          <tbody>
+            <StatusRow
+              label="API"
+              ok={Boolean(apiOnline)}
+              value={apiOnline ? "Online" : "Unreachable"}
+            />
+            <StatusRow
+              label="Admin data"
+              ok={live}
+              value={live ? "Live" : admin.isLoading ? "Loading…" : "Demo data"}
+            />
+            <Tr>
+              <Td className="text-[var(--pc-text-2)]">Registered users</Td>
+              <Td className="text-right font-medium tabular-nums">{data?.stats.users ?? "—"}</Td>
+            </Tr>
+            <Tr>
+              <Td className="text-[var(--pc-text-2)]">Last updated</Td>
+              <Td className="text-right font-medium">
+                {admin.dataUpdatedAt ? timeAgo(new Date(admin.dataUpdatedAt).toISOString()) : "—"}
+              </Td>
+            </Tr>
+          </tbody>
+        </DataTable>
       </Card>
     </div>
   );
@@ -633,56 +750,80 @@ function AdminPage() {
       ) : applications.length === 0 ? (
         <Empty icon={CheckCircle2} text="No applications waiting." />
       ) : (
-        <ul className="divide-y divide-slate-100">
-          {applications.map((a) => {
-            const busy = busyKey === `app-${a.id}`;
-            return (
-              <li key={a.id} className="grid gap-4 py-5 lg:grid-cols-[minmax(0,1fr)_auto]">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-semibold">{a.organizationName}</p>
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold capitalize text-slate-600">
-                      {a.requestedRole === "organizer" ? "Event organizer" : "Business"}
-                    </span>
-                    <span className="text-xs text-slate-400">Applied {timeAgo(a.createdAt)}</span>
-                  </div>
-                  <p className="mt-1 text-sm text-slate-600">
-                    {a.name} · {a.email}
-                    {a.phone ? ` · ${a.phone}` : ""}
-                    {a.neighborhood ? ` · ${a.neighborhood}` : ""}
-                  </p>
-                  {a.notes && <p className="mt-2 text-sm text-slate-500">“{a.notes}”</p>}
-                </div>
-                <div className="flex items-start gap-2">
-                  <ConfirmButton
-                    label="Reject"
-                    title={`Reject ${a.organizationName}?`}
-                    description="They won't get access, and will need to apply again."
-                    confirmLabel="Reject application"
-                    disabled={busy}
-                    onConfirm={() => void rejectApplication(a)}
-                  />
-                  <PrimaryButton busy={busy} onClick={() => void approveApplication(a)}>
-                    Approve
-                  </PrimaryButton>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <PagedRows
+          items={applications}
+          label="applications"
+          searchPlaceholder="Search applications"
+          matches={(a, q) =>
+            [a.organizationName, a.name, a.email, a.neighborhood ?? ""].some((v) =>
+              v.toLowerCase().includes(q),
+            )
+          }
+        >
+          {(rows) => (
+            <DataTable>
+              <THead>
+                <Th>Organization</Th>
+                <Th>Type</Th>
+                <Th>Applicant</Th>
+                <Th className="hidden lg:table-cell">Neighborhood</Th>
+                <Th className="hidden xl:table-cell">Notes</Th>
+                <Th>Applied</Th>
+                <Th className="text-right">Actions</Th>
+              </THead>
+              <tbody>
+                {rows.map((a) => {
+                  const busy = busyKey === `app-${a.id}`;
+                  return (
+                    <Tr key={a.id}>
+                      <Td className="font-semibold">{a.organizationName}</Td>
+                      <Td>
+                        <Tag>
+                          {a.requestedRole === "organizer" ? "Event organizer" : "Business"}
+                        </Tag>
+                      </Td>
+                      <Td>
+                        <div>{a.name}</div>
+                        <div className="text-xs text-[var(--pc-text-3)]">
+                          {a.email}
+                          {a.phone ? ` · ${a.phone}` : ""}
+                        </div>
+                      </Td>
+                      <Td className="hidden lg:table-cell">{a.neighborhood ?? "—"}</Td>
+                      <Td className="hidden max-w-64 text-[var(--pc-text-2)] xl:table-cell">
+                        {a.notes ? `“${a.notes}”` : "—"}
+                      </Td>
+                      <Td className="whitespace-nowrap text-[var(--pc-text-3)]">
+                        {timeAgo(a.createdAt)}
+                      </Td>
+                      <ActionsTd>
+                        <ConfirmButton
+                          label="Reject"
+                          title={`Reject ${a.organizationName}?`}
+                          description="They won't get access, and will need to apply again."
+                          confirmLabel="Reject application"
+                          disabled={busy}
+                          onConfirm={() => void rejectApplication(a)}
+                        />
+                        <PrimaryButton busy={busy} onClick={() => void approveApplication(a)}>
+                          Approve
+                        </PrimaryButton>
+                      </ActionsTd>
+                    </Tr>
+                  );
+                })}
+              </tbody>
+            </DataTable>
+          )}
+        </PagedRows>
       )}
     </SectionCard>
   );
 
   const listingsSection = (
-    <SectionCard title="Listings" count={pendingPlaces} countLabel="to review">
-      <ManageListingsPanel
-        mode="admin"
-        role="admin"
-        variant="web"
-        onChanged={() => void admin.refresh()}
-      />
-    </SectionCard>
+    <section className={card}>
+      <AdminListings kind="place" onChanged={() => void admin.refresh()} />
+    </section>
   );
 
   const submissionsSection = (
@@ -691,34 +832,61 @@ function AdminPage() {
         <Empty icon={CheckCircle2} text="No submissions waiting." />
       ) : (
         <>
-          <ul className="divide-y divide-slate-100">
-            {submissions.map((s) => {
-              const key = `sub-${s.id ?? s.bountyId}`;
-              return (
-                <li
-                  key={key}
-                  className="grid gap-3 py-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center"
-                >
-                  <div className="min-w-0">
-                    <p className="font-semibold">{s.title}</p>
-                    {s.placeId && (
-                      <p className="text-xs text-slate-500">Place: {placeName(s.placeId)}</p>
-                    )}
-                    <p className="mt-2 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
-                      {s.note}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3 lg:flex-col lg:items-end">
-                    <span className="text-sm font-semibold">{s.reward} ETB reward</span>
-                    <PrimaryButton busy={busyKey === key} onClick={() => void approveSubmission(s)}>
-                      Approve
-                    </PrimaryButton>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="mt-2 text-xs text-slate-500">
+          <PagedRows
+            items={submissions}
+            label="submissions"
+            searchPlaceholder="Search submissions"
+            matches={(s, q) =>
+              [s.title, s.note, placeName(s.placeId) ?? ""].some((v) => v.toLowerCase().includes(q))
+            }
+          >
+            {(rows) => (
+              <DataTable>
+                <THead>
+                  <Th>Mission</Th>
+                  <Th>Place</Th>
+                  <Th>Scout note</Th>
+                  <Th className="text-right">Reward</Th>
+                  <Th className="text-right">Actions</Th>
+                </THead>
+                <tbody>
+                  {rows.map((s) => {
+                    const key = `sub-${s.id ?? s.bountyId}`;
+                    return (
+                      <Tr key={key}>
+                        <Td className="font-semibold">{s.title}</Td>
+                        <Td className="whitespace-nowrap">
+                          {s.placeId ? placeName(s.placeId) : "—"}
+                        </Td>
+                        <Td className="max-w-80 text-[var(--pc-text-2)]">
+                          <span className="line-clamp-2">{s.note}</span>
+                        </Td>
+                        <Td className="text-right whitespace-nowrap tabular-nums">
+                          {s.reward} ETB
+                        </Td>
+                        <ActionsTd>
+                          <button
+                            type="button"
+                            onClick={() => setReviewing(s)}
+                            className={DEFAULT_BTN}
+                          >
+                            Review
+                          </button>
+                          <PrimaryButton
+                            busy={busyKey === key}
+                            onClick={() => void approveSubmission(s)}
+                          >
+                            Approve
+                          </PrimaryButton>
+                        </ActionsTd>
+                      </Tr>
+                    );
+                  })}
+                </tbody>
+              </DataTable>
+            )}
+          </PagedRows>
+          <p className="px-6 py-3 text-xs text-[var(--pc-text-3)]">
             Approving records the reward for the scout. TeleBirr transfers are not sent
             automatically yet.
           </p>
@@ -732,47 +900,64 @@ function AdminPage() {
       {reports.length === 0 ? (
         <Empty icon={CheckCircle2} text="No open reports." />
       ) : (
-        <ul className="divide-y divide-slate-100">
-          {reports.map((r) => {
-            const busy = busyKey === `rep-${r.id}`;
-            return (
-              <li
-                key={r.id}
-                className="grid gap-3 py-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center"
-              >
-                <div className="flex min-w-0 items-start gap-3">
-                  <TypeTag type={r.type} />
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Link
-                        to="/places/$id"
-                        params={{ id: r.placeId }}
-                        className="font-semibold hover:underline"
-                      >
-                        {placeName(r.placeId)}
-                      </Link>
-                      <span className="text-xs text-slate-400">{timeAgo(r.createdAt)}</span>
-                    </div>
-                    <p className="mt-1 text-sm text-slate-600">{r.message}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={busy || r.bountyCreated}
-                    onClick={() => void sendScout(r)}
-                    className={DEFAULT_BTN}
-                  >
-                    {r.bountyCreated ? "Scout sent" : "Send a scout"}
-                  </button>
-                  <PrimaryButton busy={busy} onClick={() => void resolveReport(r)}>
-                    Resolve
-                  </PrimaryButton>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <PagedRows
+          items={reports}
+          label="reports"
+          searchPlaceholder="Search reports"
+          matches={(r, q) =>
+            [r.type, r.message, placeName(r.placeId) ?? ""].some((v) => v.toLowerCase().includes(q))
+          }
+        >
+          {(rows) => (
+            <DataTable>
+              <THead>
+                <Th>Type</Th>
+                <Th>Place</Th>
+                <Th>Message</Th>
+                <Th>Reported</Th>
+                <Th className="text-right">Actions</Th>
+              </THead>
+              <tbody>
+                {rows.map((r) => {
+                  const busy = busyKey === `rep-${r.id}`;
+                  return (
+                    <Tr key={r.id}>
+                      <Td>
+                        <TypeTag type={r.type} />
+                      </Td>
+                      <Td className="whitespace-nowrap">
+                        <Link
+                          to="/places/$id"
+                          params={{ id: r.placeId }}
+                          className="font-semibold hover:underline"
+                        >
+                          {placeName(r.placeId)}
+                        </Link>
+                      </Td>
+                      <Td className="max-w-80 text-[var(--pc-text-2)]">{r.message}</Td>
+                      <Td className="whitespace-nowrap text-[var(--pc-text-3)]">
+                        {timeAgo(r.createdAt)}
+                      </Td>
+                      <ActionsTd>
+                        <button
+                          type="button"
+                          disabled={busy || r.bountyCreated}
+                          onClick={() => void sendScout(r)}
+                          className={DEFAULT_BTN}
+                        >
+                          {r.bountyCreated ? "Scout sent" : "Send a scout"}
+                        </button>
+                        <PrimaryButton busy={busy} onClick={() => void resolveReport(r)}>
+                          Resolve
+                        </PrimaryButton>
+                      </ActionsTd>
+                    </Tr>
+                  );
+                })}
+              </tbody>
+            </DataTable>
+          )}
+        </PagedRows>
       )}
     </SectionCard>
   );
@@ -781,6 +966,36 @@ function AdminPage() {
     "#overview": overview,
     "#applications": applicationsSection,
     "#listings": listingsSection,
+    "#events": (
+      <section className={card}>
+        <AdminListings kind="event" onChanged={() => void admin.refresh()} />
+      </section>
+    ),
+    "#bounties": (
+      <section className={card}>
+        <AdminBounties onChanged={() => void admin.refresh()} />
+      </section>
+    ),
+    "#reviews": (
+      <section className={card}>
+        <AdminReviews />
+      </section>
+    ),
+    "#prices": (
+      <section className={`${card} p-6`}>
+        <AdminPrices />
+      </section>
+    ),
+    "#organizations": (
+      <section className={card}>
+        <AdminOrganizations />
+      </section>
+    ),
+    "#users": (
+      <section className={card}>
+        <AdminUsers />
+      </section>
+    ),
     "#submissions": submissionsSection,
     "#reports": reportsSection,
   };
@@ -838,6 +1053,20 @@ function AdminPage() {
         </div>
       )}
       {sections[section]}
+      <SubmissionReviewDialog
+        submission={reviewing && { ...reviewing, placeName: placeName(reviewing.placeId) }}
+        canReject={live && Boolean(reviewing?.id)}
+        busy={reviewing ? busyKey === `sub-${reviewing.id ?? reviewing.bountyId}` : false}
+        onClose={() => setReviewing(null)}
+        onApprove={async () => {
+          if (reviewing) await approveSubmission(reviewing);
+          setReviewing(null);
+        }}
+        onReject={async (note) => {
+          if (reviewing) await rejectSubmission(reviewing, note);
+          setReviewing(null);
+        }}
+      />
     </PortalDashboardShell>
   );
 }
@@ -863,7 +1092,7 @@ function SectionCard({
           {count} {countLabel}
         </Tag>
       </div>
-      <div className="px-6 pb-2">{children}</div>
+      <div>{children}</div>
     </section>
   );
 }
@@ -891,26 +1120,28 @@ function Tag({ tone = "default", children }: { tone?: TagTone; children: ReactNo
 }
 
 const DEFAULT_BTN =
-  "inline-flex h-8 items-center justify-center gap-2 rounded-md border border-[var(--pc-border)] bg-white px-[15px] text-sm text-[var(--pc-text)] transition-colors hover:border-[#1677ff] hover:text-[#1677ff] disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex h-8 items-center justify-center gap-2 rounded-md border border-[var(--pc-border)] bg-[var(--pc-surface)] px-[15px] text-sm text-[var(--pc-text)] transition-colors hover:border-[#1677ff] hover:text-[#1677ff] disabled:cursor-not-allowed disabled:opacity-50";
 
 function StatusRow({ label, ok, value }: { label: string; ok: boolean; value: string }) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <dt className="text-[var(--pc-text-2)]">{label}</dt>
-      <dd className="flex items-center gap-2 font-medium">
-        <span
-          className={cn("h-2 w-2 rounded-full", ok ? "bg-[#2f7d62]" : "bg-[#a97620]")}
-          aria-hidden
-        />
-        {value}
-      </dd>
-    </div>
+    <Tr>
+      <Td className="text-[var(--pc-text-2)]">{label}</Td>
+      <Td className="text-right font-medium">
+        <span className="inline-flex items-center gap-2">
+          <span
+            className={cn("h-2 w-2 rounded-full", ok ? "bg-[#2f7d62]" : "bg-[#a97620]")}
+            aria-hidden
+          />
+          {value}
+        </span>
+      </Td>
+    </Tr>
   );
 }
 
 function TypeTag({ type }: { type: string }) {
   return (
-    <span className="mt-0.5">
+    <span>
       <Tag tone="warning">
         {REPORT_TYPE_LABEL[type] ?? type.charAt(0).toUpperCase() + type.slice(1)}
       </Tag>
@@ -989,4 +1220,17 @@ function ConfirmButton({
       </AlertDialogContent>
     </AlertDialog>
   );
+}
+
+/** Every listing's prices, editable by an admin (saved as verified). */
+function AdminPrices() {
+  const places = useQuery({
+    queryKey: ["admin-all-places"],
+    queryFn: async () => (await apiClient.getMyPlaces()).places,
+  });
+  if (places.isLoading) return <p className="text-sm text-[var(--pc-text-3)]">Loading listings…</p>;
+  if (places.isError)
+    return <p className="text-sm text-destructive">Couldn't load listings. Is the API running?</p>;
+  const sorted = [...(places.data ?? [])].sort((a, b) => a.name.localeCompare(b.name));
+  return <PriceManager places={sorted} />;
 }

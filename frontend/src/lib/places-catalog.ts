@@ -36,14 +36,21 @@ function stubFromApi(place: ApiPlace): Destination {
         .filter((t) => t.length > 1),
     ),
   ];
+  // The whole category ("live music") and the listing's own tags (e.g. "jazz"), so
+  // discovery filters find it.
+  tags.push(cat);
+  tags.push(...(place.tags ?? []).map((t) => t.toLowerCase()));
   if (type === "event") tags.push("tonight");
   if (cat.includes("museum")) tags.push("museum", "attraction");
   if (cat.includes("market")) tags.push("market", "shopping");
   if (cat.includes("park")) tags.push("park", "nature", "attraction");
   if (cat.includes("cafe") || cat.includes("coffee")) tags.push("wifi");
   if (cat.includes("restaurant") || cat.includes("ethiopian")) tags.push("groups");
-  const cuisine =
-    cat.includes("ethiopian") ? "Ethiopian" : cat.includes("international") ? "International" : undefined;
+  const cuisine = cat.includes("ethiopian")
+    ? "Ethiopian"
+    : cat.includes("international")
+      ? "International"
+      : undefined;
 
   return {
     id: place.id,
@@ -52,11 +59,13 @@ function stubFromApi(place: ApiPlace): Destination {
     tagline: place.description?.slice(0, 80) ?? `${place.category} in ${place.neighborhood}`,
     neighborhood: place.neighborhood,
     cuisine,
-    image: place1,
-    gallery: [place1],
-    rating: 0,
-    reviewCount: 0,
+    image: place.images?.[0] ?? place1,
+    gallery: place.images?.length ? place.images : [place1],
     priceLevel,
+    priceIsGuess: priceLevelFromPrices(place.prices) === null,
+    placeholderInfo: true,
+    rating: place.rating ?? 0,
+    reviewCount: place.reviewCount ?? 0,
     isOpen: true,
     hours: type === "event" ? "Doors vary" : "Hours vary — confirm with venue",
     verifiedAgo: "Recently listed",
@@ -69,8 +78,8 @@ function stubFromApi(place: ApiPlace): Destination {
       `${place.name} is a ${place.category.toLowerCase()} in ${place.neighborhood}. Scout details are being filled in.`,
     nearestLandmark: place.neighborhood,
     walkFromLandmark: "Ask locally or use in-app navigation",
-    lat: 9.03 + (seed % 100) / 10000,
-    lng: 38.76 + (seed % 100) / 10000,
+    lat: place.latitude ?? 9.03 + (seed % 100) / 10000,
+    lng: place.longitude ?? 38.76 + (seed % 100) / 10000,
     checkpoints: [],
     eventDate: place.eventDate,
     eventPrice: place.eventPrice,
@@ -94,7 +103,15 @@ export function mergePlacesCatalog(apiPlaces: ApiPlace[] | undefined) {
           eventDate: p.eventDate ?? existing.eventDate,
           eventPrice: p.eventPrice ?? existing.eventPrice,
           prices: p.prices ?? existing.prices,
+          priceLevel: priceLevelFromPrices(p.prices) ?? existing.priceLevel,
           tagline: p.description?.slice(0, 80) ?? existing.tagline,
+          ...(p.images?.length ? { image: p.images[0], gallery: p.images } : {}),
+          lat: p.latitude ?? existing.lat,
+          lng: p.longitude ?? existing.lng,
+          // Real review totals from the backend replace the sample numbers.
+          ...(typeof p.reviewCount === "number"
+            ? { rating: p.rating ?? 0, reviewCount: p.reviewCount }
+            : {}),
         });
       } else {
         byId.set(p.id, stubFromApi(p));

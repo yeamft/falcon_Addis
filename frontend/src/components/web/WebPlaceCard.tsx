@@ -7,10 +7,8 @@ import type { Destination } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/hooks/use-app-store";
 import { TYPE_LABEL } from "@/lib/categories";
-import { fromPriceLabel } from "@/lib/pricing";
+import { placePriceLabel } from "@/lib/pricing";
 import { isRated, ratingText } from "@/lib/rating";
-
-const PRICE = ["$", "$$", "$$$", "$$$$"] as const;
 
 export function WebPlaceCard({ place }: { place: Destination }) {
   const { savedPlaceIds, toggleSave } = useAppStore();
@@ -59,7 +57,7 @@ export function WebPlaceCard({ place }: { place: Destination }) {
               )}
             </div>
             <Badge variant="outline" className="font-semibold">
-              {fromPriceLabel(place.prices) ?? PRICE[place.priceLevel - 1]}
+              {placePriceLabel(place)}
             </Badge>
           </div>
           {place.type === "event" && place.eventDate && (

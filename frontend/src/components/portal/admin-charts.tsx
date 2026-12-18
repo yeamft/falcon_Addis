@@ -56,7 +56,10 @@ export function Card({
 }) {
   return (
     <section
-      className={cn("rounded-[10px] border border-[var(--pc-border-soft)] bg-white", className)}
+      className={cn(
+        "rounded-[10px] border border-[var(--pc-border-soft)] bg-[var(--pc-surface)]",
+        className,
+      )}
     >
       {(title || extra) && (
         <div className="flex min-h-14 items-center justify-between gap-3 border-b border-[var(--pc-border-soft)] px-6">
@@ -84,7 +87,7 @@ export function StatCard({
   children?: ReactNode;
 }) {
   return (
-    <div className="rounded-[10px] border border-[var(--pc-border-soft)] bg-white p-5">
+    <div className="rounded-[10px] border border-[var(--pc-border-soft)] bg-[var(--pc-surface)] p-5">
       <div className="mb-2 flex items-center justify-between gap-2 text-[13px] text-[var(--pc-text-2)]">
         <span>{label}</span>
         <UiTooltip>
@@ -138,7 +141,7 @@ export function Segmented<T extends string>({
               i === options.length - 1 && "rounded-r-md",
               on
                 ? "relative z-10 border-[#1677ff] bg-[#1677ff] text-white"
-                : "border-[var(--pc-border)] bg-white text-[var(--pc-text)] hover:text-[#1677ff]",
+                : "border-[var(--pc-border)] bg-[var(--pc-surface)] text-[var(--pc-text)] hover:text-[#1677ff]",
             )}
           >
             {o.label}
@@ -161,7 +164,7 @@ function makeTip(unit: string) {
     const d = payload?.[0]?.payload;
     if (!active || !d) return null;
     return (
-      <div className="rounded-[10px] border border-[var(--pc-border-soft)] bg-white px-3 py-2 text-xs shadow-[0_1px_2px_rgb(28_34_48/5%),0_6px_16px_-8px_rgb(28_34_48/14%)]">
+      <div className="rounded-[10px] border border-[var(--pc-border-soft)] bg-[var(--pc-surface)] px-3 py-2 text-xs shadow-[0_1px_2px_rgb(28_34_48/5%),0_6px_16px_-8px_rgb(28_34_48/14%)]">
         <p className="font-medium text-[var(--pc-text)]">{d.label}</p>
         <p className="mt-0.5 text-[var(--pc-text-2)]">
           <span className="font-semibold tabular-nums text-[var(--pc-text)]">{d.value}</span> {unit}

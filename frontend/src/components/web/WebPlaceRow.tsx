@@ -3,8 +3,8 @@ import { ChevronRight, ShieldCheck, Star } from "lucide-react";
 import type { Destination } from "@/lib/mock-data";
 import { useAppStore } from "@/hooks/use-app-store";
 import { isRated, ratingText } from "@/lib/rating";
+import { placePriceLabel } from "@/lib/pricing";
 
-const PRICE = ["$", "$$", "$$$", "$$$$"] as const;
 
 function Stars({ rating }: { rating: number }) {
   return (
@@ -54,7 +54,7 @@ export function WebPlaceRow({ place }: { place: Destination }) {
             <p className="text-xs font-semibold text-[var(--web-muted)]">New · no reviews yet</p>
           )}
           <p className="mt-1 text-xs text-[var(--web-muted)]">
-            <span className="font-medium text-[var(--web-brown)]">{PRICE[place.priceLevel - 1]}</span>
+            <span className="font-medium text-[var(--web-brown)]">{placePriceLabel(place)}</span>
             <span className="mx-1.5 text-[var(--web-border)]">·</span>
             {place.neighborhood}
           </p>

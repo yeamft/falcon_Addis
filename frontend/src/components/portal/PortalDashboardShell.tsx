@@ -30,6 +30,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { AuthForm } from "@/components/AuthForm";
+import { RoleLoginPanel } from "@/components/RoleLoginPanel";
 import { useAppStore } from "@/hooks/use-app-store";
 import { useApplyDashboardTheme, useDashboardTheme } from "@/hooks/use-dashboard-theme";
 import { DASHBOARD_LABEL, dashboardPathFor } from "@/lib/dashboard-routes";
@@ -83,29 +85,45 @@ export function PortalDashboardShell({
   const light = sidebarTheme === "light";
   const sb = light
     ? {
-        aside: "border-r border-[var(--pc-border)] bg-white",
+        aside: "border-r border-[var(--pc-border)] bg-[var(--pc-surface)] text-[var(--pc-text)]",
         logo: "border-[var(--pc-border-soft)] text-[var(--pc-text)]",
         logoMark: "bg-primary text-primary-foreground",
         logoSub: "text-[var(--pc-text-3)]",
-        group: "text-[var(--pc-text-3)] hover:text-[var(--pc-text)]",
+        group: "text-[var(--pc-text-3)] hover:text-[var(--pc-text-2)]",
         item: "text-[var(--pc-text-2)] hover:bg-[var(--pc-hover)] hover:text-[var(--pc-text)]",
         active: "bg-primary/10 font-semibold text-primary",
+        bar: "bg-primary",
+        divider: "border-[var(--pc-border-soft)]",
+        name: "text-[var(--pc-text)]",
+        sub: "text-[var(--pc-text-3)]",
         avatar: "bg-primary text-primary-foreground",
       }
     : {
-        aside: "bg-[#001529]",
+        aside: "bg-[#001529] text-white",
         logo: "border-white/10 text-white",
         logoMark: "bg-[#1677ff] text-white",
         logoSub: "text-white/45",
-        group: "text-white/65 hover:text-white",
-        item: "text-white/65 hover:text-white",
-        active: "bg-[#1677ff] text-white",
+        group: "text-white/40 hover:text-white/70",
+        item: "text-white/70 hover:bg-white/[0.06] hover:text-white",
+        active: "bg-[#1677ff] font-medium text-white",
+        bar: "bg-white",
+        divider: "border-white/10",
+        name: "text-white",
+        sub: "text-white/45",
         avatar: "bg-[#1677ff] text-white",
       };
   const navigate = useNavigate();
   const [dashTheme, setDashTheme] = useDashboardTheme();
   useApplyDashboardTheme(dashTheme);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsedState] = useState(false);
+  // Remember a collapsed sidebar between visits (read after mount, so SSR markup matches).
+  useEffect(() => {
+    setCollapsedState(localStorage.getItem(COLLAPSE_KEY) === "1");
+  }, []);
+  const setCollapsed = (next: boolean) => {
+    setCollapsedState(next);
+    localStorage.setItem(COLLAPSE_KEY, next ? "1" : "0");
+  };
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [closedGroups, setClosedGroups] = useState<Set<string>>(new Set());
@@ -145,7 +163,7 @@ export function PortalDashboardShell({
     });
 
   const renderMenu = (mini: boolean) => (
-    <nav className="flex-1 space-y-1 overflow-y-auto py-2" aria-label={`${brand} navigation`}>
+    <nav className="flex-1 space-y-3 overflow-y-auto py-3" aria-label={`${brand} navigation`}>
       {groups.map((group, gi) => {
         const open = !group.name || mini || !closedGroups.has(group.name);
         return (
@@ -156,7 +174,7 @@ export function PortalDashboardShell({
                 onClick={() => toggleGroup(group.name!)}
                 aria-expanded={open}
                 className={cn(
-                  "mx-2 flex h-10 w-[calc(100%-16px)] items-center gap-2.5 rounded-md px-4 text-left text-sm transition-colors",
+                  "mx-3 mb-1 flex h-7 w-[calc(100%-24px)] items-center gap-2 rounded-md px-3 text-left text-[11px] font-semibold tracking-[0.08em] uppercase transition-colors",
                   sb.group,
                 )}
               >
@@ -165,6 +183,9 @@ export function PortalDashboardShell({
                   className={cn("h-3.5 w-3.5 transition-transform", !open && "-rotate-90")}
                 />
               </button>
+            )}
+            {group.name && mini && gi > 0 && (
+              <div className={cn("mx-5 mb-2 border-t", sb.divider)} aria-hidden />
             )}
             {open &&
               group.items.map((item) => {
@@ -177,18 +198,26 @@ export function PortalDashboardShell({
                     onClick={() => go(item)}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "relative mx-2 flex h-10 w-[calc(100%-16px)] items-center gap-2.5 rounded-md text-left text-sm transition-colors",
-                      mini ? "justify-center px-0" : group.name ? "pr-4 pl-10" : "px-4",
-                      light && "h-11 rounded-lg",
+                      "relative mx-3 mb-0.5 flex h-9 w-[calc(100%-24px)] items-center gap-3 rounded-lg text-left text-sm transition-colors",
+                      mini ? "justify-center px-0" : "px-3",
                       active ? sb.active : sb.item,
                     )}
                   >
+                    {active && !mini && (
+                      <span
+                        className={cn(
+                          "absolute top-1.5 bottom-1.5 -left-3 w-[3px] rounded-r-full",
+                          sb.bar,
+                        )}
+                        aria-hidden
+                      />
+                    )}
                     <ItemIcon className="h-4 w-4 shrink-0" />
                     {!mini && <span className="flex-1 truncate">{item.label}</span>}
                     {item.badge ? (
                       mini ? (
                         <span
-                          className="absolute top-2 right-4 h-2 w-2 rounded-full bg-[#ff4d4f]"
+                          className="absolute top-1.5 right-2.5 h-2 w-2 rounded-full bg-[#ff4d4f]"
                           aria-label={`${item.badge} waiting`}
                         />
                       ) : (
@@ -238,12 +267,13 @@ export function PortalDashboardShell({
     </Link>
   );
 
-  /** Light theme: account links and sign-out pinned to the bottom of the sidebar. */
+  const initial = userName.trim().charAt(0).toUpperCase() || "?";
+
+  /** Account links, the signed-in user and sign-out, pinned to the bottom of the sidebar. */
   const footer = (mini: boolean) => {
-    if (!light) return null;
     const cls = cn(
-      "mx-2 flex h-10 w-[calc(100%-16px)] items-center gap-2.5 rounded-lg text-left text-sm transition-colors",
-      mini ? "justify-center px-0" : "px-4",
+      "mx-3 flex h-9 w-[calc(100%-24px)] items-center gap-3 rounded-lg text-left text-sm transition-colors",
+      mini ? "justify-center px-0" : "px-3",
       sb.item,
     );
     const withTip = (label: string, el: ReactNode) =>
@@ -256,7 +286,7 @@ export function PortalDashboardShell({
         el
       );
     return (
-      <div className="space-y-1 border-t border-[var(--pc-border-soft)] py-2">
+      <div className={cn("space-y-0.5 border-t py-3", sb.divider)}>
         {(sidebarFooter ?? []).map((l) =>
           withTip(
             l.label,
@@ -266,18 +296,67 @@ export function PortalDashboardShell({
             </Link>,
           ),
         )}
-        {withTip(
-          "Sign out",
-          <button key="signout" type="button" onClick={onSignOut} className={cls}>
-            <LogOut className="h-4 w-4 shrink-0" />
-            {!mini && "Sign out"}
-          </button>,
-        )}
+        <div
+          className={cn(
+            "mx-3 mt-1 flex items-center gap-3 rounded-lg py-2",
+            mini ? "justify-center" : "px-3",
+          )}
+        >
+          {withTip(
+            mini ? "Sign out" : userName,
+            mini ? (
+              <button
+                key="signout"
+                type="button"
+                onClick={onSignOut}
+                aria-label="Sign out"
+                className={cn(
+                  "grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-semibold",
+                  sb.avatar,
+                )}
+              >
+                {initial}
+              </button>
+            ) : (
+              <span
+                key="avatar"
+                className={cn(
+                  "grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-semibold",
+                  sb.avatar,
+                )}
+                aria-hidden
+              >
+                {initial}
+              </span>
+            ),
+          )}
+          {!mini && (
+            <>
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className={cn("block truncate text-sm font-medium", sb.name)}>
+                  {userName}
+                </span>
+                <span className={cn("block truncate text-xs", sb.sub)}>{userEmail}</span>
+              </span>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    onClick={onSignOut}
+                    aria-label="Sign out"
+                    className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-md", sb.item)}
+                  >
+                    <LogOut className="h-4 w-4" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>Sign out</TooltipContent>
+              </Tooltip>
+            </>
+          )}
+        </div>
       </div>
     );
   };
-
-  const initial = userName.trim().charAt(0).toUpperCase() || "?";
 
   return (
     <TooltipProvider delayDuration={150}>
@@ -286,7 +365,7 @@ export function PortalDashboardShell({
           className={cn(
             "sticky top-0 hidden h-dvh shrink-0 flex-col transition-[width] duration-200 lg:flex",
             sb.aside,
-            collapsed ? "w-[72px]" : "w-[232px]",
+            collapsed ? "w-[72px]" : "w-[248px]",
           )}
         >
           {logo(collapsed)}
@@ -298,10 +377,9 @@ export function PortalDashboardShell({
           <SheetContent
             side="left"
             className={cn(
-              "portal-colony flex w-[232px] flex-col border-0 p-0",
-              light
-                ? "bg-white text-[var(--pc-text)]"
-                : "bg-[#001529] text-white [&>button]:text-white",
+              "portal-colony flex w-[248px] flex-col border-0 p-0",
+              sb.aside,
+              !light && "[&>button]:text-white",
             )}
           >
             <SheetTitle className="sr-only">{brand} navigation</SheetTitle>
@@ -312,13 +390,13 @@ export function PortalDashboardShell({
         </Sheet>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-20 flex h-[60px] items-center gap-3 border-b border-[var(--pc-border)] bg-white px-4">
+          <header className="sticky top-0 z-20 flex h-[60px] items-center gap-3 border-b border-[var(--pc-border)] bg-[var(--pc-surface)]/90 px-4 backdrop-blur supports-[backdrop-filter]:bg-[var(--pc-surface)]/75 sm:px-6">
             <button
               type="button"
               aria-label="Toggle sidebar"
               aria-expanded={!collapsed}
               onClick={() => {
-                if (window.matchMedia("(min-width: 1024px)").matches) setCollapsed((c) => !c);
+                if (window.matchMedia("(min-width: 1024px)").matches) setCollapsed(!collapsed);
                 else setMobileOpen(true);
               }}
               className="grid h-8 w-8 place-items-center rounded-md text-[var(--pc-text-2)] hover:bg-[var(--pc-hover)]"
@@ -474,6 +552,8 @@ export function PortalDashboardShell({
   );
 }
 
+const COLLAPSE_KEY = "portal-sidebar-collapsed";
+
 /** Shown instead of a portal when the visitor isn't signed in with the right account. */
 export function PortalAccessGate({
   brand,
@@ -493,6 +573,21 @@ export function PortalAccessGate({
   const { user } = useAppStore();
   const home = user ? dashboardPathFor(user.role) : null;
 
+  // Signed out: show the sign-in form itself, with no intro card around it.
+  if (!user) {
+    return (
+      <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-4 py-10 text-foreground">
+        <div className="w-full max-w-md">
+          {loginTo === "/admin-login" ? (
+            <RoleLoginPanel portal="admin" variant="web" redirectTo="/admin" showHeader={false} />
+          ) : (
+            <AuthForm />
+          )}
+        </div>
+      </main>
+    );
+  }
+
   return (
     <CenteredCard>
       <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
@@ -501,7 +596,7 @@ export function PortalAccessGate({
       <h1 className="mt-4 text-center font-display text-2xl font-bold tracking-tight">{title}</h1>
       <p className="mt-1.5 text-center text-sm text-muted-foreground">{description}</p>
 
-      {user && home ? (
+      {home ? (
         <>
           <p className="mt-6 rounded-xl bg-secondary px-4 py-3 text-center text-sm">
             You're signed in as <strong>{user.name}</strong>, which doesn't have{" "}
@@ -527,55 +622,21 @@ export function PortalAccessGate({
 }
 
 /** Sign-in page for a separate portal (admin): the form centred on a plain page. */
-export function PortalLoginShell({
-  brand,
-  title,
-  description,
-  icon: Icon,
-  children,
-}: {
-  brand: string;
-  title: string;
-  description: string;
-  icon: LucideIcon;
-  children: ReactNode;
-}) {
-  return (
-    <CenteredCard bare>
-      <div className="mb-6 flex flex-col items-center text-center">
-        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
-          <Icon className="h-6 w-6" />
-        </span>
-        <p className="mt-4 text-xs font-semibold tracking-[0.2em] text-muted-foreground uppercase">
-          {BRAND} {brand}
-        </p>
-        <h1 className="mt-1 font-display text-2xl font-bold tracking-tight">{title}</h1>
-        <p className="mt-1.5 text-sm text-muted-foreground">{description}</p>
-      </div>
-      {children}
-    </CenteredCard>
-  );
-}
-
-function CenteredCard({ children, bare = false }: { children: ReactNode; bare?: boolean }) {
+function CenteredCard({ children }: { children: ReactNode }) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-4 py-10 text-foreground">
       <div className="w-full max-w-md">
-        {bare ? (
-          children
-        ) : (
-          <div className="rounded-3xl border border-border bg-card p-7 shadow-xl shadow-black/5 sm:p-8">
-            {children}
-            <div className="mt-6 border-t border-border pt-5 text-center">
-              <Link
-                to="/"
-                className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-              >
-                <ArrowLeft className="h-4 w-4" /> Back to {BRAND}
-              </Link>
-            </div>
+        <div className="rounded-3xl border border-border bg-card p-7 shadow-xl shadow-black/5 sm:p-8">
+          {children}
+          <div className="mt-6 border-t border-border pt-5 text-center">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+            >
+              <ArrowLeft className="h-4 w-4" /> Back to {BRAND}
+            </Link>
           </div>
-        )}
+        </div>
       </div>
     </main>
   );

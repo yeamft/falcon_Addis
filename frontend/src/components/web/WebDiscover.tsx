@@ -1,6 +1,9 @@
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   Coffee,
   Gamepad2,
   Hotel,
@@ -309,13 +312,132 @@ function ShelfRow({ shelf, onSeeAll }: { shelf: HomeShelf; onSeeAll: (id: string
         </div>
         {seeAll}
       </div>
-      <div className="no-scrollbar -mx-1 flex snap-x gap-5 overflow-x-auto px-1 pb-2">
+      <ScrollRow label={shelf.title}>
         {shelf.items.map((place) => (
           <div key={place.id} className="w-[17rem] shrink-0 snap-start">
             <WebPlaceCard place={place} />
           </div>
         ))}
-      </div>
+      </ScrollRow>
     </section>
+  );
+}
+
+/** Horizontal scroller with prev/next arrows, so mouse users can move it too. */
+function ScrollRow({ label, children }: { label: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [canPrev, setCanPrev] = useState(false);
+  const [canNext, setCanNext] = useState(false);
+
+  const update = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    setCanPrev(el.scrollLeft > 4);
+    setCanNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+
+    // Click-and-drag with the mouse (touch already scrolls natively).
+    let startX = 0;
+    let startLeft = 0;
+    let dragging = false;
+    let moved = false;
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      dragging = true;
+      moved = false;
+      startX = e.clientX;
+      startLeft = el.scrollLeft;
+    };
+    const onMove = (e: PointerEvent) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      if (!moved && Math.abs(dx) > 5) {
+        moved = true;
+        el.style.scrollSnapType = "none";
+        el.style.scrollBehavior = "auto";
+        el.style.cursor = "grabbing";
+        el.setPointerCapture(e.pointerId);
+      }
+      if (moved) el.scrollLeft = startLeft - dx;
+    };
+    const onUp = () => {
+      if (!dragging) return;
+      dragging = false;
+      el.style.scrollSnapType = "";
+      el.style.scrollBehavior = "";
+      el.style.cursor = "";
+    };
+    // Swallow the click that ends a drag so cards don't open by accident.
+    const onClick = (e: MouseEvent) => {
+      if (moved) {
+        e.preventDefault();
+        e.stopPropagation();
+        moved = false;
+      }
+    };
+    const onDragStart = (e: DragEvent) => e.preventDefault(); // stop native image/link drag
+    el.addEventListener("pointerdown", onDown);
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerup", onUp);
+    el.addEventListener("pointercancel", onUp);
+    el.addEventListener("click", onClick, true);
+    el.addEventListener("dragstart", onDragStart);
+
+    return () => {
+      el.removeEventListener("scroll", update);
+      el.removeEventListener("pointerdown", onDown);
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerup", onUp);
+      el.removeEventListener("pointercancel", onUp);
+      el.removeEventListener("click", onClick, true);
+      el.removeEventListener("dragstart", onDragStart);
+      ro.disconnect();
+    };
+  }, [update]);
+
+  const scrollBy = (dir: 1 | -1) => {
+    const el = ref.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * el.clientWidth * 0.9, behavior: "smooth" });
+  };
+
+  const arrow =
+    "absolute top-1/2 z-10 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-[var(--web-border)] bg-card shadow-md transition hover:bg-secondary disabled:pointer-events-none disabled:opacity-0";
+
+  return (
+    <div className="group/row relative">
+      <div
+        ref={ref}
+        className="no-scrollbar -mx-1 flex cursor-grab snap-x gap-5 overflow-x-auto scroll-smooth px-1 pb-2 select-none"
+      >
+        {children}
+      </div>
+      <button
+        type="button"
+        onClick={() => scrollBy(-1)}
+        disabled={!canPrev}
+        aria-label={`Scroll ${label} left`}
+        className={cn(arrow, "-left-4")}
+      >
+        <ChevronLeft className="h-5 w-5" />
+      </button>
+      <button
+        type="button"
+        onClick={() => scrollBy(1)}
+        disabled={!canNext}
+        aria-label={`Scroll ${label} right`}
+        className={cn(arrow, "-right-4")}
+      >
+        <ChevronRight className="h-5 w-5" />
+      </button>
+    </div>
   );
 }

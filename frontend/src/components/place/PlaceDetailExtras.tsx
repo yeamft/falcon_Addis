@@ -1,282 +1,200 @@
-import {
-  Armchair,
-  Banknote,
-  Check,
-  Clock,
-  Music,
-  Sparkles,
-  Users,
-  UtensilsCrossed,
-  Volume2,
-  Wrench,
-  X,
-} from "lucide-react";
+import { Armchair, Check, Lightbulb, Sparkles, UtensilsCrossed, Wrench, X } from "lucide-react";
 import type { Destination } from "@/lib/mock-data";
-import { buildPlaceDetails, menuByCategory } from "@/lib/place-details";
-import type { EnrichedDestination } from "@/lib/enrich-place";
+import { menuByCategory, type PlaceDetails } from "@/lib/place-details";
 
 type Variant = "web" | "mobile";
 
-const cardWeb = "web-card p-6";
-const cardMobile = "rounded-2xl bg-card p-4 ring-1 ring-border";
-
+/**
+ * Hand-written details for a place: menu, services, seating, vibe and tips. Each section
+ * appears only when it has content; the caller hides the whole block when there's none.
+ */
 export function PlaceDetailExtras({
   place,
-  enriched,
-  variant = "web",
-  layout = "stack",
+  details,
+  variant,
 }: {
   place: Destination;
-  enriched?: EnrichedDestination;
-  variant?: Variant;
-  /** Web only: two-column dashboard grid */
-  layout?: "stack" | "grid";
+  details: PlaceDetails;
+  variant: Variant;
 }) {
-  const details = buildPlaceDetails(place);
-  const menuGroups = menuByCategory(details.menu);
-  const card = variant === "web" ? cardWeb : cardMobile;
-  const titleClass = variant === "web" ? "web-section-title flex items-center gap-2" : "flex items-center gap-2 font-display text-base font-bold";
-  const mutedClass = variant === "web" ? "text-[var(--web-muted)]" : "text-muted-foreground";
-  const textClass = variant === "web" ? "text-[var(--web-brown-dark)]" : "text-foreground";
-
-  const isVenue = place.type === "restaurant" || place.type === "cafe";
+  const web = variant === "web";
+  const card = web ? "web-card p-6" : "rounded-2xl bg-card p-4 ring-1 ring-border";
+  const title = web
+    ? "web-section-title flex items-center gap-2"
+    : "flex items-center gap-2 font-display text-base font-bold";
+  const muted = web ? "text-[var(--web-muted)]" : "text-muted-foreground";
+  const strong = web ? "text-[var(--web-brown-dark)]" : "text-foreground";
+  const menuGroups = Object.entries(menuByCategory(details.menu));
   const menuTitle =
-    place.type === "event" ? "Tickets & pricing" : place.tags.includes("museum") ? "Entry & fees" : "Menu & prices";
-
-  const wrapClass =
-    variant === "web" && layout === "grid"
-      ? "grid gap-5 md:grid-cols-2"
-      : variant === "web"
-        ? "space-y-5"
-        : "mt-6 space-y-5";
-
-  const spanFull = variant === "web" && layout === "grid" ? "md:col-span-2" : "";
+    place.type === "event"
+      ? "Tickets & extras"
+      : place.type === "museum"
+        ? "Entry & extras"
+        : "Menu";
+  const vibeRows = details.vibe
+    ? ([
+        ["Crowd", details.vibe.crowd],
+        ["Noise", details.vibe.noise],
+        ["Atmosphere", details.vibe.atmosphere],
+        ["Music", details.vibe.music],
+      ].filter(([, v]) => v) as [string, string][])
+    : [];
+  const seatingRows = details.seating
+    ? ([
+        ["Indoor", details.seating.indoor],
+        ["Outdoor", details.seating.outdoor],
+        ["Capacity", details.seating.capacity],
+        ["Reservations", details.seating.reservations],
+        ["Wait time", details.seating.waitTime],
+      ].filter(([, v]) => v) as [string, string][])
+    : [];
 
   return (
-    <div className={wrapClass}>
-      {/* Pricing snapshot */}
-      <section className={card}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className={titleClass}>
-              <Banknote className="h-5 w-5 text-[var(--web-tan)]" />
-              Pricing
-            </h2>
-            <p className={`mt-1 text-sm ${mutedClass}`}>{details.priceLevelLabel}</p>
-          </div>
-          <div className="text-right">
-            <p className={`text-2xl font-bold ${textClass}`}>{details.priceRangeLabel}</p>
-            {details.avgSpendPerPerson && (
-              <p className={`text-xs ${mutedClass}`}>~ETB {details.avgSpendPerPerson} typical spend</p>
-            )}
-          </div>
-        </div>
-        {enriched && (
-          <p className={`mt-3 text-xs ${mutedClass}`}>
-            Pay with {enriched.paymentMethods.join(", ")}
-            {enriched.cashOnly ? " · Cash preferred" : ""}
-          </p>
-        )}
-      </section>
-
-      {/* Vibe check */}
-      <section className={card}>
-        <h2 className={titleClass}>
-          <Sparkles className="h-5 w-5 text-[var(--web-olive)]" />
-          Vibe check
-        </h2>
-        <div className={`mt-4 grid gap-3 ${variant === "web" ? "sm:grid-cols-2" : ""}`}>
-          <VibeRow icon={<Users className="h-4 w-4" />} label="Crowd" value={details.vibe.crowd} variant={variant} />
-          <VibeRow icon={<Volume2 className="h-4 w-4" />} label="Noise" value={details.vibe.noise} variant={variant} />
-          <VibeRow
-            icon={<Sparkles className="h-4 w-4" />}
-            label="Atmosphere"
-            value={details.vibe.atmosphere}
-            variant={variant}
-          />
-          {details.vibe.music && (
-            <VibeRow icon={<Music className="h-4 w-4" />} label="Music" value={details.vibe.music} variant={variant} />
-          )}
-        </div>
-        <div className="mt-4">
-          <p className={`text-xs font-semibold uppercase tracking-wide ${mutedClass}`}>Best for</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {details.vibe.bestFor.map((tag) => (
-              <span
-                key={tag}
-                className={
-                  variant === "web"
-                    ? "web-pill !py-1 !text-xs"
-                    : "rounded-full bg-secondary px-3 py-1 text-xs font-medium"
-                }
-              >
-                {tag}
-              </span>
+    <div className={web ? "grid gap-5 md:grid-cols-2" : "space-y-4"}>
+      {menuGroups.length > 0 && (
+        <section className={`${card} ${web ? "md:col-span-2" : ""}`}>
+          <h3 className={title}>
+            <UtensilsCrossed className="h-5 w-5 text-[var(--web-brown)]" />
+            {menuTitle}
+          </h3>
+          {details.menuNote && <p className={`mt-1 text-xs ${muted}`}>{details.menuNote}</p>}
+          <div className={`mt-4 ${web ? "grid gap-x-10 gap-y-6 lg:grid-cols-2" : "space-y-5"}`}>
+            {menuGroups.map(([category, items]) => (
+              <div key={category}>
+                <p className={`text-xs font-bold uppercase tracking-wider ${muted}`}>{category}</p>
+                <ul
+                  className={`mt-2 divide-y ${web ? "divide-[var(--web-border)]" : "divide-border"}`}
+                >
+                  {items.map((item) => (
+                    <li key={item.name} className="flex items-start justify-between gap-4 py-2.5">
+                      <div className="min-w-0">
+                        <p className={`text-sm font-medium ${strong}`}>
+                          {item.name}
+                          {item.tags?.includes("signature") && <Tag tone="tan">Popular</Tag>}
+                          {item.tags?.includes("fasting-friendly") && (
+                            <Tag tone="olive">Fasting</Tag>
+                          )}
+                        </p>
+                        {item.description && (
+                          <p className={`mt-0.5 text-xs ${muted}`}>{item.description}</p>
+                        )}
+                      </div>
+                      <span className={`shrink-0 text-sm font-semibold tabular-nums ${strong}`}>
+                        {item.priceEtb.toLocaleString("en-US")} ETB
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
           </div>
-        </div>
-        {details.dressCode && (
-          <p className={`mt-3 text-sm ${mutedClass}`}>
-            <span className="font-semibold text-inherit">Dress code:</span> {details.dressCode}
+          <p className={`mt-4 text-xs ${muted}`}>
+            Menu prices are from our last visit; confirm with staff.
           </p>
-        )}
-      </section>
+        </section>
+      )}
 
-      {/* Seating */}
-      <section className={card}>
-        <h2 className={titleClass}>
-          <Armchair className="h-5 w-5 text-[var(--web-tan)]" />
-          Seating & waits
-        </h2>
-        <p className={`mt-2 text-sm ${textClass}`}>{details.seating.summary}</p>
-        <ul className={`mt-4 space-y-2 text-sm ${mutedClass}`}>
-          <li>
-            <span className="font-semibold text-inherit">Indoor:</span> {details.seating.indoor}
-          </li>
-          {details.seating.outdoor && (
-            <li>
-              <span className="font-semibold text-inherit">Outdoor:</span> {details.seating.outdoor}
-            </li>
-          )}
-          <li>
-            <span className="font-semibold text-inherit">Capacity:</span> {details.seating.capacity}
-          </li>
-          <li>
-            <span className="font-semibold text-inherit">Reservations:</span> {details.seating.reservations}
-          </li>
-          <li className="flex items-start gap-2">
-            <Clock className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>
-              <span className="font-semibold text-inherit">Wait time:</span> {details.seating.waitTime}
-            </span>
-          </li>
-        </ul>
-      </section>
-
-      {/* Services */}
-      <section className={card}>
-        <h2 className={titleClass}>
-          <Wrench className="h-5 w-5 text-[var(--web-olive)]" />
-          Services & offerings
-        </h2>
-        <ul className={`mt-4 space-y-3 ${variant === "web" ? "sm:grid sm:grid-cols-2 sm:gap-4 sm:space-y-0" : ""}`}>
-          {details.services.map((svc) => (
-            <li key={svc.name} className="flex gap-3 text-sm">
-              <span className="mt-0.5 shrink-0" aria-hidden>
+      {details.services.length > 0 && (
+        <section className={card}>
+          <h3 className={title}>
+            <Wrench className="h-5 w-5 text-[var(--web-olive)]" />
+            Services
+          </h3>
+          <ul className="mt-4 space-y-3">
+            {details.services.map((svc) => (
+              <li key={svc.name} className="flex gap-3 text-sm">
                 {svc.available ? (
-                  <Check className="h-4 w-4 text-[var(--web-olive)]" />
+                  <Check
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[var(--web-olive)]"
+                    aria-label="Available"
+                  />
                 ) : (
-                  <X className="h-4 w-4 text-muted-foreground/60" />
+                  <X
+                    className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/60"
+                    aria-label="Not available"
+                  />
                 )}
-              </span>
-              <div className="min-w-0">
-                <p className={`font-semibold ${svc.available ? textClass : mutedClass}`}>{svc.name}</p>
-                <p className={`text-xs ${mutedClass}`}>{svc.detail}</p>
+                <div className="min-w-0">
+                  <p className={`font-medium ${svc.available ? strong : muted}`}>{svc.name}</p>
+                  <p className={`text-xs ${muted}`}>{svc.detail}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {(vibeRows.length > 0 || seatingRows.length > 0 || details.dressCode) && (
+        <section className={card}>
+          <h3 className={title}>
+            {vibeRows.length > 0 ? (
+              <Sparkles className="h-5 w-5 text-[var(--web-olive)]" />
+            ) : (
+              <Armchair className="h-5 w-5 text-[var(--web-tan)]" />
+            )}
+            Atmosphere & seating
+          </h3>
+          {details.seating?.summary && (
+            <p className={`mt-2 text-sm ${strong}`}>{details.seating.summary}</p>
+          )}
+          <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+            {[
+              ...vibeRows,
+              ...seatingRows,
+              ...(details.dressCode ? [["Dress code", details.dressCode]] : []),
+            ].map(([k, v]) => (
+              <div key={k} className="contents">
+                <dt className={`font-medium ${muted}`}>{k}</dt>
+                <dd className={strong}>{v}</dd>
               </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* Menu */}
-      <section className={`${card} ${spanFull}`}>
-        <h2 className={titleClass}>
-          <UtensilsCrossed className="h-5 w-5 text-[var(--web-brown)]" />
-          {menuTitle}
-        </h2>
-        {details.menuNote && <p className={`mt-2 text-xs ${mutedClass}`}>{details.menuNote}</p>}
-        <div
-          className={`mt-4 ${variant === "web" && layout === "grid" ? "grid gap-6 lg:grid-cols-2" : "space-y-5"}`}
-        >
-          {Object.entries(menuGroups).map(([category, items]) => (
-            <div key={category}>
-              <p className={`text-xs font-bold uppercase tracking-wider ${mutedClass}`}>{category}</p>
-              <ul
-                className={`mt-2 divide-y border-t ${
-                  variant === "web"
-                    ? "divide-[var(--web-border)] border-[var(--web-border)]"
-                    : "divide-border border-border"
-                }`}
-              >
-                {items.map((item) => (
-                  <li
-                    key={`${category}-${item.name}`}
-                    className="flex items-start justify-between gap-4 py-3"
-                  >
-                    <div className="min-w-0">
-                      <p className={`text-sm font-semibold ${textClass}`}>
-                        {item.name}
-                        {item.tags?.includes("signature") && (
-                          <span className="ml-2 rounded bg-[var(--web-tan)]/20 px-1.5 py-0.5 text-[10px] font-bold uppercase text-[var(--web-tan)]">
-                            Popular
-                          </span>
-                        )}
-                        {item.tags?.includes("fasting-friendly") && (
-                          <span className="ml-2 rounded bg-[var(--web-olive)]/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-[var(--web-olive)]">
-                            Fasting
-                          </span>
-                        )}
-                      </p>
-                      {item.description && (
-                        <p className={`mt-0.5 text-xs ${mutedClass}`}>{item.description}</p>
-                      )}
-                    </div>
-                    <span className={`shrink-0 text-sm font-bold ${textClass}`}>{item.priceEtb} ETB</span>
-                  </li>
-                ))}
-              </ul>
+            ))}
+          </dl>
+          {details.vibe?.bestFor && details.vibe.bestFor.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {details.vibe.bestFor.map((tag) => (
+                <span
+                  key={tag}
+                  className={
+                    web
+                      ? "web-pill !py-1 !text-xs"
+                      : "rounded-full bg-secondary px-3 py-1 text-xs font-medium"
+                  }
+                >
+                  {tag}
+                </span>
+              ))}
             </div>
-          ))}
-        </div>
-        {isVenue && (
-          <p className={`mt-4 text-xs ${mutedClass}`}>
-            Prices are scout estimates — confirm with staff. Service charge may apply at upscale venues.
-          </p>
-        )}
-      </section>
+          )}
+        </section>
+      )}
 
-      {/* Amenities & practical */}
-      <section className={`${card} ${spanFull}`}>
-        <h2 className={titleClass}>Good to know</h2>
-        <ul className={`mt-3 space-y-3 ${variant === "web" ? "sm:grid sm:grid-cols-2 sm:gap-4 sm:space-y-0" : ""}`}>
-          {details.amenities.map((a) => (
-            <li key={a.label} className={`text-sm ${mutedClass}`}>
-              <span className={`font-semibold ${textClass}`}>{a.label}:</span> {a.detail}
-            </li>
-          ))}
-        </ul>
-        <ul className={`mt-4 list-disc space-y-2 pl-5 text-sm ${mutedClass}`}>
-          {details.goodToKnow.map((tip) => (
-            <li key={tip}>{tip}</li>
-          ))}
-        </ul>
-      </section>
+      {details.goodToKnow.length > 0 && (
+        <section className={card}>
+          <h3 className={title}>
+            <Lightbulb className="h-5 w-5 text-[var(--web-tan)]" />
+            Good to know
+          </h3>
+          <ul className={`mt-3 list-disc space-y-2 pl-5 text-sm ${muted}`}>
+            {details.goodToKnow.map((tip) => (
+              <li key={tip}>{tip}</li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
 
-function VibeRow({
-  icon,
-  label,
-  value,
-  variant,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-  variant: Variant;
-}) {
-  const muted = variant === "web" ? "text-[var(--web-muted)]" : "text-muted-foreground";
-  const text = variant === "web" ? "text-[var(--web-brown-dark)]" : "text-foreground";
+function Tag({ tone, children }: { tone: "tan" | "olive"; children: React.ReactNode }) {
   return (
-    <div
-      className={`rounded-lg p-3 ${variant === "web" ? "border border-[var(--web-border)] bg-[var(--web-bg)]" : "bg-secondary/50"}`}
+    <span
+      className={`ml-2 rounded px-1.5 py-0.5 align-middle text-[10px] font-bold uppercase ${
+        tone === "tan"
+          ? "bg-[var(--web-tan)]/20 text-[var(--web-tan)]"
+          : "bg-[var(--web-olive)]/15 text-[var(--web-olive)]"
+      }`}
     >
-      <p className={`flex items-center gap-2 text-xs font-semibold uppercase tracking-wide ${muted}`}>
-        {icon}
-        {label}
-      </p>
-      <p className={`mt-1 text-sm ${text}`}>{value}</p>
-    </div>
+      {children}
+    </span>
   );
 }

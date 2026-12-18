@@ -11,10 +11,16 @@ import {
   type LucideIcon,
   Plus,
   Settings,
+  Ticket,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AccountPanel } from "@/components/portal/AccountPanel";
 import { ManageListingsPanel } from "@/components/portal/ManageListingsPanel";
+import { OrgSwitcher } from "@/components/portal/OrgSwitcher";
+import { PriceManager } from "@/components/portal/PriceManager";
+import { TeamManager } from "@/components/portal/TeamManager";
+import { useOrganizations } from "@/hooks/use-organizations";
 import {
   PortalAccessGate,
   PortalDashboardShell,
@@ -30,7 +36,7 @@ export const Route = createFileRoute("/organizer")({
   head: () => ({ meta: [{ title: `Organizer dashboard — ${BRAND}` }] }),
 });
 
-const SECTIONS = ["#overview", "#events", "#account"] as const;
+const SECTIONS = ["#overview", "#events", "#tickets", "#team", "#account"] as const;
 const card = "rounded-2xl border border-[var(--pc-border)] bg-white";
 
 const isEvent = (p: ApiPlace) => p.kind === "event" || p.category.toLowerCase().includes("event");
@@ -40,6 +46,7 @@ function OrganizerPage() {
   const queryClient = useQueryClient();
   const [activeSection, setActiveSection] = useHashSection(SECTIONS);
   const isOrganizer = user?.role === "organizer";
+  const orgs = useOrganizations();
 
   // The organizer's own events, for the overview. ManageListingsPanel loads its own copy.
   const { data: events = [], isLoading } = useQuery({
@@ -67,6 +74,8 @@ function OrganizerPage() {
   const navItems: PortalNavItem[] = [
     { label: "Overview", href: "#overview", icon: BarChart3 },
     { label: "My events", href: "#events", icon: Calendar, badge: pending.length },
+    { label: "Tickets & prices", href: "#tickets", icon: Ticket },
+    { label: "Team", href: "#team", icon: Users },
     { label: "Account", href: "#account", icon: Settings },
   ];
 
@@ -160,6 +169,21 @@ function OrganizerPage() {
         onChanged={() => void queryClient.invalidateQueries({ queryKey: ["my-events"] })}
       />
     ),
+    "#tickets": (
+      <div className={`${card} p-5`}>
+        <PriceManager places={events} readOnly={!orgs.canEdit} />
+      </div>
+    ),
+    "#team": orgs.active ? (
+      <div className={`${card} p-5`}>
+        <TeamManager org={orgs.active} />
+      </div>
+    ) : (
+      <div className={`${card} p-10 text-center text-sm text-[var(--pc-text-3)]`}>
+        Your account isn't part of an organizer team yet. An admin sets this up when approving your
+        application.
+      </div>
+    ),
     "#account": <AccountPanel onSignOut={handleSignOut} />,
   };
   const current = navItems.find((n) => n.href === activeSection) ?? navItems[0];
@@ -174,19 +198,23 @@ function OrganizerPage() {
       navItems={navItems}
       activeHref={activeSection}
       onNavigate={(item) => setActiveSection(item.href)}
+      subtitle={orgs.active?.name}
       onSignOut={handleSignOut}
       sidebarTheme="light"
       sidebarFooter={[{ label: "Back to site", to: "/", icon: Globe }]}
       actions={
-        activeSection === "#overview" ? (
-          <button
-            type="button"
-            onClick={() => setActiveSection("#events")}
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:brightness-110"
-          >
-            <Plus className="h-4 w-4" /> Add event
-          </button>
-        ) : undefined
+        <>
+          <OrgSwitcher orgs={orgs} />
+          {activeSection === "#overview" && (
+            <button
+              type="button"
+              onClick={() => setActiveSection("#events")}
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:brightness-110"
+            >
+              <Plus className="h-4 w-4" /> Add event
+            </button>
+          )}
+        </>
       }
     >
       {sections[activeSection as (typeof SECTIONS)[number]]}

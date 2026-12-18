@@ -60,6 +60,7 @@ function demo({ demoPrices: prices, ...d }: DemoInput): Destination {
   return {
     gallery: [d.image],
     priceLevel: priceLevelFromPrices(structured) ?? 2,
+    priceIsGuess: priceLevelFromPrices(structured) === null && structured.length === 0,
     isOpen: true,
     hours: "08:00 – 22:00",
     verifiedAgo: "Demo listing",

@@ -165,3 +165,79 @@ export function fromPriceLabel(prices: PlacePrice[] | undefined): string | null 
   const suffix = cheapest.unit === "night" ? " / night" : cheapest.unit === "hour" ? " / hour" : "";
   return `From ${formatEtb(priceRange(cheapest).min)}${suffix}`;
 }
+
+/** Minimal place shape the price helpers need (keeps this file free of app imports). */
+export interface PricedPlace {
+  type: DestinationType;
+  priceLevel: 1 | 2 | 3 | 4;
+  /** True when priceLevel is a placeholder (no structured prices, no curated level). */
+  priceIsGuess?: boolean;
+  prices?: PlacePrice[];
+  eventPrice?: string;
+}
+
+const NIGHTLY: Record<1 | 2 | 3 | 4, [number, number]> = {
+  1: [1500, 3000],
+  2: [3000, 6000],
+  3: [6000, 12000],
+  4: [12000, 25000],
+};
+
+const isStay = (type: DestinationType) => type === "hotel" || type === "resort";
+
+/**
+ * Typical spend per person in ETB: from structured per-person prices when the place has
+ * them, otherwise the curated level's estimate. Null when unknown, or for stays (priced
+ * per night, not per person).
+ */
+export function spendPerPerson(place: PricedPlace): (CostRange & { estimated: boolean }) | null {
+  const required = (place.prices ?? []).filter((p) => !p.isOptional);
+  if (required.length > 0) {
+    if (required.every((p) => p.pricingType === "FREE")) return { min: 0, max: 0, estimated: false };
+    const perPerson = required.filter((p) => p.pricingType !== "FREE" && p.unit === "person");
+    if (perPerson.length > 0) {
+      const adult = perPerson.filter((p) => p.audience !== "child");
+      const list = adult.length > 0 ? adult : perPerson;
+      return {
+        min: Math.min(...list.map((p) => priceRange(p).min)),
+        max: Math.max(...list.map((p) => priceRange(p).max)),
+        estimated: false,
+      };
+    }
+  }
+  if (place.priceIsGuess || isStay(place.type)) return null;
+  return { ...estimatedSpendRange(place.priceLevel, place.type), estimated: true };
+}
+
+export type SpendBand = 1 | 2 | 3 | 4;
+
+/** ETB bands for the price filter, by typical spend per person. */
+export const SPEND_BANDS: { band: SpendBand; label: string; short: string; max: number }[] = [
+  { band: 1, label: "Under 200 ETB", short: "<200", max: 200 },
+  { band: 2, label: "200–500 ETB", short: "200–500", max: 500 },
+  { band: 3, label: "500–1,200 ETB", short: "500–1.2k", max: 1200 },
+  { band: 4, label: "Over 1,200 ETB", short: "1.2k+", max: Infinity },
+];
+
+export function spendBand(place: PricedPlace): SpendBand | null {
+  const spend = spendPerPerson(place);
+  if (!spend) return null;
+  const typical = (spend.min + spend.max) / 2;
+  return SPEND_BANDS.find((b) => typical < b.max)!.band;
+}
+
+/**
+ * The price to show on a card or row, always in ETB: event ticket price, then real
+ * prices, then an estimate marked "Est.", or "Price not listed" when nothing is known.
+ */
+export function placePriceLabel(place: PricedPlace): string {
+  if (place.eventPrice) return place.eventPrice;
+  const real = fromPriceLabel(place.prices);
+  if (real) return real;
+  if (place.priceIsGuess) return "Price not listed";
+  if (isStay(place.type)) {
+    const [lo, hi] = NIGHTLY[place.priceLevel];
+    return `Est. ${formatRange({ min: lo, max: hi })} / night`;
+  }
+  return `Est. ${formatRange(estimatedSpendRange(place.priceLevel, place.type))}`;
+}

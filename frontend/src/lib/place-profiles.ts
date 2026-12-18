@@ -43,8 +43,19 @@ export interface PlaceProfile {
 export const PLACE_PROFILES: Record<string, PlaceProfile> = {
   "yod-abyssinia": {
     menu: [
-      { category: "Sharing platters", name: "Yod Special Beyaynetu", description: "Mixed wot for 2–3", priceEtb: 890, tags: ["signature"] },
-      { category: "Sharing platters", name: "Vegetarian fasting platter", priceEtb: 650, tags: ["fasting-friendly"] },
+      {
+        category: "Sharing platters",
+        name: "Yod Special Beyaynetu",
+        description: "Mixed wot for 2–3",
+        priceEtb: 890,
+        tags: ["signature"],
+      },
+      {
+        category: "Sharing platters",
+        name: "Vegetarian fasting platter",
+        priceEtb: 650,
+        tags: ["fasting-friendly"],
+      },
       { category: "Mains", name: "Tibs (beef or lamb)", priceEtb: 520 },
       { category: "Mains", name: "Doro wat", priceEtb: 480 },
       { category: "Drinks", name: "St. George / Dashen beer", priceEtb: 85 },
@@ -78,7 +89,12 @@ export const PLACE_PROFILES: Record<string, PlaceProfile> = {
       { category: "Pastries", name: "Croissant", priceEtb: 65 },
       { category: "Pastries", name: "Local honey cake", priceEtb: 85 },
       { category: "Light bites", name: "Avocado toast", priceEtb: 180 },
-      { category: "Light bites", name: "Shiro breakfast wrap", priceEtb: 120, tags: ["fasting-friendly"] },
+      {
+        category: "Light bites",
+        name: "Shiro breakfast wrap",
+        priceEtb: 120,
+        tags: ["fasting-friendly"],
+      },
     ],
     services: [
       { name: "Dine-in", detail: "Ground floor + upstairs study area", available: true },
@@ -178,7 +194,11 @@ export const PLACE_PROFILES: Record<string, PlaceProfile> = {
       { category: "Textiles", name: "Cotton shawl (bargain)", priceEtb: 250 },
     ],
     services: [
-      { name: "Spice vendors", detail: "Hundreds of stalls — scout guide recommended", available: true },
+      {
+        name: "Spice vendors",
+        detail: "Hundreds of stalls — scout guide recommended",
+        available: true,
+      },
       { name: "Coffee sourcing", detail: "Green & roasted beans", available: true },
       { name: "Textiles & goods", detail: "Fabric, baskets, household items", available: true },
       { name: "Street food", detail: "Try with reputable stall scouts", available: true },
@@ -187,7 +207,7 @@ export const PLACE_PROFILES: Record<string, PlaceProfile> = {
     menuNote: "Prices vary by stall. Go with a scout for tricky navigation.",
     goodToKnow: ["Keep valuables secure in crowds", "Morning is less crowded than afternoon"],
   },
-  "tomoca": {
+  tomoca: {
     menu: [
       { category: "Coffee", name: "Macchiato (standing)", priceEtb: 35 },
       { category: "Coffee", name: "Dark roast cup", priceEtb: 40 },
@@ -245,7 +265,12 @@ export const PLACE_PROFILES: Record<string, PlaceProfile> = {
   "jazz-night": {
     menu: [
       { category: "Entry", name: "General admission", priceEtb: 500 },
-      { category: "Entry", name: "Reserved table (2)", description: "Includes one drink", priceEtb: 850 },
+      {
+        category: "Entry",
+        name: "Reserved table (2)",
+        description: "Includes one drink",
+        priceEtb: 850,
+      },
       { category: "Drinks", name: "Cocktails", priceEtb: 280 },
       { category: "Drinks", name: "Wine by glass", priceEtb: 320 },
       { category: "Food", name: "Light platter", priceEtb: 350 },
@@ -276,77 +301,3 @@ export const PLACE_PROFILES: Record<string, PlaceProfile> = {
     goodToKnow: ["Saturday peak — Uber drop at Medhanealem", "Weather may move party indoors"],
   },
 };
-
-export function servicesForPlace(d: Destination): PlaceService[] {
-  const profile = PLACE_PROFILES[d.id]?.services;
-  if (profile?.length) return profile;
-
-  const list: PlaceService[] = [];
-
-  if (d.type === "event") {
-    return [
-      { name: "Live show", detail: "Performance or DJ as listed", available: true },
-      { name: "Bar", detail: "Drinks at venue", available: true },
-      { name: "Entry tiers", detail: "GA and VIP if offered", available: true },
-      { name: "Coat / bag check", detail: "Varies — travel light", available: d.difficulty !== "tricky" },
-    ];
-  }
-
-  if (d.tags.includes("museum") || d.tags.includes("attraction")) {
-    return [
-      { name: "Visitor entry", detail: "Tickets at gate or online", available: true },
-      { name: "Guided tours", detail: "Ask at information desk", available: true },
-      { name: "Gift shop", detail: "Souvenirs & books", available: true },
-      { name: "On-site café", detail: "Snacks & drinks", available: d.priceLevel > 1 },
-    ];
-  }
-
-  if (d.tags.includes("market")) {
-    return [
-      { name: "Market stalls", detail: "Independent vendors", available: true },
-      { name: "Bargaining", detail: "Negotiate respectfully", available: true },
-      { name: "Scout guidance", detail: "Recommended for first visit", available: true },
-    ];
-  }
-
-  if (d.type === "cafe") {
-    list.push(
-      { name: "Dine-in", detail: "Tables & counter seating", available: true },
-      { name: "Coffee & pastries", detail: "Full beverage menu", available: true },
-      { name: "Takeaway", detail: "To-go cups", available: true },
-    );
-    if (d.tags.includes("wifi")) {
-      list.push({ name: "Wi‑Fi", detail: "For customers — ask password", available: true });
-    }
-    if (d.tags.includes("breakfast") || d.tags.includes("brunch")) {
-      list.push({ name: "Breakfast / brunch", detail: "Morning food menu", available: true });
-    }
-    list.push({ name: "Delivery", detail: "Check TeleBirr / local apps", available: false });
-    return list;
-  }
-
-  // restaurant default
-  list.push(
-    { name: "Dine-in", detail: "Full table service", available: true },
-    { name: "Reservations", detail: d.priceLevel >= 3 ? "Recommended weekends" : "Walk-in welcome", available: true },
-    { name: "Group dining", detail: d.tags.includes("groups") ? "Large tables available" : "Best to call ahead for 6+", available: d.tags.includes("groups") || d.type === "restaurant" },
-  );
-  if (d.tags.includes("live music")) {
-    list.push({ name: "Live music", detail: "Evening performances", available: true });
-  }
-  if (d.tags.includes("rooftop")) {
-    list.push({ name: "Outdoor terrace", detail: "Weather permitting", available: true });
-  }
-  list.push(
-    { name: "Takeaway", detail: "Call to confirm", available: d.priceLevel <= 2 },
-    { name: "Delivery", detail: "Partner apps may list this address", available: false },
-    { name: "Private events", detail: d.priceLevel >= 3 ? "Enquire for buyouts" : "Limited", available: d.priceLevel >= 3 },
-    { name: "Catering", detail: "Off-site for large orders", available: false },
-  );
-  if (d.tags.includes("hotel")) {
-    list.push({ name: "Hotel services", detail: "Room service for guests", available: true });
-    list.push({ name: "Valet parking", detail: "Hotel lot", available: true });
-  }
-
-  return list;
-}

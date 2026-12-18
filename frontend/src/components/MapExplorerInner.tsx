@@ -29,6 +29,7 @@ import type { Destination, DestinationType } from "@/lib/mock-data";
 import type { LatLng } from "@/lib/routing";
 import "leaflet/dist/leaflet.css";
 import { isRated, ratingText } from "@/lib/rating";
+import { placePriceLabel } from "@/lib/pricing";
 
 export type MapBounds = { north: number; south: number; east: number; west: number };
 
@@ -347,7 +348,7 @@ function InvalidateOn({ value }: { value: unknown }) {
 function PlacePopup({ p, onDirections }: { p: Destination; onDirections?: (id: string) => void }) {
   const { savedPlaceIds, toggleSave } = useAppStore();
   const saved = savedPlaceIds.includes(p.id);
-  const price = "$".repeat(p.priceLevel);
+  const price = placePriceLabel(p);
 
   return (
     <div className="w-60">

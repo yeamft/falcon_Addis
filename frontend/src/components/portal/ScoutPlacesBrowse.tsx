@@ -21,7 +21,9 @@ export function ScoutPlacesBrowse({ variant = "web" }: { variant?: "web" | "card
       ) : (
         <>
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase text-[var(--web-muted)]">Venues ({venues.length})</p>
+            <p className="mb-2 text-xs font-semibold uppercase text-[var(--web-muted)]">
+              Venues ({venues.length})
+            </p>
             <ul className="max-h-48 space-y-2 overflow-y-auto">
               {venues.slice(0, 12).map((p) => (
                 <li key={p.id} className={`${card} flex items-center justify-between gap-2 p-3`}>
@@ -38,7 +40,9 @@ export function ScoutPlacesBrowse({ variant = "web" }: { variant?: "web" | "card
             </ul>
           </div>
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase text-[var(--web-muted)]">Events ({events.length})</p>
+            <p className="mb-2 text-xs font-semibold uppercase text-[var(--web-muted)]">
+              Events ({events.length})
+            </p>
             <ul className="max-h-36 space-y-2 overflow-y-auto">
               {events.map((e) => (
                 <li key={e.id} className={`${card} flex items-center gap-2 p-3 text-sm`}>

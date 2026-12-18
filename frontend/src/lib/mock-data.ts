@@ -10,6 +10,7 @@ import cp3 from "@/assets/checkpoint-3.jpg";
 export type Difficulty = "easy" | "moderate" | "tricky";
 import type { DestinationType } from "@/lib/categories";
 import type { PlacePrice } from "@/lib/api-client";
+import { spendBand } from "@/lib/pricing";
 import { demoDestinations, demoEvents } from "@/lib/demo-listings";
 
 export type { DestinationType };
@@ -36,6 +37,13 @@ export interface Destination {
   rating: number;
   reviewCount: number;
   priceLevel: 1 | 2 | 3 | 4;
+  /** True when priceLevel is a placeholder: no structured prices and no curated level. */
+  priceIsGuess?: boolean;
+  /**
+   * True for places known only from the API: hours, crowd, how hard it is to find and the
+   * landmark are placeholders, so detail pages hide them.
+   */
+  placeholderInfo?: boolean;
   isOpen: boolean;
   hours: string;
   verifiedAgo: string;
@@ -468,8 +476,8 @@ export function filterDestinations(
   return items.filter((d) => {
     if (opts.neighborhood && d.neighborhood !== opts.neighborhood) return false;
     if (opts.openNow && !d.isOpen) return false;
-    if (opts.priceLevel && d.priceLevel !== opts.priceLevel) return false;
-    if (opts.cashOnly && d.priceLevel > 1) return false;
+    if (opts.priceLevel && spendBand(d) !== opts.priceLevel) return false;
+    if (opts.cashOnly && spendBand(d) !== 1) return false;
     if (opts.vibe && d.crowd !== opts.vibe) return false;
     if (
       opts.recentlyVerified &&

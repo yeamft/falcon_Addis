@@ -1,1 +1,0 @@
-ALTER TABLE "places" ADD COLUMN "image_credits" jsonb DEFAULT '[]'::jsonb NOT NULL;

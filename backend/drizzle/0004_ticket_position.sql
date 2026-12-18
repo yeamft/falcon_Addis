@@ -1,1 +1,0 @@
-ALTER TABLE "issued_tickets" ADD COLUMN "position" integer DEFAULT 0 NOT NULL;

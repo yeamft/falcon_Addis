@@ -1,0 +1,157 @@
+import { Router } from "express";
+import { z } from "zod";
+import { env } from "../config/env";
+import { AppError, conflict, notFound } from "../lib/errors";
+import { hashPassword, verifyPassword } from "../lib/password";
+import { verifyTelegramInitData } from "../lib/telegram";
+import { forgetAuthState, requireAuth, signToken } from "../middleware/auth";
+import { authLimiter } from "../middleware/rate-limit";
+import { validateBody } from "../middleware/validate";
+import { roleApplicationsRepo, usersRepo } from "../repositories";
+import { toPublicUser } from "../repositories/mappers";
+import type { AuthUser, PublicUser } from "../types";
+
+const router = Router();
+
+const email = z.string().trim().toLowerCase().email().max(254);
+const password = z.string().min(8, "Use at least 8 characters").max(128);
+
+const loginSchema = z.object({ email, password: z.string().min(1).max(128) });
+
+const registerSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  email,
+  password,
+  neighborhood: z.string().trim().max(60).optional(),
+});
+
+const roleApplicationSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  email,
+  password,
+  requestedRole: z.enum(["business", "organizer"]),
+  organizationName: z.string().trim().min(2).max(100),
+  phone: z.string().trim().max(30).optional(),
+  neighborhood: z.string().trim().max(60).optional(),
+  notes: z.string().trim().max(1000).optional(),
+});
+
+const changePasswordSchema = z
+  .object({ currentPassword: z.string().min(1).max(128), newPassword: password })
+  .refine((v) => v.currentPassword !== v.newPassword, {
+    message: "Choose a password you haven't used here",
+    path: ["newPassword"],
+  });
+
+async function publicUser(user: AuthUser): Promise<PublicUser> {
+  return { ...toPublicUser(user), organizations: await usersRepo.memberships(user.id) };
+}
+
+router.post("/register", authLimiter, validateBody(registerSchema), async (req, res) => {
+  const body = req.body as z.infer<typeof registerSchema>;
+  if (await usersRepo.findByEmail(body.email)) throw conflict("Email already registered");
+  const user = await usersRepo.create({
+    name: body.name,
+    email: body.email,
+    passwordHash: await hashPassword(body.password),
+    role: "customer",
+    neighborhood: body.neighborhood,
+  });
+  res.status(201).json({ token: signToken(user), user: await publicUser(user) });
+});
+
+router.post("/role-applications", authLimiter, validateBody(roleApplicationSchema), async (req, res) => {
+  const body = req.body as z.infer<typeof roleApplicationSchema>;
+  if (await usersRepo.findByEmail(body.email)) throw conflict("Email already registered");
+  if (await roleApplicationsRepo.findPendingByEmail(body.email)) {
+    throw conflict("Application already pending admin approval");
+  }
+  const { password: plain, ...rest } = body;
+  const application = await roleApplicationsRepo.create({ ...rest, passwordHash: await hashPassword(plain) });
+  res.status(201).json({ application });
+});
+
+router.post("/login", authLimiter, validateBody(loginSchema), async (req, res) => {
+  const { email: address, password: plain } = req.body as z.infer<typeof loginSchema>;
+  const user = await usersRepo.findByEmail(address);
+  // Same response and similar timing whether the email exists or not.
+  const ok = await verifyPassword(plain, user?.passwordHash ?? undefined);
+  if (!user || !ok) return res.status(401).json({ message: "Invalid email or password", code: "invalid_credentials" });
+  void usersRepo.touchLogin(user.id);
+  res.json({ token: signToken(user), user: await publicUser(user) });
+});
+
+/**
+ * Sign in from the Telegram Mini App: Telegram signs the user's details with the bot token,
+ * so a valid `initData` proves who opened the app. First-time users get a customer account.
+ */
+router.post(
+  "/telegram",
+  authLimiter,
+  validateBody(z.object({ initData: z.string().min(1).max(4096) })),
+  async (req, res) => {
+    if (!env.TELEGRAM_BOT_TOKEN) {
+      throw new AppError(503, "Telegram sign-in isn't set up on this server", "telegram_disabled");
+    }
+    const launch = verifyTelegramInitData((req.body as { initData: string }).initData, env.TELEGRAM_BOT_TOKEN);
+    if (!launch) throw new AppError(401, "Telegram sign-in data is invalid or expired", "invalid_telegram_data");
+
+    const telegramId = String(launch.user.id);
+    const username = launch.user.username ?? null;
+    let user = await usersRepo.findByTelegramId(telegramId);
+    if (!user) {
+      const name = [launch.user.first_name, launch.user.last_name].filter(Boolean).join(" ").trim().slice(0, 80);
+      user = await usersRepo.createFromTelegram({
+        name: name.length >= 2 ? name : `Telegram user ${telegramId.slice(-4)}`,
+        telegramId,
+        telegramUsername: username ?? undefined,
+      });
+      if (!user) throw new AppError(500, "Couldn't create the account", "telegram_signup_failed");
+    } else if ((user.telegramUsername ?? null) !== username) {
+      await usersRepo.setTelegramUsername(user.id, username);
+      user = { ...user, telegramUsername: username ?? undefined };
+    }
+    void usersRepo.touchLogin(user.id);
+    res.json({ token: signToken(user), user: await publicUser(user), startParam: launch.startParam ?? null });
+  },
+);
+
+router.get("/me", requireAuth, async (req, res) => {
+  const user = await usersRepo.findById(req.auth!.sub);
+  if (!user) throw notFound("User");
+  res.json({ user: await publicUser(user) });
+});
+
+/**
+ * Changes the password and signs out every other device. The response carries a new token
+ * for this device, so the caller stays signed in.
+ */
+router.post("/change-password", requireAuth, authLimiter, validateBody(changePasswordSchema), async (req, res) => {
+  const { currentPassword, newPassword } = req.body as z.infer<typeof changePasswordSchema>;
+  const user = await usersRepo.findById(req.auth!.sub);
+  if (!user) throw notFound("User");
+  if (!user.passwordHash) throw new AppError(400, "This account signs in with Telegram and has no password", "no_password");
+  if (!(await verifyPassword(currentPassword, user.passwordHash))) {
+    throw new AppError(401, "Current password is incorrect", "invalid_credentials");
+  }
+  const updated = await usersRepo.setPassword(user.id, await hashPassword(newPassword));
+  if (!updated) throw notFound("User");
+  forgetAuthState(user.id);
+  res.json({ token: signToken(updated), user: await publicUser(updated) });
+});
+
+/** Swaps a valid token for a fresh one, so active users aren't signed out when it expires. */
+router.post("/refresh", requireAuth, async (req, res) => {
+  const user = await usersRepo.findById(req.auth!.sub);
+  if (!user) throw notFound("User");
+  res.json({ token: signToken(user), user: await publicUser(user) });
+});
+
+/** Ends every session on every device (tokens issued before now stop working). */
+router.post("/logout-all", requireAuth, async (req, res) => {
+  await usersRepo.revokeTokens(req.auth!.sub);
+  forgetAuthState(req.auth!.sub);
+  res.status(204).end();
+});
+
+export default router;

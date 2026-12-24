@@ -52,19 +52,48 @@ const GOOD_FOR: Record<string, string> = {
   couples: "couples",
   groups: "groups",
   friends: "groups",
+  "business meetings": "working",
   family: "family",
   working: "working",
   romantic: "romantic",
   birthday: "birthday",
 };
 
+const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+const DAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/** "Hours: Mon–Sat 08:00–22:00, Sun 09:00–22:00." — consecutive days with the same hours are grouped. */
 function hoursText(hours: Record<string, string> | null): string | null {
   if (!hours) return null;
-  const parts = Object.entries(hours).map(([day, range]) => {
-    const label = day === "daily" ? "Daily" : day[0].toUpperCase() + day.slice(1);
-    return `${label} ${range.replace("-", "–")}`;
-  });
+  const range = (r: string) => r.replace("-", "–");
+  if (hours.daily) return `Hours: Daily ${range(hours.daily)}.`;
+  const parts: string[] = [];
+  for (let i = 0; i < DAYS.length; ) {
+    const r = hours[DAYS[i]];
+    if (!r) {
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j + 1 < DAYS.length && hours[DAYS[j + 1]] === r) j++;
+    const days = i === j ? DAY_SHORT[i] : `${DAY_SHORT[i]}–${DAY_SHORT[j]}`;
+    parts.push(`${i === 0 && j === 6 ? "Daily" : days} ${range(r)}`);
+    i = j + 1;
+  }
   return parts.length ? `Hours: ${parts.join(", ")}.` : null;
+}
+
+/** Listing, map and delivery sites: a source link there isn't the venue's own website. */
+const NOT_A_VENUE_SITE = /(^|\.)(google\.[a-z.]+|goo\.gl|orderaddisbites\.com|foodyas\.com|restaurantguru\.com)$/i;
+
+function venueWebsite(url: string | null): string | null {
+  if (!url) return null;
+  try {
+    const { hostname, protocol } = new URL(url);
+    return protocol === "https:" && !NOT_A_VENUE_SITE.test(hostname) ? url : null;
+  } catch {
+    return null;
+  }
 }
 
 function toPlace(c: CuratedPlace): typeof s.places.$inferInsert {
@@ -105,7 +134,7 @@ function toPlace(c: CuratedPlace): typeof s.places.$inferInsert {
     country: "Ethiopia",
     mapUrl: c.googleMapsUrl,
     phone: c.phones?.[0] ?? null,
-    website: c.source === "Venue website" ? c.sourceUrl : null,
+    website: venueWebsite(c.sourceUrl),
     images: c.imageUrls ?? [],
     tags,
     goodFor,
@@ -124,6 +153,8 @@ function toPrices(c: CuratedPlace): (typeof s.placePrices.$inferInsert)[] {
       minPrice: m.priceMin,
       maxPrice: m.priceType === "from" ? null : (m.priceMax ?? m.priceMin),
       unit: /per person/i.test(m.name) || c.event ? "person" : "item",
+      // Kids' prices mustn't become the "From" headline.
+      audience: /\bkids?\b|children/i.test(m.name) ? "child" : "all",
       notes: c.priceNote,
       verificationStatus: "unverified",
       source: "admin",

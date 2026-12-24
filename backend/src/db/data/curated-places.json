@@ -21,22 +21,71 @@
     "minListedPrice": 50.0,
     "maxListedPrice": 3000.0,
     "menuItems": [
-      { "name": "Chekena tibs (serves two)", "priceMin": 750.0, "priceMax": 750.0, "priceType": "listed" },
-      { "name": "Gemash kitfo", "priceMin": 1600.0, "priceMax": 1600.0, "priceType": "listed" },
-      { "name": "Berete Metade tibs (500 g)", "priceMin": 1500.0, "priceMax": 1500.0, "priceType": "listed" },
-      { "name": "Berete Metade tibs (1 kg)", "priceMin": 3000.0, "priceMax": 3000.0, "priceType": "listed" },
-      { "name": "Kurt (1 kg)", "priceMin": 3000.0, "priceMax": 3000.0, "priceType": "listed" },
-      { "name": "Coffee", "priceMin": 50.0, "priceMax": null, "priceType": "from" },
-      { "name": "Soft drink", "priceMin": 70.0, "priceMax": null, "priceType": "from" },
-      { "name": "Beer", "priceMin": 120.0, "priceMax": null, "priceType": "from" }
+      {
+        "name": "Chekena tibs (serves two)",
+        "priceMin": 750.0,
+        "priceMax": 750.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Gemash kitfo",
+        "priceMin": 1600.0,
+        "priceMax": 1600.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Berete Metade tibs (500 g)",
+        "priceMin": 1500.0,
+        "priceMax": 1500.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Berete Metade tibs (1 kg)",
+        "priceMin": 3000.0,
+        "priceMax": 3000.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Kurt (1 kg)",
+        "priceMin": 3000.0,
+        "priceMax": 3000.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Coffee",
+        "priceMin": 50.0,
+        "priceMax": null,
+        "priceType": "from"
+      },
+      {
+        "name": "Soft drink",
+        "priceMin": 70.0,
+        "priceMax": null,
+        "priceType": "from"
+      },
+      {
+        "name": "Beer",
+        "priceMin": 120.0,
+        "priceMax": null,
+        "priceType": "from"
+      }
     ],
     "priceNote": "Sample prices, confirm with venue",
     "openingHours": null,
     "timezone": "Africa/Addis_Ababa",
     "event": null,
-    "amenities": ["Parking", "Spacious seating"],
-    "tags": ["Sega Bet", "Wesen"],
-    "bestFor": ["Couples", "Groups"],
+    "amenities": [
+      "Parking",
+      "Spacious seating"
+    ],
+    "tags": [
+      "Sega Bet",
+      "Wesen"
+    ],
+    "bestFor": [
+      "Couples",
+      "Groups"
+    ],
     "source": "User Telegram post",
     "sourceUrl": null,
     "status": "draft",
@@ -57,24 +106,46 @@
     "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Tsion+Shiro+%233%2C+Bole%2C+Namibia+Street%2C+Addis+Ababa%2C+Ethiopia",
     "googlePlaceId": null,
     "mapType": "search",
-    "phones": ["+251905969693"],
+    "phones": [
+      "+251905969693"
+    ],
     "imageUrls": null,
     "imageRights": null,
     "currency": "ETB",
     "minListedPrice": 180.0,
     "maxListedPrice": 650.0,
     "menuItems": [
-      { "name": "ሽሮ ተጋቢኖ", "priceMin": 180.0, "priceMax": 280.0, "priceType": "range" },
-      { "name": "የጾም በያይነቱ", "priceMin": 250.0, "priceMax": 400.0, "priceType": "range" },
-      { "name": "ቦዘና ሽሮ", "priceMin": 450.0, "priceMax": 650.0, "priceType": "range" }
+      {
+        "name": "ሽሮ ተጋቢኖ",
+        "priceMin": 180.0,
+        "priceMax": 280.0,
+        "priceType": "range"
+      },
+      {
+        "name": "የጾም በያይነቱ",
+        "priceMin": 250.0,
+        "priceMax": 400.0,
+        "priceType": "range"
+      },
+      {
+        "name": "ቦዘና ሽሮ",
+        "priceMin": 450.0,
+        "priceMax": 650.0,
+        "priceType": "range"
+      }
     ],
     "priceNote": "Sample prices, confirm with venue",
     "openingHours": null,
     "timezone": "Africa/Addis_Ababa",
     "event": null,
     "amenities": null,
-    "tags": ["Ethiopian restaurant", "Bole"],
-    "bestFor": ["Friends"],
+    "tags": [
+      "Ethiopian restaurant",
+      "Bole"
+    ],
+    "bestFor": [
+      "Friends"
+    ],
     "source": "User Telegram post",
     "sourceUrl": null,
     "status": "draft",
@@ -95,27 +166,66 @@
     "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Adey+Shiro%2C+Summit%2C+Addis+Ababa%2C+Ethiopia&query_place_id=ChIJU3fkPACbSxYRkAMe7xaPMEs",
     "googlePlaceId": "ChIJU3fkPACbSxYRkAMe7xaPMEs",
     "mapType": "placeId",
-    "phones": ["+251966796811"],
-    "imageUrls": ["https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/c027c86cab963205.jpg"],
+    "phones": [
+      "+251966796811"
+    ],
+    "imageUrls": [
+      "https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/c027c86cab963205.jpg"
+    ],
     "imageRights": "unconfirmed",
     "currency": "ETB",
     "minListedPrice": 350.0,
     "maxListedPrice": 500.0,
     "menuItems": [
-      { "name": "Shiro", "priceMin": 400.0, "priceMax": 400.0, "priceType": "listed" },
-      { "name": "Tegabino", "priceMin": 430.0, "priceMax": 430.0, "priceType": "listed" },
-      { "name": "Gomen tibs", "priceMin": 430.0, "priceMax": 430.0, "priceType": "listed" },
-      { "name": "Special shiro", "priceMin": 500.0, "priceMax": 500.0, "priceType": "listed" },
-      { "name": "Chechebsa", "priceMin": 350.0, "priceMax": 350.0, "priceType": "listed" },
-      { "name": "Firfir", "priceMin": 400.0, "priceMax": 400.0, "priceType": "listed" }
+      {
+        "name": "Shiro",
+        "priceMin": 400.0,
+        "priceMax": 400.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Tegabino",
+        "priceMin": 430.0,
+        "priceMax": 430.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Gomen tibs",
+        "priceMin": 430.0,
+        "priceMax": 430.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Special shiro",
+        "priceMin": 500.0,
+        "priceMax": 500.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Chechebsa",
+        "priceMin": 350.0,
+        "priceMax": 350.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Firfir",
+        "priceMin": 400.0,
+        "priceMax": 400.0,
+        "priceType": "listed"
+      }
     ],
     "priceNote": "Sample prices, confirm with venue",
     "openingHours": null,
     "timezone": "Africa/Addis_Ababa",
     "event": null,
     "amenities": null,
-    "tags": ["Ethiopian restaurant", "Summit"],
-    "bestFor": ["Friends"],
+    "tags": [
+      "Ethiopian restaurant",
+      "Summit"
+    ],
+    "bestFor": [
+      "Friends"
+    ],
     "source": "Addis Bites",
     "sourceUrl": "https://orderaddisbites.com/menu/adey-shiro-summit/",
     "status": "draft",
@@ -136,27 +246,67 @@
     "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=WOW+Burger%2C+Bole+Millennium%2C+Addis+Ababa%2C+Ethiopia&query_place_id=ChIJg9QeE_uESxYRUji4NRgCj8w",
     "googlePlaceId": "ChIJg9QeE_uESxYRUji4NRgCj8w",
     "mapType": "placeId",
-    "phones": ["+251978717171"],
-    "imageUrls": ["https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/ea6dedb8733fffd7.jpg"],
+    "phones": [
+      "+251978717171"
+    ],
+    "imageUrls": [
+      "https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/ea6dedb8733fffd7.jpg"
+    ],
     "imageRights": "unconfirmed",
     "currency": "ETB",
     "minListedPrice": 698.0,
     "maxListedPrice": 1038.0,
     "menuItems": [
-      { "name": "Cheese burger", "priceMin": 738.0, "priceMax": 738.0, "priceType": "listed" },
-      { "name": "Mini special burger", "priceMin": 837.99, "priceMax": 837.99, "priceType": "listed" },
-      { "name": "WOW special burger", "priceMin": 1038.0, "priceMax": 1038.0, "priceType": "listed" },
-      { "name": "Chicken special burger", "priceMin": 1038.0, "priceMax": 1038.0, "priceType": "listed" },
-      { "name": "Chicken wrap", "priceMin": 998.0, "priceMax": 998.0, "priceType": "listed" },
-      { "name": "Margarita pizza", "priceMin": 698.0, "priceMax": 698.0, "priceType": "listed" }
+      {
+        "name": "Cheese burger",
+        "priceMin": 738.0,
+        "priceMax": 738.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Mini special burger",
+        "priceMin": 837.99,
+        "priceMax": 837.99,
+        "priceType": "listed"
+      },
+      {
+        "name": "WOW special burger",
+        "priceMin": 1038.0,
+        "priceMax": 1038.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Chicken special burger",
+        "priceMin": 1038.0,
+        "priceMax": 1038.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Chicken wrap",
+        "priceMin": 998.0,
+        "priceMax": 998.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Margarita pizza",
+        "priceMin": 698.0,
+        "priceMax": 698.0,
+        "priceType": "listed"
+      }
     ],
     "priceNote": "Sample prices, confirm with venue",
     "openingHours": null,
     "timezone": "Africa/Addis_Ababa",
     "event": null,
     "amenities": null,
-    "tags": ["Burgers", "Bole Millennium"],
-    "bestFor": ["Couples", "Groups"],
+    "tags": [
+      "Burgers",
+      "Bole Millennium"
+    ],
+    "bestFor": [
+      "Couples",
+      "Groups"
+    ],
     "source": "Addis Bites",
     "sourceUrl": "https://orderaddisbites.com/menu/wow-burger-bole-millennium/",
     "status": "draft",
@@ -177,28 +327,73 @@
     "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Prime+Addis+Coffee%2C+Mexico%2C+Sengatera+40%2F60+Condominium%2C+Addis+Ababa%2C+Ethiopia&query_place_id=ChIJgVCKwVWFSxYRTZNHhKjvV5g",
     "googlePlaceId": "ChIJgVCKwVWFSxYRTZNHhKjvV5g",
     "mapType": "placeId",
-    "phones": ["+251924471406"],
-    "imageUrls": ["https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/0b0f7201b8fc41ab.jpg"],
+    "phones": [
+      "+251924471406"
+    ],
+    "imageUrls": [
+      "https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/0b0f7201b8fc41ab.jpg"
+    ],
     "imageRights": "unconfirmed",
     "currency": "ETB",
     "minListedPrice": 100.0,
     "maxListedPrice": 650.0,
     "menuItems": [
-      { "name": "Custard cake", "priceMin": 100.0, "priceMax": 100.0, "priceType": "listed" },
-      { "name": "Chocolate cake", "priceMin": 120.0, "priceMax": 120.0, "priceType": "listed" },
-      { "name": "Avocado juice", "priceMin": 270.0, "priceMax": 270.0, "priceType": "listed" },
-      { "name": "Mixed juice", "priceMin": 320.0, "priceMax": 320.0, "priceType": "listed" },
-      { "name": "Beef wrap", "priceMin": 550.0, "priceMax": 550.0, "priceType": "listed" },
-      { "name": "Club sandwich", "priceMin": 550.0, "priceMax": 550.0, "priceType": "listed" },
-      { "name": "Special burger", "priceMin": 650.0, "priceMax": 650.0, "priceType": "listed" }
+      {
+        "name": "Custard cake",
+        "priceMin": 100.0,
+        "priceMax": 100.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Chocolate cake",
+        "priceMin": 120.0,
+        "priceMax": 120.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Avocado juice",
+        "priceMin": 270.0,
+        "priceMax": 270.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Mixed juice",
+        "priceMin": 320.0,
+        "priceMax": 320.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Beef wrap",
+        "priceMin": 550.0,
+        "priceMax": 550.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Club sandwich",
+        "priceMin": 550.0,
+        "priceMax": 550.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Special burger",
+        "priceMin": 650.0,
+        "priceMax": 650.0,
+        "priceType": "listed"
+      }
     ],
     "priceNote": "Sample prices, confirm with venue",
     "openingHours": null,
     "timezone": "Africa/Addis_Ababa",
     "event": null,
     "amenities": null,
-    "tags": ["Café", "Mexico"],
-    "bestFor": ["Friends", "Couples"],
+    "tags": [
+      "Café",
+      "Mexico"
+    ],
+    "bestFor": [
+      "Friends",
+      "Couples"
+    ],
     "source": "Addis Bites",
     "sourceUrl": "https://orderaddisbites.com/menu/prime-addis-coffee/",
     "status": "draft",
@@ -219,27 +414,66 @@
     "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Azmera+Shiro+No.+5%2C+Atlas%2C+Namibia+Street%2C+Addis+Ababa%2C+Ethiopia&query_place_id=ChIJpUEqIvyFSxYRl6X4lzhLDxg",
     "googlePlaceId": "ChIJpUEqIvyFSxYRl6X4lzhLDxg",
     "mapType": "placeId",
-    "phones": ["+251938142570"],
-    "imageUrls": ["https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/b7d3e39385bedbda.jpg"],
+    "phones": [
+      "+251938142570"
+    ],
+    "imageUrls": [
+      "https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/b7d3e39385bedbda.jpg"
+    ],
     "imageRights": "unconfirmed",
     "currency": "ETB",
     "minListedPrice": 758.0,
     "maxListedPrice": 1856.0,
     "menuItems": [
-      { "name": "Shiro with butter", "priceMin": 758.0, "priceMax": 758.0, "priceType": "listed" },
-      { "name": "Breakfast combo", "priceMin": 808.0, "priceMax": 808.0, "priceType": "listed" },
-      { "name": "Misir besiga", "priceMin": 908.0, "priceMax": 908.0, "priceType": "listed" },
-      { "name": "Gomen besiga", "priceMin": 1008.0, "priceMax": 1008.0, "priceType": "listed" },
-      { "name": "Quanta firfir", "priceMin": 1158.0, "priceMax": 1158.0, "priceType": "listed" },
-      { "name": "Special rice with fried tibs", "priceMin": 1856.0, "priceMax": 1856.0, "priceType": "listed" }
+      {
+        "name": "Shiro with butter",
+        "priceMin": 758.0,
+        "priceMax": 758.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Breakfast combo",
+        "priceMin": 808.0,
+        "priceMax": 808.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Misir besiga",
+        "priceMin": 908.0,
+        "priceMax": 908.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Gomen besiga",
+        "priceMin": 1008.0,
+        "priceMax": 1008.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Quanta firfir",
+        "priceMin": 1158.0,
+        "priceMax": 1158.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Special rice with fried tibs",
+        "priceMin": 1856.0,
+        "priceMax": 1856.0,
+        "priceType": "listed"
+      }
     ],
     "priceNote": "Sample prices, confirm with venue",
     "openingHours": null,
     "timezone": "Africa/Addis_Ababa",
     "event": null,
     "amenities": null,
-    "tags": ["Ethiopian restaurant", "Atlas"],
-    "bestFor": ["Friends"],
+    "tags": [
+      "Ethiopian restaurant",
+      "Atlas"
+    ],
+    "bestFor": [
+      "Friends"
+    ],
     "source": "Addis Bites",
     "sourceUrl": "https://orderaddisbites.com/menu/azmera-shiro-atlas/",
     "status": "draft",
@@ -260,28 +494,73 @@
     "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Dani+Juice+Bar+%26+Restaurant%2C+Bole%2C+Africa+Avenue%2C+Addis+Ababa%2C+Ethiopia&query_place_id=ChIJj016LQCFSxYRBb_7SV17Cug",
     "googlePlaceId": "ChIJj016LQCFSxYRBb_7SV17Cug",
     "mapType": "placeId",
-    "phones": ["+251945955388"],
-    "imageUrls": ["https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/ee6ee5b6529875b9.jpg"],
+    "phones": [
+      "+251945955388"
+    ],
+    "imageUrls": [
+      "https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/ee6ee5b6529875b9.jpg"
+    ],
     "imageRights": "unconfirmed",
     "currency": "ETB",
     "minListedPrice": 290.0,
     "maxListedPrice": 1275.0,
     "menuItems": [
-      { "name": "Mango juice", "priceMin": 290.0, "priceMax": 290.0, "priceType": "listed" },
-      { "name": "Flax special", "priceMin": 360.0, "priceMax": 360.0, "priceType": "listed" },
-      { "name": "Avocado juice", "priceMin": 370.0, "priceMax": 370.0, "priceType": "listed" },
-      { "name": "Club sandwich", "priceMin": 665.0, "priceMax": 665.0, "priceType": "listed" },
-      { "name": "Fasting combo", "priceMin": 905.0, "priceMax": 905.0, "priceType": "listed" },
-      { "name": "Dani special burger", "priceMin": 1030.0, "priceMax": 1030.0, "priceType": "listed" },
-      { "name": "Dani special pizza", "priceMin": 1275.0, "priceMax": 1275.0, "priceType": "listed" }
+      {
+        "name": "Mango juice",
+        "priceMin": 290.0,
+        "priceMax": 290.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Flax special",
+        "priceMin": 360.0,
+        "priceMax": 360.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Avocado juice",
+        "priceMin": 370.0,
+        "priceMax": 370.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Club sandwich",
+        "priceMin": 665.0,
+        "priceMax": 665.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Fasting combo",
+        "priceMin": 905.0,
+        "priceMax": 905.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Dani special burger",
+        "priceMin": 1030.0,
+        "priceMax": 1030.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Dani special pizza",
+        "priceMin": 1275.0,
+        "priceMax": 1275.0,
+        "priceType": "listed"
+      }
     ],
     "priceNote": "Sample prices, confirm with venue",
     "openingHours": null,
     "timezone": "Africa/Addis_Ababa",
     "event": null,
     "amenities": null,
-    "tags": ["Juice bar", "Bole"],
-    "bestFor": ["Couples", "Groups"],
+    "tags": [
+      "Juice bar",
+      "Bole"
+    ],
+    "bestFor": [
+      "Couples",
+      "Groups"
+    ],
     "source": "Addis Bites",
     "sourceUrl": "https://orderaddisbites.com/menu/dani-juice-bar-restaurant-bole/",
     "status": "draft",
@@ -302,28 +581,73 @@
     "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Amelia%27s+Pasticceria%2C+Ayat+Roundabout%2C+Addis+Ababa%2C+Ethiopia&query_place_id=ChIJAf1q9ryRSxYRTm3VTYGqZy8",
     "googlePlaceId": "ChIJAf1q9ryRSxYRTm3VTYGqZy8",
     "mapType": "placeId",
-    "phones": ["+251913173013"],
-    "imageUrls": ["https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/5e2c0768f5f5e949.jpg"],
+    "phones": [
+      "+251913173013"
+    ],
+    "imageUrls": [
+      "https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/5e2c0768f5f5e949.jpg"
+    ],
     "imageRights": "unconfirmed",
     "currency": "ETB",
     "minListedPrice": 195.0,
     "maxListedPrice": 3300.0,
     "menuItems": [
-      { "name": "Damus", "priceMin": 195.0, "priceMax": 195.0, "priceType": "listed" },
-      { "name": "Beef burger", "priceMin": 540.0, "priceMax": 540.0, "priceType": "listed" },
-      { "name": "Cheese burger", "priceMin": 585.0, "priceMax": 585.0, "priceType": "listed" },
-      { "name": "Margherita pizza", "priceMin": 605.0, "priceMax": 605.0, "priceType": "listed" },
-      { "name": "Chicken pizza", "priceMin": 720.0, "priceMax": 720.0, "priceType": "listed" },
-      { "name": "Daisy torta", "priceMin": 3300.0, "priceMax": 3300.0, "priceType": "listed" },
-      { "name": "Damus torta", "priceMin": 3300.0, "priceMax": 3300.0, "priceType": "listed" }
+      {
+        "name": "Damus",
+        "priceMin": 195.0,
+        "priceMax": 195.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Beef burger",
+        "priceMin": 540.0,
+        "priceMax": 540.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Cheese burger",
+        "priceMin": 585.0,
+        "priceMax": 585.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Margherita pizza",
+        "priceMin": 605.0,
+        "priceMax": 605.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Chicken pizza",
+        "priceMin": 720.0,
+        "priceMax": 720.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Daisy torta",
+        "priceMin": 3300.0,
+        "priceMax": 3300.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Damus torta",
+        "priceMin": 3300.0,
+        "priceMax": 3300.0,
+        "priceType": "listed"
+      }
     ],
     "priceNote": "Sample prices, confirm with venue",
     "openingHours": null,
     "timezone": "Africa/Addis_Ababa",
     "event": null,
     "amenities": null,
-    "tags": ["Pastry shop", "Ayat Roundabout"],
-    "bestFor": ["Friends", "Couples"],
+    "tags": [
+      "Pastry shop",
+      "Ayat Roundabout"
+    ],
+    "bestFor": [
+      "Friends",
+      "Couples"
+    ],
     "source": "Addis Bites",
     "sourceUrl": "https://orderaddisbites.com/menu/amelia-s-pastry/",
     "status": "draft",
@@ -344,28 +668,73 @@
     "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Pizza+Corner%2C+Bole%2C+Wuha+Lemat%2C+Addis+Ababa%2C+Ethiopia&query_place_id=ChIJJzh-jD6FSxYRLqvpg4LVUwQ",
     "googlePlaceId": "ChIJJzh-jD6FSxYRLqvpg4LVUwQ",
     "mapType": "placeId",
-    "phones": ["+251911428919"],
-    "imageUrls": ["https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/c6dba095f0694455.jpg"],
+    "phones": [
+      "+251911428919"
+    ],
+    "imageUrls": [
+      "https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/c6dba095f0694455.jpg"
+    ],
     "imageRights": "unconfirmed",
     "currency": "ETB",
     "minListedPrice": 635.0,
     "maxListedPrice": 935.0,
     "menuItems": [
-      { "name": "Vegetable rice", "priceMin": 635.0, "priceMax": 635.0, "priceType": "listed" },
-      { "name": "Spaghetti with sauce", "priceMin": 660.0, "priceMax": 660.0, "priceType": "listed" },
-      { "name": "Spaghetti Bolognese", "priceMin": 710.0, "priceMax": 710.0, "priceType": "listed" },
-      { "name": "Spaghetti with cream", "priceMin": 760.0, "priceMax": 760.0, "priceType": "listed" },
-      { "name": "Pizza Special Indiana", "priceMin": 860.0, "priceMax": 860.0, "priceType": "listed" },
-      { "name": "Chikina tibs", "priceMin": 910.0, "priceMax": 910.0, "priceType": "listed" },
-      { "name": "Pizza Africa", "priceMin": 935.0, "priceMax": 935.0, "priceType": "listed" }
+      {
+        "name": "Vegetable rice",
+        "priceMin": 635.0,
+        "priceMax": 635.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Spaghetti with sauce",
+        "priceMin": 660.0,
+        "priceMax": 660.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Spaghetti Bolognese",
+        "priceMin": 710.0,
+        "priceMax": 710.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Spaghetti with cream",
+        "priceMin": 760.0,
+        "priceMax": 760.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Pizza Special Indiana",
+        "priceMin": 860.0,
+        "priceMax": 860.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Chikina tibs",
+        "priceMin": 910.0,
+        "priceMax": 910.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Pizza Africa",
+        "priceMin": 935.0,
+        "priceMax": 935.0,
+        "priceType": "listed"
+      }
     ],
     "priceNote": "Sample prices, confirm with venue",
     "openingHours": null,
     "timezone": "Africa/Addis_Ababa",
     "event": null,
     "amenities": null,
-    "tags": ["Italian and Ethiopian restaurant", "Bole"],
-    "bestFor": ["Couples", "Groups"],
+    "tags": [
+      "Italian and Ethiopian restaurant",
+      "Bole"
+    ],
+    "bestFor": [
+      "Couples",
+      "Groups"
+    ],
     "source": "Addis Bites",
     "sourceUrl": "https://orderaddisbites.com/menu/pizza-corner-bole/",
     "status": "draft",
@@ -386,26 +755,61 @@
     "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=KKFC%2C+Atlas%2C+342+Cape+Verde+Street%2C+Addis+Ababa%2C+Ethiopia",
     "googlePlaceId": null,
     "mapType": "search",
-    "phones": ["+251946000033"],
-    "imageUrls": ["https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/23286ff2e51ede94.webp"],
+    "phones": [
+      "+251946000033"
+    ],
+    "imageUrls": [
+      "https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/23286ff2e51ede94.webp"
+    ],
     "imageRights": "unconfirmed",
     "currency": "ETB",
     "minListedPrice": 250.0,
     "maxListedPrice": 1150.0,
     "menuItems": [
-      { "name": "Chips", "priceMin": 250.0, "priceMax": 250.0, "priceType": "listed" },
-      { "name": "Large veggie pizza", "priceMin": 646.0, "priceMax": 646.0, "priceType": "listed" },
-      { "name": "Large tuna pizza", "priceMin": 734.0, "priceMax": 734.0, "priceType": "listed" },
-      { "name": "Snack", "priceMin": 1050.0, "priceMax": 1050.0, "priceType": "listed" },
-      { "name": "Kaptain Hot", "priceMin": 1150.0, "priceMax": 1150.0, "priceType": "listed" }
+      {
+        "name": "Chips",
+        "priceMin": 250.0,
+        "priceMax": 250.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Large veggie pizza",
+        "priceMin": 646.0,
+        "priceMax": 646.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Large tuna pizza",
+        "priceMin": 734.0,
+        "priceMax": 734.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Snack",
+        "priceMin": 1050.0,
+        "priceMax": 1050.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Kaptain Hot",
+        "priceMin": 1150.0,
+        "priceMax": 1150.0,
+        "priceType": "listed"
+      }
     ],
     "priceNote": "Sample prices, confirm with venue",
     "openingHours": null,
     "timezone": "Africa/Addis_Ababa",
     "event": null,
     "amenities": null,
-    "tags": ["Fast food", "Atlas"],
-    "bestFor": ["Couples", "Groups"],
+    "tags": [
+      "Fast food",
+      "Atlas"
+    ],
+    "bestFor": [
+      "Couples",
+      "Groups"
+    ],
     "source": "Addis Bites",
     "sourceUrl": "https://orderaddisbites.com/menu/kkfc-atlas/",
     "status": "draft",
@@ -426,24 +830,49 @@
     "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Debonairs+Pizza%2C+Atlas%2C+Cape+Verde+Street%2C+Addis+Ababa%2C+Ethiopia&query_place_id=ChIJd8D3Y9iFSxYR576VCXlb2I0",
     "googlePlaceId": "ChIJd8D3Y9iFSxYR576VCXlb2I0",
     "mapType": "placeId",
-    "phones": ["+251989737337"],
-    "imageUrls": ["https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/9dca8e38102fd42e.jpg"],
+    "phones": [
+      "+251989737337"
+    ],
+    "imageUrls": [
+      "https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/9dca8e38102fd42e.jpg"
+    ],
     "imageRights": "unconfirmed",
     "currency": "ETB",
     "minListedPrice": 599.0,
     "maxListedPrice": 1599.0,
     "menuItems": [
-      { "name": "Something Meaty (small)", "priceMin": 599.0, "priceMax": 599.0, "priceType": "listed" },
-      { "name": "Tikka Chicken (small)", "priceMin": 649.0, "priceMax": 649.0, "priceType": "listed" },
-      { "name": "Tikka Chicken (large)", "priceMin": 1599.0, "priceMax": 1599.0, "priceType": "listed" }
+      {
+        "name": "Something Meaty (small)",
+        "priceMin": 599.0,
+        "priceMax": 599.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Tikka Chicken (small)",
+        "priceMin": 649.0,
+        "priceMax": 649.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Tikka Chicken (large)",
+        "priceMin": 1599.0,
+        "priceMax": 1599.0,
+        "priceType": "listed"
+      }
     ],
     "priceNote": "Sample prices, confirm with venue",
     "openingHours": null,
     "timezone": "Africa/Addis_Ababa",
     "event": null,
     "amenities": null,
-    "tags": ["Pizza", "Atlas"],
-    "bestFor": ["Couples", "Groups"],
+    "tags": [
+      "Pizza",
+      "Atlas"
+    ],
+    "bestFor": [
+      "Couples",
+      "Groups"
+    ],
     "source": "Addis Bites",
     "sourceUrl": "https://orderaddisbites.com/menu/debonairs-pizza-bole-atlas/",
     "status": "draft",
@@ -464,26 +893,61 @@
     "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Pizza+Hut%2C+Bole+Medhanialem+Mall%2C+Namibia+Street%2C+Addis+Ababa%2C+Ethiopia&query_place_id=ChIJQxpvVwKFSxYR0FI2sEnhXAQ",
     "googlePlaceId": "ChIJQxpvVwKFSxYR0FI2sEnhXAQ",
     "mapType": "placeId",
-    "phones": ["+251991040230"],
-    "imageUrls": ["https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/ea6cffee4dea3170.webp"],
+    "phones": [
+      "+251991040230"
+    ],
+    "imageUrls": [
+      "https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/ea6cffee4dea3170.webp"
+    ],
     "imageRights": "unconfirmed",
     "currency": "ETB",
     "minListedPrice": 600.0,
     "maxListedPrice": 1290.0,
     "menuItems": [
-      { "name": "Veg calzone", "priceMin": 600.0, "priceMax": 600.0, "priceType": "listed" },
-      { "name": "Mushroom Lovers (6 inch)", "priceMin": 645.0, "priceMax": 645.0, "priceType": "listed" },
-      { "name": "Cheese pizza (9 inch)", "priceMin": 850.0, "priceMax": 850.0, "priceType": "listed" },
-      { "name": "Margarita pizza (9 inch)", "priceMin": 885.0, "priceMax": 885.0, "priceType": "listed" },
-      { "name": "Margherita pizza (12 inch)", "priceMin": 1290.0, "priceMax": 1290.0, "priceType": "listed" }
+      {
+        "name": "Veg calzone",
+        "priceMin": 600.0,
+        "priceMax": 600.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Mushroom Lovers (6 inch)",
+        "priceMin": 645.0,
+        "priceMax": 645.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Cheese pizza (9 inch)",
+        "priceMin": 850.0,
+        "priceMax": 850.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Margarita pizza (9 inch)",
+        "priceMin": 885.0,
+        "priceMax": 885.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Margherita pizza (12 inch)",
+        "priceMin": 1290.0,
+        "priceMax": 1290.0,
+        "priceType": "listed"
+      }
     ],
     "priceNote": "Sample prices, confirm with venue",
     "openingHours": null,
     "timezone": "Africa/Addis_Ababa",
     "event": null,
     "amenities": null,
-    "tags": ["Pizza", "Bole Medhanialem Mall"],
-    "bestFor": ["Couples", "Groups"],
+    "tags": [
+      "Pizza",
+      "Bole Medhanialem Mall"
+    ],
+    "bestFor": [
+      "Couples",
+      "Groups"
+    ],
     "source": "Addis Bites",
     "sourceUrl": "https://orderaddisbites.com/menu/pizza-hut-bole-medhanialem/",
     "status": "draft",
@@ -504,27 +968,69 @@
     "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Wild+Coffee%2C+Bole+Medhanialem%2C+near+Adey+Abeba+Stadium%2C+Addis+Ababa%2C+Ethiopia&query_place_id=ChIJGRHFk5uFSxYRlwXYDCXOPM0",
     "googlePlaceId": "ChIJGRHFk5uFSxYRlwXYDCXOPM0",
     "mapType": "placeId",
-    "phones": ["+251987808182"],
-    "imageUrls": ["https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/3ad0998b8bafa6cf.jpg"],
+    "phones": [
+      "+251987808182"
+    ],
+    "imageUrls": [
+      "https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/3ad0998b8bafa6cf.jpg"
+    ],
     "imageRights": "unconfirmed",
     "currency": "ETB",
     "minListedPrice": 650.0,
     "maxListedPrice": 1550.0,
     "menuItems": [
-      { "name": "Wild special omelette", "priceMin": 650.0, "priceMax": 650.0, "priceType": "listed" },
-      { "name": "Egg sandwich", "priceMin": 650.0, "priceMax": 650.0, "priceType": "listed" },
-      { "name": "Avocado toast", "priceMin": 700.0, "priceMax": 700.0, "priceType": "listed" },
-      { "name": "Beef mini burger", "priceMin": 850.0, "priceMax": 850.0, "priceType": "listed" },
-      { "name": "Waffle and chicken", "priceMin": 1300.0, "priceMax": 1300.0, "priceType": "listed" },
-      { "name": "Chicken wrap", "priceMin": 1550.0, "priceMax": 1550.0, "priceType": "listed" }
+      {
+        "name": "Wild special omelette",
+        "priceMin": 650.0,
+        "priceMax": 650.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Egg sandwich",
+        "priceMin": 650.0,
+        "priceMax": 650.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Avocado toast",
+        "priceMin": 700.0,
+        "priceMax": 700.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Beef mini burger",
+        "priceMin": 850.0,
+        "priceMax": 850.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Waffle and chicken",
+        "priceMin": 1300.0,
+        "priceMax": 1300.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Chicken wrap",
+        "priceMin": 1550.0,
+        "priceMax": 1550.0,
+        "priceType": "listed"
+      }
     ],
     "priceNote": "Sample prices, confirm with venue",
-    "openingHours": { "monday": "07:00-20:00" },
+    "openingHours": {
+      "monday": "07:00-20:00"
+    },
     "timezone": "Africa/Addis_Ababa",
     "event": null,
     "amenities": null,
-    "tags": ["Café", "Bole Medhanialem"],
-    "bestFor": ["Friends", "Couples"],
+    "tags": [
+      "Café",
+      "Bole Medhanialem"
+    ],
+    "bestFor": [
+      "Friends",
+      "Couples"
+    ],
     "source": "Addis Bites",
     "sourceUrl": "https://orderaddisbites.com/menu/wild-coffee-bole/",
     "status": "draft",
@@ -545,30 +1051,85 @@
     "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Dot+Cake+%26+Coffee%2C+Addis+Ababa%2C+Ethiopia&query_place_id=ChIJE63tphqPSxYRhII0dUyA9qI",
     "googlePlaceId": "ChIJE63tphqPSxYRhII0dUyA9qI",
     "mapType": "placeId",
-    "phones": ["+251951406740"],
-    "imageUrls": ["https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/9d1b863a0c7de86b.jpg"],
+    "phones": [
+      "+251951406740"
+    ],
+    "imageUrls": [
+      "https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/9d1b863a0c7de86b.jpg"
+    ],
     "imageRights": "unconfirmed",
     "currency": "ETB",
     "minListedPrice": 80.0,
     "maxListedPrice": 280.0,
     "menuItems": [
-      { "name": "Tea", "priceMin": 80.0, "priceMax": 80.0, "priceType": "listed" },
-      { "name": "Macchiato", "priceMin": 130.0, "priceMax": 130.0, "priceType": "listed" },
-      { "name": "Papaya juice", "priceMin": 190.0, "priceMax": 190.0, "priceType": "listed" },
-      { "name": "Strawberry juice", "priceMin": 230.0, "priceMax": 230.0, "priceType": "listed" },
-      { "name": "Strawberry milkshake", "priceMin": 240.0, "priceMax": 240.0, "priceType": "listed" },
-      { "name": "Orange juice", "priceMin": 270.0, "priceMax": 270.0, "priceType": "listed" },
-      { "name": "Chechebsa", "priceMin": 230.0, "priceMax": 230.0, "priceType": "listed" },
-      { "name": "Ful", "priceMin": 230.0, "priceMax": 230.0, "priceType": "listed" },
-      { "name": "Special chechebsa", "priceMin": 280.0, "priceMax": 280.0, "priceType": "listed" }
+      {
+        "name": "Tea",
+        "priceMin": 80.0,
+        "priceMax": 80.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Macchiato",
+        "priceMin": 130.0,
+        "priceMax": 130.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Papaya juice",
+        "priceMin": 190.0,
+        "priceMax": 190.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Strawberry juice",
+        "priceMin": 230.0,
+        "priceMax": 230.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Strawberry milkshake",
+        "priceMin": 240.0,
+        "priceMax": 240.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Orange juice",
+        "priceMin": 270.0,
+        "priceMax": 270.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Chechebsa",
+        "priceMin": 230.0,
+        "priceMax": 230.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Ful",
+        "priceMin": 230.0,
+        "priceMax": 230.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Special chechebsa",
+        "priceMin": 280.0,
+        "priceMax": 280.0,
+        "priceType": "listed"
+      }
     ],
     "priceNote": "Sample prices, confirm with venue",
-    "openingHours": { "daily": "08:00-20:00" },
+    "openingHours": {
+      "daily": "08:00-20:00"
+    },
     "timezone": "Africa/Addis_Ababa",
     "event": null,
     "amenities": null,
-    "tags": ["Café"],
-    "bestFor": ["Friends"],
+    "tags": [
+      "Café"
+    ],
+    "bestFor": [
+      "Friends"
+    ],
     "source": "Addis Bites",
     "sourceUrl": "https://orderaddisbites.com/menu/dot-cake-coffee/",
     "status": "draft",
@@ -589,25 +1150,55 @@
     "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=The+Pizza+Lab%2C+Gerji%2C+Mebrat+Hail%2C+Addis+Ababa%2C+Ethiopia&query_place_id=ChIJ3ZNHXQCFSxYRydbZITJAOAE",
     "googlePlaceId": "ChIJ3ZNHXQCFSxYRydbZITJAOAE",
     "mapType": "placeId",
-    "phones": ["+251981832396"],
-    "imageUrls": ["https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/3fe080388b4da5ef.webp"],
+    "phones": [
+      "+251981832396"
+    ],
+    "imageUrls": [
+      "https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/3fe080388b4da5ef.webp"
+    ],
     "imageRights": "unconfirmed",
     "currency": "ETB",
     "minListedPrice": 930.0,
     "maxListedPrice": 1330.0,
     "menuItems": [
-      { "name": "Pesto Cream Addiction (large)", "priceMin": 930.0, "priceMax": 930.0, "priceType": "listed" },
-      { "name": "Chilly Chicken BBQ (large)", "priceMin": 1000.0, "priceMax": 1000.0, "priceType": "listed" },
-      { "name": "Chicken and Mushroom (large)", "priceMin": 1000.0, "priceMax": 1000.0, "priceType": "listed" },
-      { "name": "Special Pork Edition (large)", "priceMin": 1330.0, "priceMax": 1330.0, "priceType": "listed" }
+      {
+        "name": "Pesto Cream Addiction (large)",
+        "priceMin": 930.0,
+        "priceMax": 930.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Chilly Chicken BBQ (large)",
+        "priceMin": 1000.0,
+        "priceMax": 1000.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Chicken and Mushroom (large)",
+        "priceMin": 1000.0,
+        "priceMax": 1000.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Special Pork Edition (large)",
+        "priceMin": 1330.0,
+        "priceMax": 1330.0,
+        "priceType": "listed"
+      }
     ],
     "priceNote": "Sample prices, confirm with venue",
     "openingHours": null,
     "timezone": "Africa/Addis_Ababa",
     "event": null,
     "amenities": null,
-    "tags": ["Pizza", "Gerji"],
-    "bestFor": ["Couples", "Groups"],
+    "tags": [
+      "Pizza",
+      "Gerji"
+    ],
+    "bestFor": [
+      "Couples",
+      "Groups"
+    ],
     "source": "Addis Bites",
     "sourceUrl": "https://orderaddisbites.com/menu/the-pizza-lab-2/",
     "status": "draft",
@@ -628,22 +1219,44 @@
     "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Sami+Caf%C3%A9+%26+Restaurant%2C+Mekanisa+Abo%2C+Addis+Ababa%2C+Ethiopia",
     "googlePlaceId": null,
     "mapType": "search",
-    "phones": ["+251985761876", "+251900033720"],
-    "imageUrls": ["https://www.samicafeandrestaurant.com/sip-and-paint/20261029_194221.jpg"],
+    "phones": [
+      "+251985761876",
+      "+251900033720"
+    ],
+    "imageUrls": [
+      "https://www.samicafeandrestaurant.com/sip-and-paint/20261029_194221.jpg"
+    ],
     "imageRights": "unconfirmed",
     "currency": "ETB",
     "minListedPrice": 1000.0,
     "maxListedPrice": 1000.0,
     "menuItems": [
-      { "name": "Sip and Paint (per person)", "priceMin": 1000.0, "priceMax": 1000.0, "priceType": "listed" }
+      {
+        "name": "Sip and Paint (per person)",
+        "priceMin": 1000.0,
+        "priceMax": 1000.0,
+        "priceType": "listed"
+      }
     ],
     "priceNote": "Per person for the event only",
     "openingHours": null,
     "timezone": "Africa/Addis_Ababa",
-    "event": { "name": "Sip & Paint", "weekday": "Thursday", "start": "18:00", "end": "20:00", "bookingByPhone": true },
+    "event": {
+      "name": "Sip & Paint",
+      "weekday": "Thursday",
+      "start": "18:00",
+      "end": "20:00",
+      "bookingByPhone": true
+    },
     "amenities": null,
-    "tags": ["Art and dining", "Mekanisa Abo"],
-    "bestFor": ["Couples", "Groups"],
+    "tags": [
+      "Art and dining",
+      "Mekanisa Abo"
+    ],
+    "bestFor": [
+      "Couples",
+      "Groups"
+    ],
     "source": "Venue website",
     "sourceUrl": "https://www.samicafeandrestaurant.com/sip-and-paint/",
     "status": "draft",
@@ -664,27 +1277,69 @@
     "googleMapsUrl": "https://maps.app.goo.gl/qcb5sbtbae3CTRtE8",
     "googlePlaceId": null,
     "mapType": "shortLink",
-    "phones": ["+251959111555"],
-    "imageUrls": ["https://kumoasianbakery.com/pic/Japanese%20Cheesecake.png"],
+    "phones": [
+      "+251959111555"
+    ],
+    "imageUrls": [
+      "https://kumoasianbakery.com/pic/Japanese%20Cheesecake.png"
+    ],
     "imageRights": "unconfirmed",
     "currency": "ETB",
     "minListedPrice": 150.0,
     "maxListedPrice": 550.0,
     "menuItems": [
-      { "name": "Plain croissant", "priceMin": 150.0, "priceMax": 150.0, "priceType": "listed" },
-      { "name": "Pineapple bread", "priceMin": 200.0, "priceMax": 200.0, "priceType": "listed" },
-      { "name": "Japanese milk bread", "priceMin": 200.0, "priceMax": 200.0, "priceType": "listed" },
-      { "name": "Egg tart", "priceMin": 300.0, "priceMax": 300.0, "priceType": "listed" },
-      { "name": "Korean garlic cream cheese", "priceMin": 350.0, "priceMax": 350.0, "priceType": "listed" },
-      { "name": "Japanese cheesecake", "priceMin": 550.0, "priceMax": 550.0, "priceType": "listed" }
+      {
+        "name": "Plain croissant",
+        "priceMin": 150.0,
+        "priceMax": 150.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Pineapple bread",
+        "priceMin": 200.0,
+        "priceMax": 200.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Japanese milk bread",
+        "priceMin": 200.0,
+        "priceMax": 200.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Egg tart",
+        "priceMin": 300.0,
+        "priceMax": 300.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Korean garlic cream cheese",
+        "priceMin": 350.0,
+        "priceMax": 350.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Japanese cheesecake",
+        "priceMin": 550.0,
+        "priceMax": 550.0,
+        "priceType": "listed"
+      }
     ],
     "priceNote": "Sample prices, confirm with venue",
-    "openingHours": { "daily": "07:00-22:00" },
+    "openingHours": {
+      "daily": "07:00-22:00"
+    },
     "timezone": "Africa/Addis_Ababa",
     "event": null,
     "amenities": null,
-    "tags": ["Bakery", "Stadium"],
-    "bestFor": ["Friends", "Couples"],
+    "tags": [
+      "Bakery",
+      "Stadium"
+    ],
+    "bestFor": [
+      "Friends",
+      "Couples"
+    ],
     "source": "Venue website",
     "sourceUrl": "https://kumoasianbakery.com/bakery-addis-ababa/",
     "status": "draft",
@@ -705,27 +1360,641 @@
     "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Andiamo+Italian+Restaurant%2C+Kera%2C+Alexander+Pushkin+Avenue%2C+Work%C3%A9%27s+Promise+Building%2C+ground+floor%2C+Addis+Ababa%2C+Ethiopia",
     "googlePlaceId": null,
     "mapType": "search",
-    "phones": ["+251970312322", "+251930362586"],
-    "imageUrls": ["https://andiamoitalianrestaurant.com/media/photo_5_2026-08-08_20-20-31.webp"],
+    "phones": [
+      "+251970312322",
+      "+251930362586"
+    ],
+    "imageUrls": [
+      "https://andiamoitalianrestaurant.com/media/photo_5_2026-08-08_20-20-31.webp"
+    ],
     "imageRights": "unconfirmed",
     "currency": "ETB",
     "minListedPrice": 839.96,
     "maxListedPrice": 1085.79,
     "menuItems": [
-      { "name": "Bolognese pasta", "priceMin": 839.96, "priceMax": 839.96, "priceType": "listed" },
-      { "name": "Mushroom Alfredo", "priceMin": 883.24, "priceMax": 883.24, "priceType": "listed" },
-      { "name": "Pasta with meatballs", "priceMin": 972.46, "priceMax": 972.46, "priceType": "listed" },
-      { "name": "Chicken Alfredo", "priceMin": 1085.79, "priceMax": 1085.79, "priceType": "listed" }
+      {
+        "name": "Bolognese pasta",
+        "priceMin": 839.96,
+        "priceMax": 839.96,
+        "priceType": "listed"
+      },
+      {
+        "name": "Mushroom Alfredo",
+        "priceMin": 883.24,
+        "priceMax": 883.24,
+        "priceType": "listed"
+      },
+      {
+        "name": "Pasta with meatballs",
+        "priceMin": 972.46,
+        "priceMax": 972.46,
+        "priceType": "listed"
+      },
+      {
+        "name": "Chicken Alfredo",
+        "priceMin": 1085.79,
+        "priceMax": 1085.79,
+        "priceType": "listed"
+      }
     ],
     "priceNote": "Excludes VAT and service charge",
-    "openingHours": { "daily": "07:30-22:00" },
+    "openingHours": {
+      "daily": "07:30-22:00"
+    },
     "timezone": "Africa/Addis_Ababa",
     "event": null,
     "amenities": null,
-    "tags": ["Italian restaurant", "Kera"],
-    "bestFor": ["Couples", "Groups"],
+    "tags": [
+      "Italian restaurant",
+      "Kera"
+    ],
+    "bestFor": [
+      "Couples",
+      "Groups"
+    ],
     "source": "Venue website",
     "sourceUrl": "https://andiamoitalianrestaurant.com/",
+    "status": "draft",
+    "isVerified": false
+  },
+  {
+    "slug": "fike-kurt-and-kitfo-ankorcha",
+    "name": "Fike Kurt And Kitfo",
+    "description": "Ethiopian kurt and kitfo restaurant on Wesen Road with VIP and VVIP reservations for dinners, business meetings and private events.",
+    "category": "Restaurant",
+    "subcategory": "Sega Bet",
+    "city": "Addis Ababa",
+    "countryCode": "ET",
+    "area": "Wesen",
+    "locationText": "Wesen Road, near the Ministry of Mines, Addis Ababa",
+    "latitude": null,
+    "longitude": null,
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Fike+Kurt+And+Kitfo+Wesen+Road+Addis+Ababa&query_place_id=ChIJiy-lO7qRSxYRQ14VMEbWS5U",
+    "googlePlaceId": "ChIJiy-lO7qRSxYRQ14VMEbWS5U",
+    "mapType": "placeId",
+    "phones": [
+      "+251911501520",
+      "+251912660597"
+    ],
+    "imageUrls": null,
+    "imageRights": null,
+    "currency": "ETB",
+    "minListedPrice": null,
+    "maxListedPrice": null,
+    "menuItems": [],
+    "priceNote": "Menu prices unavailable in the retrieved page.",
+    "openingHours": {
+      "monday": "08:00-22:00",
+      "tuesday": "08:00-22:00",
+      "wednesday": "08:00-22:00",
+      "thursday": "08:00-22:00",
+      "friday": "08:00-22:00",
+      "saturday": "08:00-22:00",
+      "sunday": "09:00-22:00"
+    },
+    "timezone": "Africa/Addis_Ababa",
+    "event": null,
+    "amenities": [
+      "VIP seating",
+      "VVIP seating",
+      "WhatsApp reservations",
+      "Bar"
+    ],
+    "tags": [
+      "Sega Bet",
+      "Fike Kurete Bet",
+      "ፍቄ ቁርጥ እና ክትፎ",
+      "Wesen",
+      "ወሰን",
+      "ፍቄ የሐረር ሠንጋ ቁርጥና ክትፎ"
+    ],
+    "bestFor": [
+      "Couples",
+      "Business meetings",
+      "Private events"
+    ],
+    "source": "Fike Kurt And Kitfo official website",
+    "sourceUrl": "https://fikekurtandkitfo.com/",
+    "status": "draft",
+    "isVerified": false
+  },
+  {
+    "slug": "test-addis-lounge-wesen",
+    "name": "Test Addis Lounge",
+    "description": "A restaurant and lounge at the 02 turnoff on Wosen Street.",
+    "category": "Restaurant",
+    "subcategory": "Restaurant and lounge",
+    "city": "Addis Ababa",
+    "countryCode": "ET",
+    "area": "Wesen",
+    "locationText": "02 Mazorya, Wosen Street",
+    "latitude": null,
+    "longitude": null,
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Test+Addis+Lounge%2C+02+Mazorya%2C+Wosen+Street%2C+Addis+Ababa&query_place_id=ChIJIZ9x1rWRSxYRjO_9NIGuyQ8",
+    "googlePlaceId": "ChIJIZ9x1rWRSxYRjO_9NIGuyQ8",
+    "mapType": "placeId",
+    "phones": [
+      "+251911183170"
+    ],
+    "imageUrls": null,
+    "imageRights": null,
+    "currency": "ETB",
+    "minListedPrice": null,
+    "maxListedPrice": null,
+    "menuItems": [],
+    "priceNote": "No branch-specific prices confirmed.",
+    "openingHours": null,
+    "timezone": "Africa/Addis_Ababa",
+    "event": null,
+    "amenities": null,
+    "tags": [
+      "Restaurant and lounge",
+      "Test Addis",
+      "Wesen"
+    ],
+    "bestFor": [],
+    "source": "Business listing and Foodyas",
+    "sourceUrl": "https://www.foodyas.com/ET/Addis-Ababa/108613738814661/Test-addis-lounge",
+    "status": "draft",
+    "isVerified": false
+  },
+  {
+    "slug": "melala-restaurant-wesen",
+    "name": "Melala Restaurant",
+    "description": "A butcher shop and Ethiopian meat restaurant on the road from Megenagna.",
+    "category": "Restaurant",
+    "subcategory": "Sega Bet",
+    "city": "Addis Ababa",
+    "countryCode": "ET",
+    "area": "Wesen",
+    "locationText": "2RHP+VCW, Megenagna to Wesen Road",
+    "latitude": null,
+    "longitude": null,
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Melala+Restaurant%2C+2RHP%2BVCW%2C+Megenagna+to+Wesen+Road%2C+Addis+Ababa&query_place_id=ChIJ58uK3eaRSxYRTqkmTHGdNwA",
+    "googlePlaceId": "ChIJ58uK3eaRSxYRTqkmTHGdNwA",
+    "mapType": "placeId",
+    "phones": [
+      "+251911609157"
+    ],
+    "imageUrls": null,
+    "imageRights": null,
+    "currency": "ETB",
+    "minListedPrice": null,
+    "maxListedPrice": null,
+    "menuItems": [],
+    "priceNote": "No branch-specific prices confirmed.",
+    "openingHours": {
+      "daily": "09:00-22:00"
+    },
+    "timezone": "Africa/Addis_Ababa",
+    "event": null,
+    "amenities": null,
+    "tags": [
+      "Sega Bet",
+      "ሜላላ ስጋ ቤት",
+      "Wesen"
+    ],
+    "bestFor": [],
+    "source": "Business listing",
+    "sourceUrl": "https://www.google.com/maps/search/?api=1&query=Melala+Restaurant%2C+2RHP%2BVCW%2C+Megenagna+to+Wesen+Road%2C+Addis+Ababa&query_place_id=ChIJ58uK3eaRSxYRTqkmTHGdNwA",
+    "status": "draft",
+    "isVerified": false
+  },
+  {
+    "slug": "selam-international-restaurant-wesen",
+    "name": "Selam International Restaurant",
+    "description": "A neighborhood restaurant serving Ethiopian dishes including ful.",
+    "category": "Restaurant",
+    "subcategory": "Ethiopian restaurant",
+    "city": "Addis Ababa",
+    "countryCode": "ET",
+    "area": "Wesen",
+    "locationText": "2RHM+7HW, Yeka",
+    "latitude": null,
+    "longitude": null,
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Selam+International+Restaurant%2C+2RHM%2B7HW%2C+Yeka%2C+Addis+Ababa&query_place_id=ChIJxx4EHAmQSxYRm23llLHwxKc",
+    "googlePlaceId": "ChIJxx4EHAmQSxYRm23llLHwxKc",
+    "mapType": "placeId",
+    "phones": null,
+    "imageUrls": null,
+    "imageRights": null,
+    "currency": "ETB",
+    "minListedPrice": null,
+    "maxListedPrice": null,
+    "menuItems": [],
+    "priceNote": "No branch-specific prices confirmed.",
+    "openingHours": {
+      "daily": "07:30-22:00"
+    },
+    "timezone": "Africa/Addis_Ababa",
+    "event": null,
+    "amenities": null,
+    "tags": [
+      "Ethiopian restaurant",
+      "ሰላም ኢንተርናሽናል ሬስቶራንት",
+      "Wesen"
+    ],
+    "bestFor": [],
+    "source": "Business listing",
+    "sourceUrl": "https://www.google.com/maps/search/?api=1&query=Selam+International+Restaurant%2C+2RHM%2B7HW%2C+Yeka%2C+Addis+Ababa&query_place_id=ChIJxx4EHAmQSxYRm23llLHwxKc",
+    "status": "draft",
+    "isVerified": false
+  },
+  {
+    "slug": "melala-coffee-wesen",
+    "name": "Melala Coffee",
+    "description": "A coffee stop near Melala Restaurant on Wesen Road.",
+    "category": "Cafe",
+    "subcategory": "Coffee shop",
+    "city": "Addis Ababa",
+    "countryCode": "ET",
+    "area": "Wesen",
+    "locationText": "2RHP+RCC, Megenagna to Wesen Road",
+    "latitude": null,
+    "longitude": null,
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Melala+Coffee%2C+2RHP%2BRCC%2C+Megenagna+to+Wesen+Road%2C+Addis+Ababa&query_place_id=ChIJkfCUUQCRSxYR1kVTQ5I8OHk",
+    "googlePlaceId": "ChIJkfCUUQCRSxYR1kVTQ5I8OHk",
+    "mapType": "placeId",
+    "phones": null,
+    "imageUrls": null,
+    "imageRights": null,
+    "currency": "ETB",
+    "minListedPrice": null,
+    "maxListedPrice": null,
+    "menuItems": [],
+    "priceNote": "No branch-specific prices confirmed.",
+    "openingHours": {
+      "daily": "09:00-21:00"
+    },
+    "timezone": "Africa/Addis_Ababa",
+    "event": null,
+    "amenities": null,
+    "tags": [
+      "Coffee shop",
+      "ሜላላ ቡና",
+      "Wesen"
+    ],
+    "bestFor": [],
+    "source": "Business listing",
+    "sourceUrl": "https://www.google.com/maps/search/?api=1&query=Melala+Coffee%2C+2RHP%2BRCC%2C+Megenagna+to+Wesen+Road%2C+Addis+Ababa&query_place_id=ChIJkfCUUQCRSxYR1kVTQ5I8OHk",
+    "status": "draft",
+    "isVerified": false
+  },
+  {
+    "slug": "tunjit-tela-wesen",
+    "name": "Tunjit Tela",
+    "description": "A local spot for tella, a traditional Ethiopian fermented drink.",
+    "category": "Restaurant",
+    "subcategory": "Traditional drinks",
+    "city": "Addis Ababa",
+    "countryCode": "ET",
+    "area": "Wesen",
+    "locationText": "Wossen",
+    "latitude": null,
+    "longitude": null,
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Tunjit+Tela%2C+Wossen%2C+Addis+Ababa&query_place_id=ChIJB6rO5O-RSxYRiz4b8-kucLk",
+    "googlePlaceId": "ChIJB6rO5O-RSxYRiz4b8-kucLk",
+    "mapType": "placeId",
+    "phones": [
+      "+251924448195"
+    ],
+    "imageUrls": null,
+    "imageRights": null,
+    "currency": "ETB",
+    "minListedPrice": null,
+    "maxListedPrice": null,
+    "menuItems": [],
+    "priceNote": "No branch-specific prices confirmed.",
+    "openingHours": {
+      "daily": "08:00-22:00"
+    },
+    "timezone": "Africa/Addis_Ababa",
+    "event": null,
+    "amenities": null,
+    "tags": [
+      "Traditional drinks",
+      "ጡንጅት ምርጥ ጠላ",
+      "Wesen"
+    ],
+    "bestFor": [],
+    "source": "Business listing",
+    "sourceUrl": "https://www.google.com/maps/search/?api=1&query=Tunjit+Tela%2C+Wossen%2C+Addis+Ababa&query_place_id=ChIJB6rO5O-RSxYRiz4b8-kucLk",
+    "status": "draft",
+    "isVerified": false
+  },
+  {
+    "slug": "marathon-cafe-lamberet",
+    "name": "Marathon Cafe",
+    "description": "A café on the Lamberet section of the road to Wesen.",
+    "category": "Cafe",
+    "subcategory": "Coffee shop",
+    "city": "Addis Ababa",
+    "countryCode": "ET",
+    "area": "Lamberet",
+    "locationText": "2RGH+G24, Wessen Road, Lamberet",
+    "latitude": null,
+    "longitude": null,
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Marathon+Cafe%2C+2RGH%2BG24%2C+Wessen+Road%2C+Lamberet%2C+Addis+Ababa&query_place_id=ChIJ45zAKgCRSxYRVXqJbZZEkjE",
+    "googlePlaceId": "ChIJ45zAKgCRSxYRVXqJbZZEkjE",
+    "mapType": "placeId",
+    "phones": null,
+    "imageUrls": null,
+    "imageRights": null,
+    "currency": "ETB",
+    "minListedPrice": null,
+    "maxListedPrice": null,
+    "menuItems": [],
+    "priceNote": "No branch-specific prices confirmed.",
+    "openingHours": null,
+    "timezone": "Africa/Addis_Ababa",
+    "event": null,
+    "amenities": null,
+    "tags": [
+      "Coffee shop",
+      "ማራቶን ካፌ",
+      "Lamberet"
+    ],
+    "bestFor": [],
+    "source": "Business listing",
+    "sourceUrl": "https://www.google.com/maps/search/?api=1&query=Marathon+Cafe%2C+2RGH%2BG24%2C+Wessen+Road%2C+Lamberet%2C+Addis+Ababa&query_place_id=ChIJ45zAKgCRSxYRVXqJbZZEkjE",
+    "status": "draft",
+    "isVerified": false
+  },
+  {
+    "slug": "qignit-cafe-and-pizzeria-wesen",
+    "name": "Qignit Cafe and Pizzeria",
+    "description": "A café and pizza stop opposite the NOC fuel station near Wesen Grocery.",
+    "category": "Restaurant",
+    "subcategory": "Pizzeria",
+    "city": "Addis Ababa",
+    "countryCode": "ET",
+    "area": "Wesen",
+    "locationText": "2RHP+Q35, opposite NOC fuel station, Wesen Grocery",
+    "latitude": null,
+    "longitude": null,
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Qignit+Cafe+and+Pizzeria%2C+2RHP%2BQ35%2C+opposite+NOC+fuel+station%2C+Wesen+Grocery%2C+Addis+Ababa&query_place_id=ChIJnycj4bmbSxYRpKYJKIK2lNw",
+    "googlePlaceId": "ChIJnycj4bmbSxYRpKYJKIK2lNw",
+    "mapType": "placeId",
+    "phones": [
+      "+251911407473"
+    ],
+    "imageUrls": null,
+    "imageRights": null,
+    "currency": "ETB",
+    "minListedPrice": null,
+    "maxListedPrice": null,
+    "menuItems": [],
+    "priceNote": "No branch-specific prices confirmed.",
+    "openingHours": null,
+    "timezone": "Africa/Addis_Ababa",
+    "event": null,
+    "amenities": null,
+    "tags": [
+      "Pizzeria",
+      "Pizza",
+      "Wesen"
+    ],
+    "bestFor": [],
+    "source": "Business listing and Restaurant Guru",
+    "sourceUrl": "https://restaurantguru.com/Qignit-cafe-and-pizzeria-Addis-Ababa",
+    "status": "draft",
+    "isVerified": false
+  },
+  {
+    "slug": "yisken-coffee-wesen",
+    "name": "Yisken Coffee",
+    "description": "Coffee, espresso drinks and burgers including a spicy berbere burger.",
+    "category": "Cafe",
+    "subcategory": "Coffee shop",
+    "city": "Addis Ababa",
+    "countryCode": "ET",
+    "area": "Wesen",
+    "locationText": "Wosen",
+    "latitude": null,
+    "longitude": null,
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Yisken+Coffee%2C+Wosen%2C+Addis+Ababa&query_place_id=ChIJPZXK9a6RSxYR6zCK0kB-lY4",
+    "googlePlaceId": "ChIJPZXK9a6RSxYR6zCK0kB-lY4",
+    "mapType": "placeId",
+    "phones": [
+      "+251986858161"
+    ],
+    "imageUrls": null,
+    "imageRights": null,
+    "currency": "ETB",
+    "minListedPrice": 50,
+    "maxListedPrice": 480,
+    "menuItems": [
+      {
+        "name": "Ethiopian macchiato",
+        "priceMin": 85,
+        "priceMax": 85,
+        "priceType": "listed"
+      },
+      {
+        "name": "Espresso",
+        "priceMin": 70,
+        "priceMax": 70,
+        "priceType": "listed"
+      },
+      {
+        "name": "Caffe latte",
+        "priceMin": 120,
+        "priceMax": 120,
+        "priceType": "listed"
+      },
+      {
+        "name": "Cappuccino",
+        "priceMin": 110,
+        "priceMax": 110,
+        "priceType": "listed"
+      },
+      {
+        "name": "Flat white",
+        "priceMin": 130,
+        "priceMax": 130,
+        "priceType": "listed"
+      },
+      {
+        "name": "Yirgacheffe pour over",
+        "priceMin": 150,
+        "priceMax": 150,
+        "priceType": "listed"
+      },
+      {
+        "name": "Traditional bunna",
+        "priceMin": 60,
+        "priceMax": 60,
+        "priceType": "listed"
+      },
+      {
+        "name": "Hot chocolate",
+        "priceMin": 100,
+        "priceMax": 100,
+        "priceType": "listed"
+      },
+      {
+        "name": "Ethiopian tea",
+        "priceMin": 50,
+        "priceMax": 50,
+        "priceType": "listed"
+      },
+      {
+        "name": "Ginger tea",
+        "priceMin": 55,
+        "priceMax": 55,
+        "priceType": "listed"
+      },
+      {
+        "name": "Classic burger",
+        "priceMin": 380,
+        "priceMax": 380,
+        "priceType": "listed"
+      },
+      {
+        "name": "Double smash burger",
+        "priceMin": 450,
+        "priceMax": 450,
+        "priceType": "listed"
+      },
+      {
+        "name": "Cheese burger",
+        "priceMin": 400,
+        "priceMax": 400,
+        "priceType": "listed"
+      },
+      {
+        "name": "BBQ bacon burger",
+        "priceMin": 480,
+        "priceMax": 480,
+        "priceType": "listed"
+      },
+      {
+        "name": "Spicy berbere burger",
+        "priceMin": 420,
+        "priceMax": 420,
+        "priceType": "listed"
+      },
+      {
+        "name": "Chicken burger",
+        "priceMin": 360,
+        "priceMax": 360,
+        "priceType": "listed"
+      }
+    ],
+    "priceNote": "Website menu. Phone and hours differ across listings. Confirm before publishing.",
+    "openingHours": null,
+    "timezone": "Africa/Addis_Ababa",
+    "event": null,
+    "amenities": null,
+    "tags": [
+      "Coffee shop",
+      "ይሰከን ቡና",
+      "Wesen"
+    ],
+    "bestFor": [],
+    "source": "Business listing and Yisken menu",
+    "sourceUrl": "https://yiskencoffee.com.et/menu",
+    "status": "draft",
+    "isVerified": false
+  },
+  {
+    "slug": "burger-shack-wesen",
+    "name": "Burger Shack",
+    "description": "American-style burgers with loaded fries, cheese fries and nachos.",
+    "category": "Restaurant",
+    "subcategory": "Burgers",
+    "city": "Addis Ababa",
+    "countryCode": "ET",
+    "area": "Wesen",
+    "locationText": "2VM2+W4, Addis Ababa",
+    "latitude": null,
+    "longitude": null,
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Burger+Shack%2C+2VM2%2BW4%2C+Addis+Ababa%2C+Addis+Ababa&query_place_id=ChIJnZK2Lj-ESxYRtEVgqqm88Lw",
+    "googlePlaceId": "ChIJnZK2Lj-ESxYRtEVgqqm88Lw",
+    "mapType": "placeId",
+    "phones": [
+      "+251954556453"
+    ],
+    "imageUrls": [
+      "https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/ec3f0259f017e9dc.jpg",
+      "https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/1d5c59ff7311244d.jpg",
+      "https://pub-9c1dae369afc4dfbb0b4b0043706a95a.r2.dev/catalog/c0ce5c688ae8198a.jpg"
+    ],
+    "imageRights": "unconfirmed",
+    "currency": "ETB",
+    "minListedPrice": 649.75,
+    "maxListedPrice": 1368.5,
+    "menuItems": [
+      {
+        "name": "Cheese fries",
+        "priceMin": 925.75,
+        "priceMax": 925.75,
+        "priceType": "listed"
+      },
+      {
+        "name": "Loaded fries",
+        "priceMin": 1178.75,
+        "priceMax": 1178.75,
+        "priceType": "listed"
+      },
+      {
+        "name": "Cheese burger",
+        "priceMin": 1040.75,
+        "priceMax": 1040.75,
+        "priceType": "listed"
+      },
+      {
+        "name": "Bacon burger stripes",
+        "priceMin": 1322.5,
+        "priceMax": 1322.5,
+        "priceType": "listed"
+      },
+      {
+        "name": "American cheese burger",
+        "priceMin": 1368.5,
+        "priceMax": 1368.5,
+        "priceType": "listed"
+      },
+      {
+        "name": "Cheese nachos",
+        "priceMin": 925.75,
+        "priceMax": 925.75,
+        "priceType": "listed"
+      },
+      {
+        "name": "Kids cheese burger",
+        "priceMin": 747.5,
+        "priceMax": 747.5,
+        "priceType": "listed"
+      },
+      {
+        "name": "Nachos",
+        "priceMin": 649.75,
+        "priceMax": 649.75,
+        "priceType": "listed"
+      },
+      {
+        "name": "Burger",
+        "priceMin": 914.25,
+        "priceMax": 914.25,
+        "priceType": "listed"
+      }
+    ],
+    "priceNote": "Addis Bites delivery menu. Confirm branch and dine-in pricing.",
+    "openingHours": {
+      "daily": "11:30-20:30"
+    },
+    "timezone": "Africa/Addis_Ababa",
+    "event": null,
+    "amenities": null,
+    "tags": [
+      "Burgers",
+      "በርገር ሻክ",
+      "Wesen"
+    ],
+    "bestFor": [],
+    "source": "Business listing and Addis Bites",
+    "sourceUrl": "https://orderaddisbites.com/menu/burger-shack-wesen/",
     "status": "draft",
     "isVerified": false
   }

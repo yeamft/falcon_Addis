@@ -46,4 +46,24 @@ describe("curated restaurants and cafés", () => {
     expect(kumo.mapUrl).toBe("https://maps.app.goo.gl/qcb5sbtbae3CTRtE8");
     expect(kumo.latitude ?? null).toBeNull();
   });
+
+  it("groups weekly hours, finds venue websites and keeps kids' prices out of the headline", async () => {
+    await seedCuratedPlaces(db());
+    const fike = (await api().get("/api/places/fike-kurt-and-kitfo-ankorcha")).body.place;
+    expect(fike.description).toContain("Hours: Mon–Sat 08:00–22:00, Sun 09:00–22:00.");
+    expect(fike.description).toContain("Also: +251912660597.");
+    expect(fike.website).toBe("https://fikekurtandkitfo.com/");
+    expect(fike.goodFor).toEqual(["couples", "working"]);
+    expect(fike.prices ?? []).toHaveLength(0);
+
+    // Listing and delivery sites aren't the venue's website; the venue's own menu page is.
+    expect((await api().get("/api/places/qignit-cafe-and-pizzeria-wesen")).body.place.website ?? null).toBeNull();
+    expect((await api().get("/api/places/melala-coffee-wesen")).body.place.website ?? null).toBeNull();
+    expect((await api().get("/api/places/yisken-coffee-wesen")).body.place.website).toBe("https://yiskencoffee.com.et/menu");
+
+    const shack = (await api().get("/api/places/burger-shack-wesen")).body.place;
+    expect(shack.images).toHaveLength(3);
+    const kids = shack.prices.find((p: { label: string }) => p.label === "Kids cheese burger");
+    expect(kids.audience).toBe("child");
+  });
 });

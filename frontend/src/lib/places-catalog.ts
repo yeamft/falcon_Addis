@@ -125,7 +125,11 @@ function contactFields(place: ApiPlace): Partial<Destination> {
 /** The catalog shown everywhere: only places and events stored in the database. */
 export function mergePlacesCatalog(apiPlaces: ApiPlace[] | undefined) {
   const byId = new Map<string, Destination>();
-  for (const p of apiPlaces ?? []) byId.set(p.id, stubFromApi(p));
+  // Places with a real photo first (most open-data places have none); otherwise API order.
+  const sorted = [...(apiPlaces ?? [])].sort(
+    (a, b) => Number(Boolean(b.images?.length)) - Number(Boolean(a.images?.length)),
+  );
+  for (const p of sorted) byId.set(p.id, stubFromApi(p));
   const all = [...byId.values()];
   const destinations = all.filter((d) => d.type !== "event");
   const events = all.filter((d) => d.type === "event");

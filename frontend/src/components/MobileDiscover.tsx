@@ -183,9 +183,6 @@ export function MobileDiscover() {
               </div>
             </Section>
           ))}
-          <p className="mx-5 mt-6 mb-4 text-[11px] text-muted-foreground">
-            Demo listings: prices and ratings are examples.
-          </p>
         </>
       )}
     </AppShell>

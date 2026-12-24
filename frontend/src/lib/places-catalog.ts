@@ -5,12 +5,7 @@ import { categoryArt } from "@/lib/category-art";
 import { timeAgo } from "@/lib/time-ago";
 import { PHOTOS } from "@/lib/place-photos";
 import { priceLevelFromPrices } from "@/lib/pricing";
-import {
-  destinations as mockDestinations,
-  events as mockEvents,
-  getById as mockGetById,
-  type Destination,
-} from "@/lib/mock-data";
+import type { Destination } from "@/lib/mock-data";
 
 function apiPlaceType(p: ApiPlace): Destination["type"] {
   return categoryToType(p.category, p.kind);
@@ -127,65 +122,33 @@ function contactFields(place: ApiPlace): Partial<Destination> {
   };
 }
 
+/** The catalog shown everywhere: only places and events stored in the database. */
 export function mergePlacesCatalog(apiPlaces: ApiPlace[] | undefined) {
   const byId = new Map<string, Destination>();
-  for (const d of mockDestinations) byId.set(d.id, d);
-  for (const e of mockEvents) byId.set(e.id, e);
-  if (apiPlaces?.length) {
-    for (const p of apiPlaces) {
-      const existing = byId.get(p.id);
-      if (existing) {
-        byId.set(p.id, {
-          ...existing,
-          name: p.name,
-          neighborhood: p.neighborhood,
-          type: apiPlaceType(p),
-          eventDate: p.eventDate ?? existing.eventDate,
-          eventPrice: p.eventPrice ?? existing.eventPrice,
-          prices: p.prices ?? existing.prices,
-          priceLevel: priceLevelFromPrices(p.prices) ?? existing.priceLevel,
-          tagline: p.description?.slice(0, 80) ?? existing.tagline,
-          ...(p.images?.length ? { image: p.images[0], gallery: p.images } : {}),
-          ...contactFields(p),
-          lat: p.latitude ?? existing.lat,
-          lng: p.longitude ?? existing.lng,
-          // Real review totals from the backend replace the sample numbers.
-          ...(typeof p.reviewCount === "number"
-            ? { rating: p.rating ?? 0, reviewCount: p.reviewCount }
-            : {}),
-        });
-      } else {
-        byId.set(p.id, stubFromApi(p));
-      }
-    }
-  }
+  for (const p of apiPlaces ?? []) byId.set(p.id, stubFromApi(p));
   const all = [...byId.values()];
   const destinations = all.filter((d) => d.type !== "event");
   const events = all.filter((d) => d.type === "event");
-  const getById = (id: string) => byId.get(id) ?? mockGetById(id);
+  const getById = (id: string) => byId.get(id);
   return { destinations, events, allItems: all, getById };
 }
 
-const staticCatalog = mergePlacesCatalog(undefined);
+const emptyCatalog = mergePlacesCatalog(undefined);
 
 export function usePlacesCatalog() {
   const query = useQuery({
     queryKey: ["places-catalog"],
     queryFn: async () => {
-      try {
-        const { places } = await apiClient.getPlaces();
-        return mergePlacesCatalog(places);
-      } catch {
-        return staticCatalog;
-      }
+      const { places } = await apiClient.getPlaces();
+      return mergePlacesCatalog(places);
     },
     staleTime: 60_000,
-    placeholderData: staticCatalog,
   });
   return {
-    ...staticCatalog,
+    ...emptyCatalog,
     ...query.data,
     isLoading: query.isLoading,
+    isError: query.isError,
     refetch: query.refetch,
   };
 }

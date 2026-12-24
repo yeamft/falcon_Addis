@@ -7,7 +7,6 @@ import {
   Coffee,
   Gamepad2,
   Hotel,
-  Info,
   Landmark,
   Map as MapIcon,
   Moon,
@@ -150,10 +149,6 @@ export function WebDiscover() {
               );
             })}
           </div>
-          <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Info className="h-3.5 w-3.5" />
-            Demo listings: names, prices and ratings are examples.
-          </p>
         </div>
 
         {browsing ? (

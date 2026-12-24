@@ -31,6 +31,7 @@
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
     "postgres": "^4.3.0",
+    "tsx": "^4.22.3",
     "zod": "^3.25.76"
   },
   "devDependencies": {
@@ -45,7 +46,6 @@
     "drizzle-kit": "^0.31.11",
     "pino-pretty": "^13.2.0",
     "supertest": "^7.3.2",
-    "tsx": "^4.22.3",
     "typescript": "^5.8.3",
     "vitest": "^5.1.2"
   },

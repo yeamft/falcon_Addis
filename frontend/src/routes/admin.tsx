@@ -499,7 +499,7 @@ function AdminPage() {
       <div className="xl:col-span-6">
         <StatCard
           label="Listings in the app"
-          help="Places and events people can see, including the sample listings. Hover a column to see its category."
+          help="Places and events people can see. Hover a column to see its category."
           value={allItems.length.toLocaleString("en-US")}
           note={`${pendingPlaces} awaiting review`}
         >

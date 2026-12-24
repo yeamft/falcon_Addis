@@ -42,7 +42,9 @@ export function createApp() {
       autoLogging: { ignore: (req) => req.url === "/api/health" },
     }),
   );
-  app.use(helmet());
+  // The web app lives on another origin and loads /uploads images directly, which the
+  // default same-origin resource policy would block.
+  app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
   app.use(
     cors({
       // Development accepts any origin; production only the configured ones.

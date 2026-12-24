@@ -89,8 +89,9 @@ export const env = {
   isProduction: raw.NODE_ENV === "production",
   isTest: raw.NODE_ENV === "test",
   usePglite: !raw.DATABASE_URL,
+  // Browsers send the origin without a trailing slash, so "https://x.app/" must still match.
   corsOrigins: raw.CORS_ORIGINS.split(",")
-    .map((o) => o.trim())
+    .map((o) => o.trim().replace(/\/+$/, ""))
     .filter(Boolean),
   port: raw.PORT ?? raw.API_PORT,
   migrateOnStart: raw.MIGRATE_ON_START !== "false" && raw.MIGRATE_ON_START !== "0",

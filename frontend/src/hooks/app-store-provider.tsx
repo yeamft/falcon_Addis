@@ -103,6 +103,8 @@ interface AppState {
   user: AppUser | null;
   language: Language;
   theme: Theme;
+  /** True once the visitor picked a theme; until then the app stays light. */
+  themeChosen?: boolean;
   accentPalette: AccentPalette;
   savedPlaceIds: string[];
   recentPlaceIds: string[];
@@ -124,7 +126,8 @@ interface AppState {
 const initialState: AppState = {
   user: null,
   language: "en",
-  theme: "system",
+  // Light by default, whatever the device prefers; dark or "system" only when chosen.
+  theme: "light",
   accentPalette: "terracotta",
   savedPlaceIds: [],
   recentPlaceIds: [],
@@ -173,6 +176,8 @@ function readState(): AppState {
     return {
       ...initialState,
       ...parsed,
+      // Older saves stored "system" as the default without anyone choosing it.
+      theme: parsed.theme === "system" && !parsed.themeChosen ? "light" : (parsed.theme ?? "light"),
       accentPalette: normalizeAccentPalette(parsed.accentPalette),
       discover: { ...defaultDiscover, ...parsed.discover },
       bounties: parsed.bounties?.length ? parsed.bounties : initialBounties,
@@ -476,7 +481,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     };
     const setTheme = (theme: Theme) => {
       applyTheme(theme);
-      update((s) => ({ ...s, theme }));
+      update((s) => ({ ...s, theme, themeChosen: true }));
     };
     const setAccentPalette = (accentPalette: AccentPalette) => {
       applyAccentPalette(accentPalette);

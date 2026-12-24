@@ -67,6 +67,18 @@ const schema = z.object({
     .trim()
     .default("")
     .transform((v) => v.replace(/\/$/, "")),
+  /**
+   * Supabase Storage for uploaded images (Supabase → Project Settings → API). With both set,
+   * uploads go to a public bucket and survive redeploys; without, they go to UPLOAD_DIR.
+   */
+  SUPABASE_URL: z
+    .string()
+    .trim()
+    .default("")
+    .transform((v) => v.replace(/\/$/, "")),
+  /** The service_role / secret key. Server-only: never put it in the frontend. */
+  SUPABASE_SERVICE_ROLE_KEY: z.string().trim().default(""),
+  SUPABASE_STORAGE_BUCKET: z.string().trim().default("uploads"),
   /** Where uploaded images are stored. Use shared storage when running several instances. */
   UPLOAD_DIR: z.string().default("uploads"),
   /** Public base URL of this API (e.g. https://api.example.com), used in image links. */

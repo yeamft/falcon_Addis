@@ -13,7 +13,8 @@
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx src/db/seed-cli.ts",
     "data:overture": "tsx src/db/import-overture.ts",
-    "data:photos": "tsx src/db/import-photos.ts"
+    "data:photos": "tsx src/db/import-photos.ts",
+    "data:mirror-photos": "tsx src/db/mirror-photos.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",

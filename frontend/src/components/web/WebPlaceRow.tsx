@@ -3,8 +3,7 @@ import { ChevronRight, ShieldCheck, Star } from "lucide-react";
 import type { Destination } from "@/lib/mock-data";
 import { useAppStore } from "@/hooks/use-app-store";
 import { isRated, ratingText } from "@/lib/rating";
-import { placePriceLabel } from "@/lib/pricing";
-
+import { cardPriceLabel } from "@/lib/pricing";
 
 function Stars({ rating }: { rating: number }) {
   return (
@@ -54,8 +53,12 @@ export function WebPlaceRow({ place }: { place: Destination }) {
             <p className="text-xs font-semibold text-[var(--web-muted)]">New · no reviews yet</p>
           )}
           <p className="mt-1 text-xs text-[var(--web-muted)]">
-            <span className="font-medium text-[var(--web-brown)]">{placePriceLabel(place)}</span>
-            <span className="mx-1.5 text-[var(--web-border)]">·</span>
+            {cardPriceLabel(place) && (
+              <>
+                <span className="font-medium text-[var(--web-brown)]">{cardPriceLabel(place)}</span>
+                <span className="mx-1.5 text-[var(--web-border)]">·</span>
+              </>
+            )}
             {place.neighborhood}
           </p>
         </div>
@@ -68,7 +71,9 @@ export function WebPlaceRow({ place }: { place: Destination }) {
           e.stopPropagation();
           toggleSave(place.id);
         }}
-        className={saved ? "web-btn-primary !px-3 !py-2 !text-xs" : "web-btn-secondary !px-3 !py-2 !text-xs"}
+        className={
+          saved ? "web-btn-primary !px-3 !py-2 !text-xs" : "web-btn-secondary !px-3 !py-2 !text-xs"
+        }
       >
         {saved ? "Saved" : "Save"}
       </button>

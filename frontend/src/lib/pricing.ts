@@ -193,7 +193,8 @@ const isStay = (type: DestinationType) => type === "hotel" || type === "resort";
 export function spendPerPerson(place: PricedPlace): (CostRange & { estimated: boolean }) | null {
   const required = (place.prices ?? []).filter((p) => !p.isOptional);
   if (required.length > 0) {
-    if (required.every((p) => p.pricingType === "FREE")) return { min: 0, max: 0, estimated: false };
+    if (required.every((p) => p.pricingType === "FREE"))
+      return { min: 0, max: 0, estimated: false };
     const perPerson = required.filter((p) => p.pricingType !== "FREE" && p.unit === "person");
     if (perPerson.length > 0) {
       const adult = perPerson.filter((p) => p.audience !== "child");
@@ -234,10 +235,18 @@ export function placePriceLabel(place: PricedPlace): string {
   if (place.eventPrice) return place.eventPrice;
   const real = fromPriceLabel(place.prices);
   if (real) return real;
-  if (place.priceIsGuess) return "Price not listed";
+  if (place.priceIsGuess) return PRICE_NOT_LISTED;
   if (isStay(place.type)) {
     const [lo, hi] = NIGHTLY[place.priceLevel];
     return `Est. ${formatRange({ min: lo, max: hi })} / night`;
   }
   return `Est. ${formatRange(estimatedSpendRange(place.priceLevel, place.type))}`;
+}
+
+/** The price for cards and rows: like placePriceLabel, but null when nothing is known. */
+export const PRICE_NOT_LISTED = "Price not listed";
+
+export function cardPriceLabel(place: PricedPlace): string | null {
+  const label = placePriceLabel(place);
+  return label === PRICE_NOT_LISTED ? null : label;
 }

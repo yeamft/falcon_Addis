@@ -7,7 +7,7 @@ import type { Destination } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/hooks/use-app-store";
 import { TYPE_LABEL } from "@/lib/categories";
-import { placePriceLabel } from "@/lib/pricing";
+import { cardPriceLabel } from "@/lib/pricing";
 import { isRated, ratingText } from "@/lib/rating";
 
 export function WebPlaceCard({ place }: { place: Destination }) {
@@ -47,7 +47,9 @@ export function WebPlaceCard({ place }: { place: Destination }) {
           <h3 className="mt-1 line-clamp-1 font-display text-base font-bold tracking-tight transition-colors group-hover:text-primary">
             {place.name}
           </h3>
-          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{place.tagline}</p>
+          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+            {place.tagline}
+          </p>
           <div className="mt-3 flex items-center justify-between gap-2">
             <div className="flex items-center gap-1">
               <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
@@ -56,9 +58,11 @@ export function WebPlaceCard({ place }: { place: Destination }) {
                 <span className="text-xs text-muted-foreground">({place.reviewCount})</span>
               )}
             </div>
-            <Badge variant="outline" className="font-semibold">
-              {placePriceLabel(place)}
-            </Badge>
+            {cardPriceLabel(place) && (
+              <Badge variant="outline" className="font-semibold">
+                {cardPriceLabel(place)}
+              </Badge>
+            )}
           </div>
           {place.type === "event" && place.eventDate && (
             <Badge variant="secondary" className="mt-2">

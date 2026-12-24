@@ -2,12 +2,12 @@ import { Link } from "@tanstack/react-router";
 import { MapPin, Star } from "lucide-react";
 import { TYPE_LABEL } from "@/lib/categories";
 import type { Destination } from "@/lib/mock-data";
-import { placePriceLabel } from "@/lib/pricing";
+import { cardPriceLabel } from "@/lib/pricing";
 import { isRated, ratingText } from "@/lib/rating";
 
 /** A place as one easy-to-scan row (photo left, details right), for mobile lists. */
 export function PlaceRow({ d }: { d: Destination }) {
-  const price = placePriceLabel(d);
+  const price = cardPriceLabel(d);
   return (
     <Link
       to="/places/$id"
@@ -38,7 +38,7 @@ export function PlaceRow({ d }: { d: Destination }) {
             />
             {ratingText(d)}
           </span>
-          <span className="truncate font-semibold text-primary">{price}</span>
+          {price && <span className="truncate font-semibold text-primary">{price}</span>}
         </div>
       </div>
     </Link>

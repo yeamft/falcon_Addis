@@ -29,7 +29,7 @@ import type { Destination, DestinationType } from "@/lib/mock-data";
 import type { LatLng } from "@/lib/routing";
 import "leaflet/dist/leaflet.css";
 import { isRated, ratingText } from "@/lib/rating";
-import { placePriceLabel } from "@/lib/pricing";
+import { cardPriceLabel } from "@/lib/pricing";
 
 export type MapBounds = { north: number; south: number; east: number; west: number };
 
@@ -363,7 +363,7 @@ function InvalidateOn({ value }: { value: unknown }) {
 function PlacePopup({ p, onDirections }: { p: Destination; onDirections?: (id: string) => void }) {
   const { savedPlaceIds, toggleSave } = useAppStore();
   const saved = savedPlaceIds.includes(p.id);
-  const price = placePriceLabel(p);
+  const price = cardPriceLabel(p);
 
   return (
     <div className="w-60">
@@ -371,7 +371,8 @@ function PlacePopup({ p, onDirections }: { p: Destination; onDirections?: (id: s
       <div className="p-3">
         <p className="truncate text-sm font-bold text-foreground">{p.name}</p>
         <p className="mt-0.5 truncate text-xs text-muted-foreground">
-          {isRated(p) ? `★ ${p.rating.toFixed(1)} (${p.reviewCount})` : "New"} · {price} ·{" "}
+          {isRated(p) ? `★ ${p.rating.toFixed(1)} (${p.reviewCount})` : "New"} ·{" "}
+          {price && `${price} · `}
           {p.neighborhood}
         </p>
         <p

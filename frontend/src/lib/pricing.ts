@@ -34,6 +34,8 @@ const UNIT_LABEL: Record<string, string> = {
   group: "per group",
   visit: "per visit",
   trip: "per trip",
+  // Menu items: the dish name says what the price is for.
+  item: "",
 };
 
 export function unitLabel(price: Pick<PlacePrice, "unit" | "pricingType" | "groupSize">): string {

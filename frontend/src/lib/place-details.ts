@@ -56,10 +56,11 @@ export function menuByCategory(menu: MenuItem[]): Record<string, MenuItem[]> {
   }, {});
 }
 
-/** Coordinates when we have real ones, otherwise a search by name and area. */
+/** The listing's own map link, then coordinates when real, otherwise a search by name and area. */
 export function googleMapsHref(
-  d: Pick<Destination, "name" | "neighborhood" | "lat" | "lng" | "placeholderInfo">,
+  d: Pick<Destination, "name" | "neighborhood" | "lat" | "lng" | "placeholderInfo" | "mapUrl">,
 ) {
+  if (d.mapUrl && /^https:\/\//.test(d.mapUrl)) return d.mapUrl;
   const query = d.placeholderInfo
     ? `${d.name}, ${d.neighborhood}, Addis Ababa`
     : `${d.lat},${d.lng}`;

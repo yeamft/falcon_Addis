@@ -78,6 +78,7 @@ function stubFromApi(place: ApiPlace): Destination {
       `${place.name} is a ${place.category.toLowerCase()} in ${place.neighborhood}. Scout details are being filled in.`,
     nearestLandmark: place.neighborhood,
     walkFromLandmark: "Ask locally or use in-app navigation",
+    hasCoords: place.latitude != null && place.longitude != null,
     lat: place.latitude ?? 9.03 + (seed % 100) / 10000,
     lng: place.longitude ?? 38.76 + (seed % 100) / 10000,
     checkpoints: [],
@@ -115,6 +116,7 @@ function contactFields(place: ApiPlace): Partial<Destination> {
       ? `Checked ${timeAgo(place.lastVerifiedAt)}`
       : "Not yet verified",
     address: place.address,
+    mapUrl: place.mapUrl ?? undefined,
     phone: place.phone,
     website: place.website,
     source: place.source,

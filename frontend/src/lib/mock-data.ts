@@ -46,6 +46,10 @@ export interface Destination {
   walkFromLandmark: string;
   lat: number;
   lng: number;
+  /** False when lat/lng are a stand-in (the listing has no coordinates): keep it off the map. */
+  hasCoords?: boolean;
+  /** The listing's own map link (e.g. a Google Maps place), preferred for directions. */
+  mapUrl?: string;
   checkpoints: Checkpoint[];
   eventDate?: string;
   eventPrice?: string;

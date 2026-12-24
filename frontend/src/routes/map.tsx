@@ -86,7 +86,10 @@ function MapPage() {
   const places = useMemo(
     () =>
       filterDestinations(
-        typeFilter === "all" ? allItems : allItems.filter((i) => i.type === typeFilter),
+        // Listings without coordinates would land on a made-up spot, so they stay off the map.
+        allItems.filter(
+          (i) => i.hasCoords !== false && (typeFilter === "all" || i.type === typeFilter),
+        ),
         {
           query: discover.query,
           chip: discover.chip,

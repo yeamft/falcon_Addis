@@ -4,6 +4,7 @@ import { assertProductionConfig, env } from "./config/env";
 import { closeDatabase, connectDatabase, runMigrations } from "./db/client";
 import { seedDemoData } from "./db/seed";
 import { seedCatalog } from "./db/seed-catalog";
+import { seedCuratedPlaces } from "./db/seed-curated";
 import { seedOverturePlaces } from "./db/seed-overture";
 import { seedPlacePhotos } from "./db/seed-photos";
 import { logger } from "./lib/logger";
@@ -39,6 +40,8 @@ try {
   if (env.seedDemo || env.SEED_CATALOG) {
     // Idempotent: adds the Addis catalog and events to new and existing databases.
     await seedCatalog(db);
+    // Hand-collected restaurants and cafés with menu prices (data/curated-places.json).
+    await seedCuratedPlaces(db);
     // Open-data places from `npm run data:overture`, if that file exists.
     await seedOverturePlaces(db);
     // Wikimedia Commons photos from `npm run data:photos`, for places that have none yet.

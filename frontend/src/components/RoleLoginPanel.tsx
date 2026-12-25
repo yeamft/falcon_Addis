@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Calendar, Lock, Shield, Store } from "lucide-react";
+import { Calendar, Lock, Shield, Store } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "@/hooks/use-app-store";
 import { DEMO_ADMIN, DEMO_BUSINESS, DEMO_ORGANIZER } from "@/lib/api-client";
@@ -228,15 +228,6 @@ export function RoleLoginPanel({
           Need access? Register for admin approval
         </Link>
       )}
-
-      <div className="mt-6 border-t border-border pt-5 text-center">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" /> Back to {BRAND}
-        </Link>
-      </div>
     </div>
   );
 }

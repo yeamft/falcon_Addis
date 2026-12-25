@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Calendar, CheckCircle2, Eye, EyeOff, Loader2, Store } from "lucide-react";
+import { Calendar, CheckCircle2, Eye, EyeOff, Loader2, Store } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
-import { BRAND } from "@/lib/brand";
 
 type PartnerRole = "business" | "organizer";
 
@@ -86,25 +85,6 @@ export function RoleRegistrationPanel({ role }: { role: PartnerRole }) {
     }
   };
 
-  const footer = (
-    <div className="mt-6 space-y-3 border-t border-border pt-5 text-center text-sm">
-      {!submittedEmail && (
-        <p className="text-muted-foreground">
-          Have an account?{" "}
-          <Link to="/login" className="font-semibold text-primary hover:underline">
-            Sign in
-          </Link>
-        </p>
-      )}
-      <Link
-        to="/"
-        className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" /> Back to {BRAND}
-      </Link>
-    </div>
-  );
-
   if (submittedEmail) {
     return (
       <div className="w-full rounded-3xl border border-border bg-card p-7 text-center shadow-xl shadow-black/5 sm:p-8">
@@ -119,7 +99,6 @@ export function RoleRegistrationPanel({ role }: { role: PartnerRole }) {
         >
           Go to sign in
         </Link>
-        {footer}
       </div>
     );
   }
@@ -260,7 +239,12 @@ export function RoleRegistrationPanel({ role }: { role: PartnerRole }) {
         </p>
       </form>
 
-      {footer}
+      <p className="mt-6 border-t border-border pt-5 text-center text-sm text-muted-foreground">
+        Have an account?{" "}
+        <Link to="/login" className="font-semibold text-primary hover:underline">
+          Sign in
+        </Link>
+      </p>
     </div>
   );
 }

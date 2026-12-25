@@ -31,6 +31,7 @@ import {
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { AuthForm } from "@/components/AuthForm";
+import { BackToHome } from "@/components/BackToHome";
 import { RoleLoginPanel } from "@/components/RoleLoginPanel";
 import { useAppStore } from "@/hooks/use-app-store";
 import { useApplyDashboardTheme, useDashboardTheme } from "@/hooks/use-dashboard-theme";
@@ -580,6 +581,7 @@ export function PortalAccessGate({
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-4 py-10 text-foreground">
         <div className="w-full max-w-md">
+          <BackToHome />
           {loginTo === "/admin-login" ? (
             <RoleLoginPanel portal="admin" variant="web" redirectTo="/admin" showHeader={false} />
           ) : (

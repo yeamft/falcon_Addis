@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type ReactNode } from "react";
+import { useLayoutEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Calendar,
@@ -49,7 +49,6 @@ type Stage =
 export function AuthForm({
   onSuccess,
   onAuthStart,
-  footer,
 }: {
   onSuccess?: (user: AppUser) => void;
   /**
@@ -57,7 +56,6 @@ export function AuthForm({
    * wait after this, so the PIN step can show before it moves on.
    */
   onAuthStart?: () => void;
-  footer?: ReactNode;
 } = {}) {
   // Null until mounted: the device's PIN is in localStorage, which the server render can't
   // see. Reading it before paint avoids both a hydration mismatch and a flash of the form.
@@ -114,7 +112,6 @@ export function AuthForm({
       {stage?.kind === "set-pin" && (
         <SetPin user={stage.user} onDone={() => void finish(stage.user, stage.created)} />
       )}
-      {footer && <div className="mt-6 border-t border-border pt-5 text-center">{footer}</div>}
     </div>
   );
 }

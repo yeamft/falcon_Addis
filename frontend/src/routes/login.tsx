@@ -1,7 +1,7 @@
-import { createFileRoute, Link, Navigate, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Navigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft } from "lucide-react";
 import { AuthForm } from "@/components/AuthForm";
+import { BackToHome } from "@/components/BackToHome";
 import { useAppStore } from "@/hooks/use-app-store";
 import { dashboardPathFor } from "@/lib/dashboard-routes";
 import { BRAND } from "@/lib/brand";
@@ -38,17 +38,10 @@ function LoginPage() {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-4 py-10">
       <div className="w-full max-w-md">
+        <BackToHome />
         <AuthForm
           onAuthStart={() => setSigningIn(true)}
           onSuccess={redirect ? () => router.history.push(redirect) : undefined}
-          footer={
-            <Link
-              to="/"
-              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-            >
-              <ArrowLeft className="h-4 w-4" /> Back to {BRAND}
-            </Link>
-          }
         />
       </div>
     </main>

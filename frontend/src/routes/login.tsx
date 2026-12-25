@@ -9,9 +9,13 @@ import { safeRedirect } from "@/lib/auth-redirect";
 
 export const Route = createFileRoute("/login")({
   // ?redirect=/trips/build brings people back to what they were doing after signing in.
-  validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
+  // ?create=true opens the sign-up form.
+  validateSearch: (search: Record<string, unknown>): { redirect?: string; create?: true } => {
     const redirect = safeRedirect(search.redirect);
-    return redirect ? { redirect } : {};
+    return {
+      ...(redirect && { redirect }),
+      ...(search.create === true && { create: true as const }),
+    };
   },
   component: LoginPage,
   head: () => ({ meta: [{ title: `Sign in — ${BRAND}` }] }),
@@ -20,7 +24,7 @@ export const Route = createFileRoute("/login")({
 /** The one sign-in page for travelers, business owners and event organizers. */
 function LoginPage() {
   const { user } = useAppStore();
-  const { redirect } = Route.useSearch();
+  const { redirect, create } = Route.useSearch();
   const router = useRouter();
   // Set once someone signs in here: the form then shows the PIN step and moves on by itself.
   const [signingIn, setSigningIn] = useState(false);
@@ -40,6 +44,7 @@ function LoginPage() {
       <div className="w-full max-w-md">
         <BackToHome />
         <AuthForm
+          startCreating={create}
           onAuthStart={() => setSigningIn(true)}
           onSuccess={redirect ? () => router.history.push(redirect) : undefined}
         />

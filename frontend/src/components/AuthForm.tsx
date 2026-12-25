@@ -1,19 +1,8 @@
 import { useLayoutEffect, useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
-import {
-  Calendar,
-  Compass,
-  Eye,
-  EyeOff,
-  Loader2,
-  Mail,
-  Pencil,
-  Phone,
-  ShieldCheck,
-  Store,
-  User,
-} from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { Compass, Eye, EyeOff, Loader2, Mail, Pencil, Phone, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
+import { AccountTypeTabs } from "@/components/AccountTypeTabs";
 import { PIN_LENGTH, PinInput } from "@/components/PinInput";
 import { useAppStore } from "@/hooks/use-app-store";
 import { apiClient, ApiError, getDevicePin, type DevicePin } from "@/lib/api-client";
@@ -49,6 +38,7 @@ type Stage =
 export function AuthForm({
   onSuccess,
   onAuthStart,
+  startCreating = false,
 }: {
   onSuccess?: (user: AppUser) => void;
   /**
@@ -56,14 +46,16 @@ export function AuthForm({
    * wait after this, so the PIN step can show before it moves on.
    */
   onAuthStart?: () => void;
+  /** Open on "Create account" rather than sign-in. */
+  startCreating?: boolean;
 } = {}) {
   // Null until mounted: the device's PIN is in localStorage, which the server render can't
   // see. Reading it before paint avoids both a hydration mismatch and a flash of the form.
   const [stage, setStage] = useState<Stage | null>(null);
   useLayoutEffect(() => {
     const device = getDevicePin();
-    setStage(device ? { kind: "unlock", device } : { kind: "form" });
-  }, []);
+    setStage(device && !startCreating ? { kind: "unlock", device } : { kind: "form" });
+  }, [startCreating]);
   const navigate = useNavigate();
 
   const finish = async (user: AppUser, created: boolean) => {
@@ -104,6 +96,7 @@ export function AuthForm({
       {stage?.kind === "form" && (
         <PasswordForm
           edit={stage.edit}
+          startCreating={startCreating && !stage.edit}
           onStart={onAuthStart}
           onSignedIn={signedIn}
           onUsePin={getDevicePin() ? backToPin : undefined}
@@ -227,18 +220,20 @@ function UnlockWithPin({
 
 function PasswordForm({
   edit,
+  startCreating,
   onStart,
   onSignedIn,
   onUsePin,
 }: {
   edit?: LoginMethod;
+  startCreating: boolean;
   onStart?: () => void;
   onSignedIn: (user: AppUser, created: boolean) => void;
   /** Goes back to the PIN screen; missing when this device has no PIN. */
   onUsePin?: () => void;
 }) {
   const { signInWithEmail, register, signInWithPhone, registerWithPhone } = useAppStore();
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const [mode, setMode] = useState<"login" | "register">(startCreating ? "register" : "login");
   const [method, setMethod] = useState<LoginMethod>(edit ?? "phone");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -272,31 +267,7 @@ function PasswordForm({
 
   return (
     <>
-      {!signingIn && (
-        <nav
-          aria-label="Account type"
-          className="mb-6 grid grid-cols-3 gap-1 rounded-xl bg-secondary p-1"
-        >
-          <span
-            aria-current="page"
-            className="flex h-9 items-center justify-center gap-1.5 rounded-lg bg-card text-sm font-semibold shadow-sm"
-          >
-            <User className="h-4 w-4" /> Traveler
-          </span>
-          <Link
-            to="/business-register"
-            className="flex h-9 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold text-muted-foreground transition hover:text-foreground"
-          >
-            <Store className="h-4 w-4" /> Business
-          </Link>
-          <Link
-            to="/organizer-register"
-            className="flex h-9 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold text-muted-foreground transition hover:text-foreground"
-          >
-            <Calendar className="h-4 w-4" /> Organizer
-          </Link>
-        </nav>
-      )}
+      {!signingIn && <AccountTypeTabs active="traveler" />}
       <div className="flex flex-col items-center text-center">
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
           <Compass className="h-6 w-6" strokeWidth={2.25} />

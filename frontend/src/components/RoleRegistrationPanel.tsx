@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Calendar, CheckCircle2, Eye, EyeOff, Loader2, Store } from "lucide-react";
 import { toast } from "sonner";
+import { AccountTypeTabs } from "@/components/AccountTypeTabs";
 import { apiClient } from "@/lib/api-client";
 
 type PartnerRole = "business" | "organizer";
@@ -9,8 +10,6 @@ type PartnerRole = "business" | "organizer";
 const ROLES: Record<
   PartnerRole,
   {
-    to: "/business-register" | "/organizer-register";
-    tab: string;
     title: string;
     icon: typeof Store;
     orgLabel: string;
@@ -19,8 +18,6 @@ const ROLES: Record<
   }
 > = {
   business: {
-    to: "/business-register",
-    tab: "Business",
     title: "Register your business",
     icon: Store,
     orgLabel: "Business name",
@@ -28,8 +25,6 @@ const ROLES: Record<
     categories: ["Restaurant", "Café", "Hotel", "Bar or nightlife", "Shop or market", "Attraction", "Other"],
   },
   organizer: {
-    to: "/organizer-register",
-    tab: "Organizer",
     title: "Become an organizer",
     icon: Calendar,
     orgLabel: "Organizer or company name",
@@ -105,30 +100,9 @@ export function RoleRegistrationPanel({ role }: { role: PartnerRole }) {
 
   return (
     <div className="w-full rounded-3xl border border-border bg-card p-7 shadow-xl shadow-black/5 sm:p-8">
-      {/* Business / Organizer switch */}
-      <nav aria-label="Account type" className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
-        {(Object.keys(ROLES) as PartnerRole[]).map((r) => {
-          const R = ROLES[r];
-          const active = r === role;
-          return (
-            <Link
-              key={r}
-              to={R.to}
-              aria-current={active ? "page" : undefined}
-              className={`flex h-9 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition ${
-                active
-                  ? "bg-card text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <R.icon className="h-4 w-4" />
-              {R.tab}
-            </Link>
-          );
-        })}
-      </nav>
+      <AccountTypeTabs active={role} />
 
-      <div className="mt-6 flex flex-col items-center text-center">
+      <div className="flex flex-col items-center text-center">
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
           <Icon className="h-6 w-6" />
         </span>

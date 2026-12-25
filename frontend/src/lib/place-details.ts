@@ -66,3 +66,21 @@ export function googleMapsHref(
     : `${d.lat},${d.lng}`;
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
+
+/**
+ * Splits a description into its text, opening hours and extra phone numbers. The places list
+ * stores the last two as sentences: "… Hours: Mon–Sat 08:00–22:00. Also: +2519…, +2519…."
+ */
+export function splitDescription(description: string): {
+  about: string;
+  hours: string[];
+  phones: string[];
+} {
+  const hours = description.match(/\bHours: ([^.]*\d{2}:\d{2}[^.]*)\./);
+  const also = description.match(/\bAlso: (\+?\d[\d\s+,]*)\./);
+  let about = description;
+  for (const found of [hours, also]) if (found) about = about.replace(found[0], "");
+  const list = (found: RegExpMatchArray | null) =>
+    found ? found[1].split(",").map((x) => x.trim()) : [];
+  return { about: about.replace(/\s+/g, " ").trim(), hours: list(hours), phones: list(also) };
+}

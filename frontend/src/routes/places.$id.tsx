@@ -9,6 +9,7 @@ import {
   Download,
   MapPin,
   Navigation,
+  Phone,
   Route as RouteIcon,
   Share2,
   ShieldCheck,
@@ -30,10 +31,10 @@ import { useI18n } from "@/i18n/context";
 import { BRAND } from "@/lib/brand";
 import { TYPE_LABEL } from "@/lib/categories";
 import type { Destination } from "@/lib/mock-data";
-import { curatedDetails, googleMapsHref } from "@/lib/place-details";
+import { curatedDetails, googleMapsHref, splitDescription } from "@/lib/place-details";
 import { usePlaceReviews } from "@/lib/place-reviews";
 import { usePlacesCatalog } from "@/lib/places-catalog";
-import { placePriceLabel } from "@/lib/pricing";
+import { isMenuItem, placePriceLabel, PRICE_NOT_LISTED } from "@/lib/pricing";
 import { sharePlace, shareTelegram, shareWhatsApp } from "@/lib/share";
 import { miniAppLink } from "@/lib/telegram-mini-app";
 import { LazyImage } from "@/components/ui/lazy-image";
@@ -131,6 +132,11 @@ function PlaceDetailMobile({ d }: { d: Destination }) {
   const isOffline = offlinePlaceIds.includes(d.id);
   const price = placePriceLabel(d);
   const showLiveInfo = !d.placeholderInfo;
+  const { about, hours, phones } = useMemo(() => splitDescription(d.description), [d.description]);
+  const hasMenu = (d.prices ?? []).some(isMenuItem);
+  const hasPrices = (d.prices ?? []).length > 0;
+  // Imported places repeat the start of their description as the tagline; "About" has it in full.
+  const tagline = d.tagline && !d.description.startsWith(d.tagline) ? d.tagline : null;
   const difficultyLabel = {
     easy: "Easy to find",
     moderate: "A bit tricky to find",
@@ -159,14 +165,27 @@ function PlaceDetailMobile({ d }: { d: Destination }) {
     }
   };
 
+  const priceSection = (
+    <MobileSection title={d.type === "event" ? "Tickets" : hasMenu ? "Menu" : "Prices"}>
+      <div className="rounded-2xl bg-card p-4 ring-1 ring-border">
+        <PlacePriceList place={d} variant="mobile" />
+      </div>
+    </MobileSection>
+  );
+
   return (
     <AppShell hideNav>
       {/* Photo */}
       <div className="relative">
-        <LazyImage eager src={d.image} alt={d.name} className="aspect-[4/3] w-full object-cover" />
+        <LazyImage
+          eager
+          src={d.image}
+          alt={d.name}
+          className="aspect-[16/10] w-full object-cover"
+        />
         <PhotoCredit
           place={d}
-          className="absolute right-2 bottom-2 rounded bg-black/50 px-2 py-0.5 text-white [&_a]:text-white"
+          className="absolute right-2 bottom-7 rounded bg-black/50 px-2 py-0.5 text-white [&_a]:text-white"
         />
         <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4">
           <RoundButton label="Back" onClick={goBack}>
@@ -197,7 +216,7 @@ function PlaceDetailMobile({ d }: { d: Destination }) {
             {d.cuisine ?? TYPE_LABEL[d.type]} · {d.neighborhood}
           </p>
           <h1 className="mt-1 font-display text-[26px] font-bold leading-tight">{d.name}</h1>
-          {d.tagline && <p className="mt-1 text-sm text-muted-foreground">{d.tagline}</p>}
+          {tagline && <p className="mt-1 text-sm text-muted-foreground">{tagline}</p>}
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
             <a href="#reviews" className="inline-flex items-center gap-1 font-semibold">
               <Star className="h-4 w-4 fill-amber-500 text-amber-500" />
@@ -226,7 +245,12 @@ function PlaceDetailMobile({ d }: { d: Destination }) {
         </div>
 
         {/* Quick actions */}
-        <div className="grid grid-cols-4 gap-2">
+        <div className={`grid gap-2 ${d.phone ? "grid-cols-5" : "grid-cols-4"}`}>
+          {d.phone && (
+            <QuickAction label="Call" href={`tel:${d.phone.replace(/[^\d+]/g, "")}`}>
+              <Phone className="h-5 w-5" />
+            </QuickAction>
+          )}
           <QuickAction label="Directions" href={googleMapsHref(d)}>
             <MapPin className="h-5 w-5" />
           </QuickAction>
@@ -265,13 +289,24 @@ function PlaceDetailMobile({ d }: { d: Destination }) {
               {d.isOpen ? "Open now" : "Closed now"}
             </InfoRow>
           )}
+          {!showLiveInfo && hours.length > 0 && (
+            <InfoRow icon={<Clock className="h-4 w-4" />} title="Opening hours">
+              {hours.map((h) => (
+                <span key={h} className="block">
+                  {h}
+                </span>
+              ))}
+            </InfoRow>
+          )}
           <InfoRow
-            icon={<Navigation className="h-4 w-4" />}
-            title={showLiveInfo ? `Near ${d.nearestLandmark}` : d.neighborhood}
+            icon={<MapPin className="h-4 w-4" />}
+            title={showLiveInfo ? `Near ${d.nearestLandmark}` : (d.address ?? d.neighborhood)}
           >
             {showLiveInfo
               ? `${d.walkFromLandmark} · ${difficultyLabel}`
-              : "Exact directions not added yet"}
+              : d.address
+                ? d.neighborhood
+                : "Exact directions not added yet"}
           </InfoRow>
           {d.scoutVerified && (
             <InfoRow icon={<ShieldCheck className="h-4 w-4" />} title="Checked by a scout">
@@ -280,17 +315,38 @@ function PlaceDetailMobile({ d }: { d: Destination }) {
           )}
         </ul>
 
-        <MobileSection title="About">
-          <p className="text-[15px] leading-relaxed text-muted-foreground">{d.description}</p>
-        </MobileSection>
+        {hasPrices && priceSection}
+        {details && details.menu.length > 0 && (
+          <PlaceDetailExtras
+            place={d}
+            details={{
+              menu: details.menu,
+              menuNote: details.menuNote,
+              services: [],
+              goodToKnow: [],
+            }}
+            variant="mobile"
+          />
+        )}
+
+        {about && (
+          <MobileSection title="About">
+            <p className="text-[15px] leading-relaxed text-muted-foreground">{about}</p>
+          </MobileSection>
+        )}
 
         <MobileSection title="Good to know">
           <PlaceFacts place={d} variant="mobile" />
         </MobileSection>
 
-        {(d.phone || d.website || d.address || d.source === "overture") && (
+        {(d.phone || d.website || d.source === "overture" || (showLiveInfo && d.address)) && (
           <MobileSection title="Contact">
-            <PlaceContact place={d} variant="mobile" />
+            {/* The address is already in the key info above, unless directions took its place. */}
+            <PlaceContact
+              place={showLiveInfo ? d : { ...d, address: undefined }}
+              variant="mobile"
+              extraPhones={phones}
+            />
           </MobileSection>
         )}
 
@@ -309,13 +365,12 @@ function PlaceDetailMobile({ d }: { d: Destination }) {
           </MobileSection>
         )}
 
-        <MobileSection title={d.type === "event" ? "Tickets" : "Prices"}>
-          <div className="rounded-2xl bg-card p-4 ring-1 ring-border">
-            <PlacePriceList place={d} variant="mobile" />
-          </div>
-        </MobileSection>
+        {/* With no listed prices this only says so; skip it when our own notes above have some. */}
+        {!hasPrices && !details?.menu.length && priceSection}
 
-        {details && <PlaceDetailExtras place={d} details={details} variant="mobile" />}
+        {details && (
+          <PlaceDetailExtras place={d} details={{ ...details, menu: [] }} variant="mobile" />
+        )}
 
         <section id="reviews" className="scroll-mt-4">
           <h2 className="mb-3 font-display text-lg font-bold">
@@ -363,14 +418,22 @@ function PlaceDetailMobile({ d }: { d: Destination }) {
       {/* Bottom bar */}
       <div className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[480px] border-t border-border bg-background/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
         <div className="flex items-center gap-3">
-          <div className="min-w-0">
-            <p className="text-[11px] text-muted-foreground">
-              {d.type === "event" ? "Entry" : price.startsWith("Est.") ? "Typical spend" : "Price"}
-            </p>
-            <p className="truncate font-display text-base font-bold">
-              {price.replace(/^Est\. /, "~")}
-            </p>
-          </div>
+          {price !== PRICE_NOT_LISTED && (
+            <div className="min-w-0">
+              <p className="text-[11px] text-muted-foreground">
+                {d.type === "event"
+                  ? "Entry"
+                  : price.startsWith("Est.")
+                    ? "Typical spend"
+                    : hasMenu
+                      ? "Menu"
+                      : "Price"}
+              </p>
+              <p className="truncate font-display text-base font-bold">
+                {price.replace(/^Est\. /, "~")}
+              </p>
+            </div>
+          )}
           <Link
             to="/map"
             search={{ to: d.id }}
@@ -439,8 +502,9 @@ function QuickAction({
     </>
   );
   const cls = "flex flex-col items-center gap-1.5 text-center active:opacity-70";
+  const newTab = href && !href.startsWith("tel:");
   return href ? (
-    <a href={href} target="_blank" rel="noreferrer" className={cls}>
+    <a href={href} {...(newTab && { target: "_blank", rel: "noreferrer" })} className={cls}>
       {body}
     </a>
   ) : (

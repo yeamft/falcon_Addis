@@ -15,6 +15,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { AppStoreProvider } from "@/hooks/app-store-provider";
 import { I18nProvider } from "@/i18n/context";
 import { BRAND } from "@/lib/brand";
+import { SIGNED_IN_SCRIPT } from "@/lib/signed-in-hint";
 import { TELEGRAM_BOOT_SCRIPT } from "@/lib/telegram-mini-app";
 
 function NotFoundComponent() {
@@ -102,8 +103,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: "/favicon-32.png", type: "image/png", sizes: "32x32" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
     ],
-    // Loads Telegram's SDK only when Telegram opened the app as a Mini App.
-    scripts: [{ children: TELEGRAM_BOOT_SCRIPT }],
+    // The first loads Telegram's SDK, only when Telegram opened the app as a Mini App.
+    scripts: [{ children: TELEGRAM_BOOT_SCRIPT }, { children: SIGNED_IN_SCRIPT }],
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -113,7 +114,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    // SIGNED_IN_SCRIPT may have added an attribute the server didn't send.
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>

@@ -4,13 +4,13 @@ import {
   LayoutDashboard,
   Calendar,
   Compass,
-  LogIn,
   LogOut,
   Route,
   Search,
   Store,
   User,
 } from "lucide-react";
+import { SignInButton } from "@/components/SignInButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -188,78 +188,67 @@ export function WebHeader({
             )}
           />
 
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              className="ml-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-              aria-label="Account menu"
-            >
-              <Avatar className="h-9 w-9">
-                {user?.avatar ? <AvatarImage src={user.avatar} alt="" /> : null}
-                <AvatarFallback className="bg-primary text-xs font-bold text-primary-foreground">
-                  {avatarInitial}
-                </AvatarFallback>
-              </Avatar>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-60">
-              <DropdownMenuLabel className="font-normal">
-                <p className="truncate text-sm font-semibold">{user?.name ?? "Guest"}</p>
-                <p className="truncate text-xs text-muted-foreground">
-                  {user ? user.email : "Browsing as guest"}
-                </p>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {user && (
-                <>
-                  <DropdownMenuItem asChild>
-                    <Link to={dashboardPathFor(user.role)}>
-                      <LayoutDashboard className="h-4 w-4" />
-                      {DASHBOARD_LABEL[dashboardPathFor(user.role)]}
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link to="/profile">
-                      <User className="h-4 w-4" />
-                      Account
-                    </Link>
-                  </DropdownMenuItem>
-                </>
-              )}
-              <DropdownMenuItem asChild>
-                <Link to="/trips">
-                  <Route className="h-4 w-4" />
-                  {t("myTrips")}
-                </Link>
-              </DropdownMenuItem>
-
-              <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
-                Join as a partner
-              </DropdownMenuLabel>
-              {partnerLinks.map(({ to, label, icon: Icon }) => (
-                <DropdownMenuItem key={to} asChild>
-                  <Link to={to}>
-                    <Icon className="h-4 w-4" />
-                    {label}
+          {user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className="ml-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                aria-label="Account menu"
+              >
+                <Avatar className="h-9 w-9">
+                  {user.avatar ? <AvatarImage src={user.avatar} alt="" /> : null}
+                  <AvatarFallback className="bg-primary text-xs font-bold text-primary-foreground">
+                    {avatarInitial}
+                  </AvatarFallback>
+                </Avatar>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60">
+                <DropdownMenuLabel className="font-normal">
+                  <p className="truncate text-sm font-semibold">{user.name}</p>
+                  <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link to={dashboardPathFor(user.role)}>
+                    <LayoutDashboard className="h-4 w-4" />
+                    {DASHBOARD_LABEL[dashboardPathFor(user.role)]}
                   </Link>
                 </DropdownMenuItem>
-              ))}
+                <DropdownMenuItem asChild>
+                  <Link to="/profile">
+                    <User className="h-4 w-4" />
+                    Account
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/trips">
+                    <Route className="h-4 w-4" />
+                    {t("myTrips")}
+                  </Link>
+                </DropdownMenuItem>
 
-              <DropdownMenuSeparator />
-              {user ? (
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
+                  Join as a partner
+                </DropdownMenuLabel>
+                {partnerLinks.map(({ to, label, icon: Icon }) => (
+                  <DropdownMenuItem key={to} asChild>
+                    <Link to={to}>
+                      <Icon className="h-4 w-4" />
+                      {label}
+                    </Link>
+                  </DropdownMenuItem>
+                ))}
+
+                <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={() => signOut()}>
                   <LogOut className="h-4 w-4" />
                   {t("signOut")}
                 </DropdownMenuItem>
-              ) : (
-                <DropdownMenuItem asChild>
-                  <Link to="/login">
-                    <LogIn className="h-4 w-4" />
-                    {t("signIn")}
-                  </Link>
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <SignInButton className="ml-1" />
+          )}
         </div>
       </div>
     </header>

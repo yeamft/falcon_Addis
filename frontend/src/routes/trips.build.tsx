@@ -304,7 +304,8 @@ function BuildTripPage() {
           No places match. Try another kind of day, area or filter.
         </p>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
+        // Phones and narrow columns: the price goes under the name, so long names stay readable.
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {pageChoices.map(({ place: d, cost: stopCost }) => {
             const on = selected.includes(d.id);
             const overBudget = !on && stopCost.min > budget;
@@ -325,26 +326,30 @@ function BuildTripPage() {
                   <LazyImage
                     src={d.image}
                     alt=""
-                    className="h-[4.5rem] w-24 shrink-0 rounded-xl object-cover"
+                    className="h-[4.5rem] w-20 shrink-0 rounded-xl object-cover xl:w-24"
                   />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">{d.name}</span>
-                    <span className="mt-0.5 flex items-center gap-1 truncate text-sm text-muted-foreground">
-                      <MapPin className="h-3.5 w-3.5 shrink-0" />
-                      {d.neighborhood}
+                  <span className="min-w-0 flex-1 xl:flex xl:items-center xl:gap-3">
+                    <span className="block min-w-0 xl:flex-1">
+                      <span className="line-clamp-2 leading-snug font-semibold break-words xl:block xl:truncate">
+                        {d.name}
+                      </span>
+                      <span className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground">
+                        <MapPin className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">{d.neighborhood}</span>
+                      </span>
                     </span>
-                  </span>
-                  <span className="shrink-0 border-l border-border pl-3 text-left">
-                    <span
-                      className={cn(
-                        "block text-sm font-semibold tabular-nums",
-                        overBudget && "text-red-600",
-                      )}
-                    >
-                      {cardPrice(stopCost)}
-                    </span>
-                    <span className="block text-xs text-muted-foreground">
-                      {overBudget ? "over budget" : stopCost.max === 0 ? "" : `for ${people}`}
+                    <span className="mt-1 flex flex-wrap items-baseline gap-x-1.5 xl:mt-0 xl:block xl:shrink-0 xl:border-l xl:border-border xl:pl-3">
+                      <span
+                        className={cn(
+                          "text-sm font-semibold tabular-nums xl:block",
+                          overBudget && "text-red-600",
+                        )}
+                      >
+                        {cardPrice(stopCost)}
+                      </span>
+                      <span className="text-xs text-muted-foreground xl:block">
+                        {overBudget ? "over budget" : stopCost.max === 0 ? "" : `for ${people}`}
+                      </span>
                     </span>
                   </span>
                   <span
@@ -493,17 +498,22 @@ function BuildTripPage() {
                       alt=""
                       className="h-11 w-14 shrink-0 rounded-lg object-cover"
                     />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">{d.name}</span>
-                      <span className="flex items-center gap-1 truncate text-xs text-muted-foreground">
-                        <MapPin className="h-3 w-3 shrink-0" /> {d.neighborhood}
+                    <span className="min-w-0 flex-1 md:flex md:items-center md:gap-3">
+                      <span className="block min-w-0 md:flex-1">
+                        <span className="line-clamp-2 text-sm font-semibold break-words md:block md:truncate">
+                          {d.name}
+                        </span>
+                        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <MapPin className="h-3 w-3 shrink-0" />
+                          <span className="truncate">{d.neighborhood}</span>
+                        </span>
                       </span>
+                      {stopCost && (
+                        <span className="block text-sm font-semibold tabular-nums md:shrink-0">
+                          {stopCost.max === 0 ? "Free" : formatRange(stopCost)}
+                        </span>
+                      )}
                     </span>
-                    {stopCost && (
-                      <span className="shrink-0 text-sm font-semibold tabular-nums">
-                        {stopCost.max === 0 ? "Free" : formatRange(stopCost)}
-                      </span>
-                    )}
                     <button
                       type="button"
                       aria-label={`Remove ${d.name}`}
@@ -520,7 +530,7 @@ function BuildTripPage() {
         </>
       ) : (
         <p className="mt-4 rounded-xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground">
-          Tap places on the left to add them to your day.
+          Tap places in the list to add them to your day.
         </p>
       )}
 
@@ -569,7 +579,7 @@ function BuildTripPage() {
       title="Plan your day"
       breadcrumb={[{ label: "Trips", to: "/trips" }, { label: "Plan a day" }]}
     >
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="space-y-4">
           {heading}
           {stepDayType}
@@ -718,7 +728,11 @@ function Pagination({
   onPage: (page: number) => void;
 }) {
   const btn =
-    "grid h-9 min-w-9 place-items-center rounded-lg px-2 text-sm font-semibold tabular-nums transition-colors disabled:opacity-40";
+    "grid h-9 min-w-9 place-items-center rounded-lg px-1 text-sm font-semibold tabular-nums transition-colors disabled:opacity-40 sm:px-2";
+  const pages = pageList(page, pageCount);
+  // On phones a full row doesn't fit, so the pages next to a "…" are left to it.
+  const spare = (p: number, i: number) =>
+    Math.abs(p - page) === 1 && (pages[i - 1] === null || pages[i + 1] === null);
   return (
     <nav
       aria-label="Places pages"
@@ -727,7 +741,7 @@ function Pagination({
       <p className="text-sm text-muted-foreground tabular-nums">
         {from}–{to} of {total} places
       </p>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-0.5 sm:gap-1">
         <button
           type="button"
           aria-label="Previous page"
@@ -737,7 +751,7 @@ function Pagination({
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
-        {pageList(page, pageCount).map((p, i) =>
+        {pages.map((p, i) =>
           p === null ? (
             <span key={`gap-${i}`} className="px-1 text-muted-foreground" aria-hidden>
               …
@@ -752,6 +766,7 @@ function Pagination({
               className={cn(
                 btn,
                 p === page ? "bg-primary text-primary-foreground" : "hover:bg-secondary",
+                spare(p, i) && "hidden sm:grid",
               )}
             >
               {p + 1}

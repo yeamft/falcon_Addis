@@ -13,6 +13,7 @@ import { WebAppLayout, WebBreadcrumb } from "./layout";
 import type { Destination } from "@/lib/mock-data";
 import { curatedDetails, googleMapsHref } from "@/lib/place-details";
 import { usePlaceReviews } from "@/lib/place-reviews";
+import { isMenuItem } from "@/lib/pricing";
 import { sharePlace } from "@/lib/share";
 import { useAppStore } from "@/hooks/use-app-store";
 import { useI18n } from "@/i18n/context";
@@ -35,9 +36,10 @@ export function PlaceDetailWeb({ d }: { d: Destination }) {
   const details = useMemo(() => curatedDetails(d), [d]);
   const [heroIndex, setHeroIndex] = useState(0);
 
+  const hasMenu = (d.prices ?? []).some(isMenuItem);
   const sections = [
     { id: "overview", label: "Overview" },
-    { id: "prices", label: d.type === "event" ? "Tickets" : "Prices" },
+    { id: "prices", label: d.type === "event" ? "Tickets" : hasMenu ? "Menu" : "Prices" },
     ...(details ? [{ id: "details", label: "Details" }] : []),
     { id: "reviews", label: reviewCount > 0 ? `Reviews (${reviewCount})` : "Reviews" },
   ];
@@ -213,8 +215,14 @@ export function PlaceDetailWeb({ d }: { d: Destination }) {
 
             <Section
               id="prices"
-              title={d.type === "event" ? "Tickets" : "Prices"}
-              subtitle={d.prices?.length ? "What a visit costs, as listed" : undefined}
+              title={d.type === "event" ? "Tickets" : hasMenu ? "Menu" : "Prices"}
+              subtitle={
+                hasMenu
+                  ? "Dishes and drinks, as listed"
+                  : d.prices?.length
+                    ? "What a visit costs, as listed"
+                    : undefined
+              }
             >
               <div className="web-card p-6">
                 <PlacePriceList place={d} variant="web" />

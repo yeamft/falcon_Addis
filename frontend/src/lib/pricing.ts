@@ -27,6 +27,11 @@ export function priceRange(price: PlacePrice, weekend = false): CostRange {
   return { min, max: Math.max(min, max) };
 }
 
+/** A dish or drink on a menu; people pick from these rather than paying for all of them. */
+export function isMenuItem(price: Pick<PlacePrice, "unit" | "isOptional">): boolean {
+  return price.unit === "item" && !price.isOptional;
+}
+
 const UNIT_LABEL: Record<string, string> = {
   person: "per person",
   night: "per night",

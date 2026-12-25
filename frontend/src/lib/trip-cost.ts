@@ -4,7 +4,7 @@
  */
 import type { PlacePrice, PriceVerificationStatus } from "@/lib/api-client";
 import type { DestinationType } from "@/lib/categories";
-import { estimatedSpendRange, priceRange, type CostRange } from "@/lib/pricing";
+import { estimatedSpendRange, isMenuItem, priceRange, type CostRange } from "@/lib/pricing";
 import type { TripCostSettings, TransportMode } from "@/types/app";
 
 export const DEFAULT_COST_SETTINGS: TripCostSettings = {
@@ -52,7 +52,7 @@ export interface StopCost {
   extras: CostLine[];
   min: number;
   max: number;
-  /** "prices": from structured prices. "estimate": guessed from the $–$$$$ level. */
+  /** "prices": from structured prices. "estimate": a typical dish, or a guess from the $–$$$$ level. */
   basis: "prices" | "estimate";
 }
 
@@ -240,6 +240,29 @@ function linesForLabel(rows: PlacePrice[], s: TripCostSettings): CostLine[] {
   return [lineFor(general ?? rows[0], total, total, s)];
 }
 
+/**
+ * The middle-priced dish, so cheap drinks and 1 kg platters don't skew the estimate.
+ * With an even number of dishes, the cheaper of the two in the middle.
+ */
+function typicalDish(menu: PlacePrice[]): PlacePrice {
+  const forAdults = menu.filter((p) => p.audience !== "child");
+  const middle = (p: PlacePrice) => {
+    const { min, max } = priceRange(p);
+    return (min + max) / 2;
+  };
+  const sorted = [...(forAdults.length ? forAdults : menu)].sort((a, b) => middle(a) - middle(b));
+  return sorted[Math.floor((sorted.length - 1) / 2)];
+}
+
+/** One typical dish for each person. */
+function menuLine(menu: PlacePrice[], people: number, s: TripCostSettings): CostLine {
+  const dish = typicalDish(menu);
+  return {
+    ...lineFor({ ...dish, pricingType: "MENU_BASED" }, people, people, s),
+    label: `Typical dish (${dish.label})`,
+  };
+}
+
 export function estimateStop(place: CostPlace, s: TripCostSettings): StopCost {
   const people = Math.max(1, s.adults + s.children);
   const prices = place.prices ?? [];
@@ -267,12 +290,15 @@ export function estimateStop(place: CostPlace, s: TripCostSettings): StopCost {
 
   // Group rows that describe the same thing, keeping their original order.
   const groups = new Map<string, PlacePrice[]>();
+  const menu = prices.filter(isMenuItem);
   for (const p of prices) {
+    if (isMenuItem(p)) continue;
     const key = `${p.label}\u0000${p.isOptional}`;
     groups.set(key, [...(groups.get(key) ?? []), p]);
   }
   const all = [...groups.values()].flatMap((rows) => linesForLabel(rows, s));
   const lines = all.filter((l) => !l.optional);
+  if (menu.length > 0) lines.push(menuLine(menu, people, s));
   const extras = all.filter((l) => l.optional);
   return {
     placeId: place.id,
@@ -281,7 +307,7 @@ export function estimateStop(place: CostPlace, s: TripCostSettings): StopCost {
     extras,
     min: lines.reduce((sum, l) => sum + l.min, 0),
     max: lines.reduce((sum, l) => sum + l.max, 0),
-    basis: "prices",
+    basis: menu.length > 0 ? "estimate" : "prices",
   };
 }
 

@@ -11,6 +11,7 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { PlaceCard } from "@/components/PlaceCard";
 import { PlaceRow } from "@/components/PlaceRow";
+import { SignInButton } from "@/components/SignInButton";
 import { useAppStore } from "@/hooks/use-app-store";
 import { buildHomeShelves } from "@/lib/home-shelves";
 import { filterDestinations } from "@/lib/mock-data";
@@ -56,13 +57,17 @@ export function MobileDiscover() {
           <h1 className="font-display text-[28px] leading-tight font-bold">
             {user ? `Hi, ${user.name.split(" ")[0]}` : "Where to?"}
           </h1>
-          <Link
-            to={user ? "/profile" : "/login"}
-            aria-label={user ? "Your account" : "Sign in"}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
-          >
-            {avatarInitial}
-          </Link>
+          {user ? (
+            <Link
+              to="/profile"
+              aria-label="Your account"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
+            >
+              {avatarInitial}
+            </Link>
+          ) : (
+            <SignInButton className="h-10" />
+          )}
         </div>
         <div className="mt-4 flex items-center gap-2 rounded-2xl bg-secondary px-4">
           <Search className="h-4 w-4 shrink-0 text-muted-foreground" />

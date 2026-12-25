@@ -26,9 +26,12 @@ function linkLabel(url: string) {
 export function PlaceContact({
   place,
   variant,
+  extraPhones = [],
 }: {
   place: Destination;
   variant: "web" | "mobile";
+  /** More numbers for the same place, shown under the main one. */
+  extraPhones?: string[];
 }) {
   const source = place.source ? SOURCE_LABEL[place.source] : undefined;
   if (!place.phone && !place.website && !place.address && !source) return null;
@@ -58,6 +61,14 @@ export function PlaceContact({
           )}
         </p>
       )}
+      {extraPhones.map((phone) => (
+        <p key={phone} className={row}>
+          <Phone className={icon} />
+          <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className={link}>
+            {phone}
+          </a>
+        </p>
+      ))}
       {place.website && (
         <p className={row}>
           <Globe className={icon} />

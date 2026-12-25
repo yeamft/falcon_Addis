@@ -1,6 +1,9 @@
 import type { BountyTask, BusinessListing, Trip, TripCostSettings, UserRole } from "@/types/app";
 
-const TOKEN_KEY = "addis-compass-api-token";
+export const TOKEN_KEY = "addis-compass-api-token";
+
+/** Sent on window when the server says the session has ended, so the app shows "Sign in". */
+export const SESSION_ENDED_EVENT = "session-ended";
 
 export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") ?? "http://localhost:4000/api";
@@ -434,8 +437,13 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
   if (!response.ok) {
     const body = await response.json().catch(() => ({ message: response.statusText }));
-    // A rejected token means the session ended (expired or signed out elsewhere).
-    if (response.status === 401 && token && body.code === "invalid_token") setApiToken(null);
+    // A rejected token means the session ended (expired or signed out elsewhere). Someone may
+    // have signed in again while this request was on its way: leave their new token alone.
+    const ended = response.status === 401 && body.code === "invalid_token";
+    if (ended && token && token === getApiToken()) {
+      setApiToken(null);
+      window.dispatchEvent(new Event(SESSION_ENDED_EVENT));
+    }
     throw new ApiError(
       validationMessage(body) ?? body.message ?? "Request failed",
       response.status,

@@ -8,6 +8,7 @@ import {
   apiUserToAppUser,
   getApiToken,
   getDevicePin,
+  SESSION_ENDED_EVENT,
   tripToApiInput,
   type ApiUser,
 } from "@/lib/api-client";
@@ -31,8 +32,9 @@ import type {
 
 const KEY = "addis-compass-app-v2";
 
+const DEMO_USER_ID = "u1";
 const defaultUser = (role: UserRole = "customer"): AppUser => ({
-  id: "u1",
+  id: DEMO_USER_ID,
   name: role === "admin" ? "Admin User" : role === "business" ? "Business Owner" : "Abel T.",
   email: "abel@addiscompass.et",
   neighborhood: "Bole",
@@ -291,6 +293,18 @@ function withLocalTripFields(serverTrips: Trip[], localTrips: Trip[]): Trip[] {
 /** Ids of device trips uploaded or uploading, so overlapping syncs don't save one twice. */
 const tripsBeingMoved = new Set<string>();
 
+/** What belongs to the signed-in person: cleared when they sign out or their session ends. */
+const SIGNED_OUT = {
+  user: null,
+  trips: [],
+  savedPlaceIds: [],
+  recentPlaceIds: [],
+  reviews: [],
+  checkIns: [],
+} satisfies Partial<AppState>;
+
+const isDeviceTrip = (trip: Trip) => trip.id.startsWith("trip-");
+
 /**
  * Trips planned before trips needed a sign-in were kept only on this device (their ids start
  * with "trip-"). Save them to the account that just signed in, so they show in its dashboard.
@@ -299,7 +313,7 @@ const tripsBeingMoved = new Set<string>();
 async function moveDeviceTripsToAccount(localTrips: Trip[], serverTrips: Trip[]) {
   const onServer = new Set(serverTrips.map((t) => t.id));
   const deviceTrips = localTrips.filter(
-    (t) => t.id.startsWith("trip-") && !onServer.has(t.id) && !tripsBeingMoved.has(t.id),
+    (t) => isDeviceTrip(t) && !onServer.has(t.id) && !tripsBeingMoved.has(t.id),
   );
   const moved: Trip[] = [];
   const failed: Trip[] = [];
@@ -345,8 +359,22 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  /** Shows someone whose session ended as signed out; trips only on this device are kept. */
+  const endSession = useCallback(
+    () => update((s) => ({ ...s, ...SIGNED_OUT, trips: s.trips.filter(isDeviceTrip) })),
+    [update],
+  );
+  useEffect(() => {
+    window.addEventListener(SESSION_ENDED_EVENT, endSession);
+    return () => window.removeEventListener(SESSION_ENDED_EVENT, endSession);
+  }, [endSession]);
+
   const syncFromApi = useCallback(async () => {
     if (!getApiToken()) {
+      // Still shown as signed in from an earlier visit, but without a session. (The demo user
+      // never has one.)
+      const saved = readState().user;
+      if (saved && saved.id !== DEMO_USER_ID) endSession();
       setApiSynced(true);
       return;
     }
@@ -440,7 +468,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     } finally {
       setApiSynced(true);
     }
-  }, [update]);
+  }, [update, endSession]);
 
   useEffect(() => {
     void syncFromApi();
@@ -528,15 +556,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       finishSignIn((await apiClient.register(name, email, password)).user);
     const signOut = () => {
       apiClient.signOut();
-      update((s) => ({
-        ...s,
-        user: null,
-        trips: [],
-        savedPlaceIds: [],
-        recentPlaceIds: [],
-        reviews: [],
-        checkIns: [],
-      }));
+      update((s) => ({ ...s, ...SIGNED_OUT }));
       setApiSynced(false);
     };
     const setRole = (role: UserRole) => {

@@ -120,11 +120,17 @@ function PlaceDetailMobile({ d }: { d: Destination }) {
     if (window.history.length > 1) window.history.back();
     else void navigate({ to: "/places" });
   };
-  const addToTrip = () => {
+  const addToTrip = async () => {
     const tripId = trips[0]?.id;
-    if (tripId) addStopToTrip(tripId, d.id);
-    else void createTrip({ title: `Trip with ${d.name}`, stops: [{ placeId: d.id, order: 0 }] });
-    toast.success(tripId ? `Added to ${trips[0].title}` : "Started a new trip");
+    try {
+      if (tripId) await addStopToTrip(tripId, d.id);
+      else await createTrip({ title: `Trip with ${d.name}`, stops: [{ placeId: d.id, order: 0 }] });
+      toast.success(tripId ? `Added to ${trips[0].title}` : "Started a new trip");
+    } catch (error) {
+      toast.error(
+        `Couldn't update your trip: ${error instanceof Error ? error.message : "Please try again"}`,
+      );
+    }
   };
 
   return (

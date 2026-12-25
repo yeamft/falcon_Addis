@@ -39,7 +39,7 @@ export const Route = createFileRoute("/trips/")({
 });
 
 function TripsIndexPage() {
-  const { trips, createTripFromTemplate, deleteTrip } = useAppStore();
+  const { trips, createTrip, createTripFromTemplate, deleteTrip } = useAppStore();
   const { getById } = usePlacesCatalog();
   const navigate = useNavigate();
 
@@ -53,18 +53,32 @@ function TripsIndexPage() {
   };
 
   const applyTemplate = async (id: string, title: string, placeIds: string[]) => {
-    const tripId = await createTripFromTemplate(id, title, placeIds);
-    toast.success(`“${title}” added to your trips`);
-    void navigate({ to: "/trips/$id", params: { id: tripId } });
+    try {
+      const tripId = await createTripFromTemplate(id, title, placeIds);
+      toast.success(`“${title}” added to your trips`);
+      void navigate({ to: "/trips/$id", params: { id: tripId } });
+    } catch (error) {
+      toast.error(
+        `Couldn't add “${title}”: ${error instanceof Error ? error.message : "Please try again"}`,
+      );
+    }
   };
 
-  const duplicate = (trip: Trip) => {
-    void createTripFromTemplate(
-      trip.templateId ?? "copy",
-      `${trip.title} (copy)`,
-      trip.stops.map((s) => s.placeId),
-    );
-    toast.success("Trip duplicated");
+  const duplicate = async (trip: Trip) => {
+    try {
+      await createTrip({
+        title: `${trip.title} (copy)`.slice(0, 120),
+        templateId: trip.templateId,
+        budget: trip.budget,
+        costSettings: trip.costSettings,
+        stops: trip.stops,
+      });
+      toast.success("Trip duplicated");
+    } catch (error) {
+      toast.error(
+        `Couldn't duplicate the trip: ${error instanceof Error ? error.message : "Please try again"}`,
+      );
+    }
   };
 
   const share = (trip: Trip) => {

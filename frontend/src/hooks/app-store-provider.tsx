@@ -2,7 +2,15 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactN
 import { initialBounties } from "@/lib/bounties";
 import { AppStoreContext } from "./app-store-context";
 import { ACCENT_THEME_HEX, normalizeAccentPalette } from "@/lib/accent-palette";
-import { apiClient, apiTripToTrip, apiUserToAppUser, getApiToken } from "@/lib/api-client";
+import {
+  apiClient,
+  apiTripToTrip,
+  apiUserToAppUser,
+  getApiToken,
+  getDevicePin,
+  tripToApiInput,
+  type ApiUser,
+} from "@/lib/api-client";
 import type {
   AccentPalette,
   AppUser,
@@ -218,6 +226,11 @@ export type Store = AppState & {
   signInWithTelegram: (initData: string) => Promise<AppUser>;
   signInWithRole: (email: string, password: string, role: UserRole) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<AppUser>;
+  signInWithPhone: (phone: string, password: string) => Promise<AppUser>;
+  registerWithPhone: (name: string, phone: string, password: string) => Promise<AppUser>;
+  /** Signs in on a device that set a PIN. */
+  unlockWithPin: (pin: string) => Promise<AppUser>;
+  /** Keeps this device's PIN, so the user can unlock again with it. */
   signOut: () => void;
   setRole: (role: UserRole) => void;
   setLanguage: (language: Language) => void;
@@ -231,9 +244,9 @@ export type Store = AppState & {
   setEventFilter: (filter: string) => void;
   createTrip: (trip: Omit<Trip, "id" | "createdAt" | "updatedAt">) => Promise<string>;
   syncFromApi: () => Promise<void>;
-  updateTrip: (id: string, patch: Partial<Trip>) => void;
+  updateTrip: (id: string, patch: Partial<Trip>) => Promise<void>;
   deleteTrip: (id: string) => void;
-  addStopToTrip: (tripId: string, placeId: string) => void;
+  addStopToTrip: (tripId: string, placeId: string) => Promise<void>;
   createTripFromTemplate: (
     templateId: string,
     title: string,
@@ -256,7 +269,10 @@ export type Store = AppState & {
   updatePreferences: (patch: Partial<AppUser["preferences"]>) => void;
 };
 
-/** The API stores a trip's title and stops only; keep the budget and group settings kept on this device. */
+/**
+ * Trips saved before the API stored budgets and group settings have them only on this device;
+ * keep those until the trip is saved again.
+ */
 function withLocalTripFields(serverTrips: Trip[], localTrips: Trip[]): Trip[] {
   const local = new Map(localTrips.map((t) => [t.id, t]));
   return serverTrips.map((t) => {
@@ -417,13 +433,23 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         update((s) => ({ ...s, user: defaultUser(role) }));
       }
     };
-    const signInWithEmail = async (email: string, password: string) => {
-      const { user } = await apiClient.login(email, password);
+    const finishSignIn = async (user: ApiUser) => {
+      // A PIN set up by someone else on this device no longer applies.
+      const device = getDevicePin();
+      if (device && device.userId !== user.id) void apiClient.forgetDevicePin(device);
       const appUser = apiUserToAppUser(user);
       update((s) => ({ ...s, user: appUser }));
       await syncFromApi();
       return appUser;
     };
+    const signInWithEmail = async (email: string, password: string) =>
+      finishSignIn((await apiClient.login(email, password)).user);
+    const signInWithPhone = async (phone: string, password: string) =>
+      finishSignIn((await apiClient.loginWithPhone(phone, password)).user);
+    const registerWithPhone = async (name: string, phone: string, password: string) =>
+      finishSignIn((await apiClient.registerWithPhone(name, phone, password)).user);
+    const unlockWithPin = async (pin: string) =>
+      finishSignIn((await apiClient.unlockWithPin(pin)).user);
     const signInWithTelegram = async (initData: string) => {
       const { user } = await apiClient.loginWithTelegram(initData);
       const appUser = apiUserToAppUser(user);
@@ -449,13 +475,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       update((s) => ({ ...s, user: apiUserToAppUser(user) }));
       await syncFromApi();
     };
-    const register = async (name: string, email: string, password: string) => {
-      const { user } = await apiClient.register(name, email, password);
-      const appUser = apiUserToAppUser(user);
-      update((s) => ({ ...s, user: appUser }));
-      await syncFromApi();
-      return appUser;
-    };
+    const register = async (name: string, email: string, password: string) =>
+      finishSignIn((await apiClient.register(name, email, password)).user);
     const signOut = () => {
       apiClient.signOut();
       update((s) => ({
@@ -573,21 +594,22 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     const setDiscover = (patch: Partial<DiscoverFilters>) =>
       update((s) => ({ ...s, discover: { ...s.discover, ...patch } }));
     const setEventFilter = (filter: string) => update((s) => ({ ...s, activeEventFilter: filter }));
+    const replaceTrip = (id: string, trip: Trip) =>
+      update((s) => ({ ...s, trips: s.trips.map((t) => (t.id === id ? trip : t)) }));
+
+    /**
+     * Signed in, the server owns trips: a failed save throws instead of keeping a copy on
+     * this device that the next sync would drop. Signed out, trips live on this device.
+     */
     const createTrip = async (trip: Omit<Trip, "id" | "createdAt" | "updatedAt">) => {
-      const stopIds = trip.stops.map((stop) => stop.placeId);
       if (getApiToken()) {
-        try {
-          const { trip: created } = await apiClient.createTrip(trip.title, stopIds);
-          const mapped = {
-            ...apiTripToTrip(created),
-            budget: trip.budget,
-            costSettings: trip.costSettings,
-          };
-          update((s) => ({ ...s, trips: [mapped, ...s.trips.filter((t) => t.id !== mapped.id)] }));
-          return mapped.id;
-        } catch (error) {
-          console.warn("Backend trip creation failed; using local trip", error);
-        }
+        const { trip: created } = await apiClient.createTrip({
+          ...tripToApiInput(trip),
+          title: trip.title,
+        });
+        const mapped = apiTripToTrip(created);
+        update((s) => ({ ...s, trips: [mapped, ...s.trips.filter((t) => t.id !== mapped.id)] }));
+        return mapped.id;
       }
       const id = `trip-${Date.now()}`;
       const now = new Date().toISOString();
@@ -597,36 +619,27 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       }));
       return id;
     };
-    const updateTrip = (id: string, patch: Partial<Trip>) => {
-      update((s) => ({
-        ...s,
-        trips: s.trips.map((t) =>
-          t.id === id ? { ...t, ...patch, updatedAt: new Date().toISOString() } : t,
-        ),
-      }));
-      if (getApiToken() && (patch.title !== undefined || patch.stops !== undefined)) {
-        const trip = readState().trips.find((t) => t.id === id);
-        const merged = trip ? { ...trip, ...patch } : null;
-        if (merged) {
-          void apiClient
-            .updateTrip(id, {
-              title: patch.title ?? merged.title,
-              stopPlaceIds:
-                patch.stops !== undefined
-                  ? patch.stops.map((stop) => stop.placeId)
-                  : merged.stops.map((stop) => stop.placeId),
-            })
-            .then(({ trip: updated }) => {
-              const mapped = apiTripToTrip(updated);
-              update((s) => ({
-                ...s,
-                trips: s.trips.map((t) =>
-                  t.id === id ? withLocalTripFields([mapped], [t])[0] : t,
-                ),
-              }));
-            })
-            .catch((error) => console.warn("Backend trip update failed", error));
-        }
+    /** Applies the change at once and rolls it back if the server refuses it. */
+    const updateTrip = async (id: string, patch: Partial<Trip>) => {
+      const before = readState().trips.find((t) => t.id === id);
+      if (!before) return;
+      replaceTrip(id, { ...before, ...patch, updatedAt: new Date().toISOString() });
+      if (!getApiToken()) return;
+      try {
+        // Send the local-only fields too, so trips saved before the API kept them catch up.
+        const { trip: updated } = await apiClient.updateTrip(
+          id,
+          tripToApiInput({
+            budget: before.budget,
+            costSettings: before.costSettings,
+            templateId: before.templateId,
+            ...patch,
+          }),
+        );
+        replaceTrip(id, apiTripToTrip(updated));
+      } catch (error) {
+        replaceTrip(id, before);
+        throw error;
       }
     };
     const deleteTrip = (id: string) => {
@@ -636,32 +649,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       update((s) => ({ ...s, trips: s.trips.filter((t) => t.id !== id) }));
       void syncFromApi();
     };
-    const addStopToTrip = (tripId: string, placeId: string) => {
-      let nextStops: Trip["stops"] | undefined;
-      update((s) => ({
-        ...s,
-        trips: s.trips.map((t) => {
-          if (t.id !== tripId || t.stops.some((st) => st.placeId === placeId)) return t;
-          nextStops = [...t.stops, { placeId, order: t.stops.length }];
-          return {
-            ...t,
-            stops: nextStops,
-            updatedAt: new Date().toISOString(),
-          };
-        }),
-      }));
-      if (getApiToken() && nextStops) {
-        void apiClient
-          .updateTrip(tripId, { stopPlaceIds: nextStops.map((stop) => stop.placeId) })
-          .then(({ trip: updated }) => {
-            const mapped = apiTripToTrip(updated);
-            update((s) => ({
-              ...s,
-              trips: s.trips.map((t) => (t.id === tripId ? mapped : t)),
-            }));
-          })
-          .catch((error) => console.warn("Backend trip stop add failed", error));
-      }
+    const addStopToTrip = async (tripId: string, placeId: string) => {
+      const trip = readState().trips.find((t) => t.id === tripId);
+      if (!trip || trip.stops.some((st) => st.placeId === placeId)) return;
+      await updateTrip(tripId, { stops: [...trip.stops, { placeId, order: trip.stops.length }] });
     };
     const createTripFromTemplate = (templateId: string, title: string, placeIds: string[]) =>
       createTrip({
@@ -893,6 +884,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       apiSynced,
       signIn,
       signInWithEmail,
+      signInWithPhone,
+      registerWithPhone,
+      unlockWithPin,
       signInWithTelegram,
       signInWithRole,
       register,

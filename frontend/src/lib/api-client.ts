@@ -1,4 +1,4 @@
-import type { BountyTask, BusinessListing, Trip, UserRole } from "@/types/app";
+import type { BountyTask, BusinessListing, Trip, TripCostSettings, UserRole } from "@/types/app";
 
 const TOKEN_KEY = "addis-compass-api-token";
 
@@ -31,6 +31,8 @@ export interface ApiUser {
   /** Missing for accounts that sign in only through Telegram. */
   email?: string;
   telegramUsername?: string;
+  /** Phone number the user signs in with (+251…), for phone accounts. */
+  loginPhone?: string;
   role: UserRole;
   neighborhood?: string;
   /** Organizations (tenants) the user belongs to. */
@@ -388,6 +390,34 @@ export function getApiToken() {
   return localStorage.getItem(TOKEN_KEY);
 }
 
+const DEVICE_PIN_KEY = "falcon-device-pin";
+
+/** What this device keeps to sign in with a PIN. The secret never leaves the device otherwise. */
+export interface DevicePin {
+  deviceId: string;
+  deviceSecret: string;
+  userId: string;
+  /** Shown on the PIN screen: "Welcome back, Abebe" and "+251 91 *** **67". */
+  name: string;
+  hint: string | null;
+}
+
+export function getDevicePin(): DevicePin | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(DEVICE_PIN_KEY);
+    return raw ? (JSON.parse(raw) as DevicePin) : null;
+  } catch {
+    return null;
+  }
+}
+
+function setDevicePin(pin: DevicePin | null) {
+  if (typeof window === "undefined") return;
+  if (pin) localStorage.setItem(DEVICE_PIN_KEY, JSON.stringify(pin));
+  else localStorage.removeItem(DEVICE_PIN_KEY);
+}
+
 export function setApiToken(token: string | null) {
   if (typeof window === "undefined") return;
   if (token) localStorage.setItem(TOKEN_KEY, token);
@@ -454,6 +484,77 @@ export const apiClient = {
     });
     setApiToken(data.token);
     return data;
+  },
+
+  loginWithPhone: async (phone: string, password: string) => {
+    const data = await request<{ token: string; user: ApiUser }>("/auth/phone/login", {
+      method: "POST",
+      body: JSON.stringify({ phone, password }),
+    });
+    setApiToken(data.token);
+    return data;
+  },
+
+  registerWithPhone: async (name: string, phone: string, password: string) => {
+    const data = await request<{ token: string; user: ApiUser }>("/auth/phone/register", {
+      method: "POST",
+      body: JSON.stringify({ name, phone, password }),
+    });
+    setApiToken(data.token);
+    return data;
+  },
+
+  /** Protects this device with a PIN for the signed-in user, replacing any earlier one. */
+  setDevicePin: async (pin: string, userId: string) => {
+    const previous = getDevicePin();
+    const data = await request<{
+      deviceId: string;
+      deviceSecret: string;
+      name: string;
+      hint: string | null;
+    }>("/auth/pin", {
+      method: "POST",
+      body: JSON.stringify({
+        pin,
+        label: typeof navigator === "undefined" ? undefined : navigator.platform.slice(0, 60),
+        replaceDeviceId: previous?.userId === userId ? previous.deviceId : undefined,
+      }),
+    });
+    // Someone else's PIN on this device stops working here.
+    if (previous && previous.userId !== userId) void apiClient.forgetDevicePin(previous);
+    setDevicePin({ ...data, userId });
+  },
+
+  /** Signs in with this device's PIN. Forgets the device when the server has ended PIN sign-in. */
+  unlockWithPin: async (pin: string) => {
+    const device = getDevicePin();
+    if (!device) throw new ApiError("PIN sign-in isn't set up on this device", 0, "no_device_pin");
+    try {
+      const data = await request<{ token: string; user: ApiUser }>("/auth/pin/unlock", {
+        method: "POST",
+        body: JSON.stringify({ deviceId: device.deviceId, deviceSecret: device.deviceSecret, pin }),
+      });
+      setApiToken(data.token);
+      return data;
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        (error.code === "pin_device_unknown" || error.code === "pin_locked")
+      ) {
+        setDevicePin(null);
+      }
+      throw error;
+    }
+  },
+
+  /** Turns off PIN sign-in on this device. */
+  forgetDevicePin: async (device: DevicePin | null = getDevicePin()) => {
+    if (!device) return;
+    if (getDevicePin()?.deviceId === device.deviceId) setDevicePin(null);
+    await request("/auth/pin/forget", {
+      method: "POST",
+      body: JSON.stringify({ deviceId: device.deviceId, deviceSecret: device.deviceSecret }),
+    }).catch(() => undefined);
   },
 
   register: async (name: string, email: string, password: string, neighborhood?: string) => {
@@ -585,10 +686,7 @@ export const apiClient = {
   approvePlace: (id: string) =>
     request<{ place: ApiPlace }>(`/admin/places/${id}/approve`, { method: "POST" }),
 
-  getTrips: () =>
-    request<{ trips: { id: string; title: string; stopPlaceIds: string[]; createdAt: string }[] }>(
-      "/trips",
-    ),
+  getTrips: () => request<{ trips: ApiTrip[] }>("/trips"),
 
   getBounties: () => request<{ bounties: BountyTask[] }>("/scout/bounties"),
 
@@ -725,22 +823,16 @@ export const apiClient = {
       body: JSON.stringify({ type, message }),
     }),
 
-  createTrip: (title: string, stopPlaceIds: string[]) =>
-    request<{ trip: { id: string; title: string; stopPlaceIds: string[]; createdAt: string } }>(
-      "/trips",
-      {
-        method: "POST",
-        body: JSON.stringify({ title, stopPlaceIds }),
-      },
-    ),
+  createTrip: (input: ApiTripInput & { title: string }) =>
+    request<{ trip: ApiTrip }>("/trips", { method: "POST", body: JSON.stringify(input) }),
 
   deleteTrip: (tripId: string) => request(`/trips/${tripId}`, { method: "DELETE" }),
 
-  updateTrip: (tripId: string, input: { title?: string; stopPlaceIds?: string[] }) =>
-    request<{ trip: { id: string; title: string; stopPlaceIds: string[]; createdAt: string } }>(
-      `/trips/${tripId}`,
-      { method: "PATCH", body: JSON.stringify(input) },
-    ),
+  updateTrip: (tripId: string, input: ApiTripInput) =>
+    request<{ trip: ApiTrip }>(`/trips/${tripId}`, {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    }),
 
   getMeActivity: () =>
     request<{
@@ -810,18 +902,49 @@ export function apiUserToAppUser(user: ApiUser) {
   };
 }
 
-export function apiTripToTrip(trip: {
+/** A trip as the API returns it. */
+export interface ApiTrip {
   id: string;
   title: string;
   stopPlaceIds: string[];
+  templateId?: string;
+  budget?: number;
+  costSettings?: Partial<TripCostSettings>;
   createdAt: string;
-}): Trip {
-  const now = trip.createdAt ?? new Date().toISOString();
+  updatedAt?: string;
+}
+
+/** What the API accepts when creating or updating a trip; null clears a field. */
+export interface ApiTripInput {
+  title?: string;
+  stopPlaceIds?: string[];
+  templateId?: string | null;
+  budget?: number | null;
+  costSettings?: Partial<TripCostSettings> | null;
+}
+
+/** The API's fields for a trip; the budget is whole ETB. */
+export function tripToApiInput(trip: Partial<Trip>): ApiTripInput {
+  const input: ApiTripInput = {};
+  if (trip.title !== undefined) input.title = trip.title;
+  if (trip.stops !== undefined)
+    input.stopPlaceIds = [...trip.stops].sort((a, b) => a.order - b.order).map((s) => s.placeId);
+  if ("templateId" in trip) input.templateId = trip.templateId ?? null;
+  if ("budget" in trip) input.budget = trip.budget === undefined ? null : Math.round(trip.budget);
+  if ("costSettings" in trip) input.costSettings = trip.costSettings ?? null;
+  return input;
+}
+
+export function apiTripToTrip(trip: ApiTrip): Trip {
+  const createdAt = trip.createdAt ?? new Date().toISOString();
   return {
     id: trip.id,
     title: trip.title,
     stops: trip.stopPlaceIds.map((placeId, order) => ({ placeId, order })),
-    createdAt: now,
-    updatedAt: now,
+    templateId: trip.templateId,
+    budget: trip.budget,
+    costSettings: trip.costSettings,
+    createdAt,
+    updatedAt: trip.updatedAt ?? createdAt,
   };
 }

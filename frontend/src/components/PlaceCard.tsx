@@ -4,6 +4,7 @@ import { TYPE_LABEL } from "@/lib/categories";
 import type { Destination } from "@/lib/mock-data";
 import { cardPriceLabel } from "@/lib/pricing";
 import { ratingText } from "@/lib/rating";
+import { LazyImage } from "@/components/ui/lazy-image";
 
 export function PlaceCard({ d, large = false }: { d: Destination; large?: boolean }) {
   return (
@@ -14,10 +15,9 @@ export function PlaceCard({ d, large = false }: { d: Destination; large?: boolea
       className="group block cursor-pointer overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-border transition hover:shadow-md"
     >
       <div className={`relative overflow-hidden ${large ? "aspect-[4/5]" : "aspect-[4/3]"}`}>
-        <img
+        <LazyImage
           src={d.image}
           alt={d.name}
-          loading="lazy"
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent p-3">

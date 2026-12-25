@@ -6,6 +6,8 @@ import { useAppStore } from "@/hooks/use-app-store";
 import { usePlacesCatalog } from "@/lib/places-catalog";
 import { formatRange } from "@/lib/pricing";
 import { estimateTrip, withCostDefaults } from "@/lib/trip-cost";
+import { LazyImage } from "@/components/ui/lazy-image";
+import { PlaceListSkeleton } from "@/components/skeletons";
 
 export const Route = createFileRoute("/trips/$id")({
   component: TripDetailPage,
@@ -14,7 +16,7 @@ export const Route = createFileRoute("/trips/$id")({
 function TripDetailPage() {
   const { id } = Route.useParams();
   const { trips } = useAppStore();
-  const { getById } = usePlacesCatalog();
+  const { getById, isLoading } = usePlacesCatalog();
   const trip = trips.find((t) => t.id === id);
 
   if (!trip) {
@@ -65,7 +67,7 @@ function TripDetailPage() {
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
           {i + 1}
         </span>
-        <img
+        <LazyImage
           src={place.image}
           alt=""
           className="hidden h-16 w-16 rounded-xl object-cover sm:block"
@@ -94,7 +96,9 @@ function TripDetailPage() {
 
   const body = (
     <>
-      {places.length === 0 ? (
+      {places.length === 0 && isLoading ? (
+        <PlaceListSkeleton count={Math.min(4, Math.max(1, trip.stops.length))} />
+      ) : places.length === 0 ? (
         <p className="rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground ring-1 ring-border">
           This trip has no stops yet.
         </p>

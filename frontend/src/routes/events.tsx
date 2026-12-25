@@ -17,6 +17,8 @@ import {
 import { usePlacesCatalog } from "@/lib/places-catalog";
 import { cn } from "@/lib/utils";
 import { BRAND } from "@/lib/brand";
+import { PlaceGridSkeleton } from "@/components/skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/events")({
   component: EventsPage,
@@ -43,7 +45,7 @@ function dayRank(e: Destination): number {
 const countLabel = (n: number) => `${n} ${n === 1 ? "event" : "events"}`;
 
 function EventsPage() {
-  const { events } = usePlacesCatalog();
+  const { events, isLoading } = usePlacesCatalog();
   const [category, setCategory] = useState<EventCategoryId | "all">("all");
   const [when, setWhen] = useState<When>("any");
   const [freeOnly, setFreeOnly] = useState(false);
@@ -165,31 +167,39 @@ function EventsPage() {
     </div>
   );
 
-  const results =
-    shown.length === 0 ? (
-      <div className="mt-8 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[var(--web-border)] px-6 py-14 text-center">
-        <CalendarX className="h-8 w-8 text-[var(--web-muted)]" />
-        <p className="font-semibold text-[var(--web-brown-dark)]">No events match these filters</p>
-        <button type="button" onClick={reset} className="web-btn-primary !py-2 !text-sm">
-          Show all events
-        </button>
-      </div>
-    ) : (
-      sections.map((s) => (
-        <section key={s.title} className="mt-8">
-          <WebSectionHeader title={s.title} />
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
-            {s.items.map((e) => (
-              <WebEventCard key={e.id} event={e} />
-            ))}
-          </div>
-        </section>
-      ))
-    );
+  const results = isLoading ? (
+    <PlaceGridSkeleton
+      count={8}
+      className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4"
+    />
+  ) : shown.length === 0 ? (
+    <div className="mt-8 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[var(--web-border)] px-6 py-14 text-center">
+      <CalendarX className="h-8 w-8 text-[var(--web-muted)]" />
+      <p className="font-semibold text-[var(--web-brown-dark)]">No events match these filters</p>
+      <button type="button" onClick={reset} className="web-btn-primary !py-2 !text-sm">
+        Show all events
+      </button>
+    </div>
+  ) : (
+    sections.map((s) => (
+      <section key={s.title} className="mt-8">
+        <WebSectionHeader title={s.title} />
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+          {s.items.map((e) => (
+            <WebEventCard key={e.id} event={e} />
+          ))}
+        </div>
+      </section>
+    ))
+  );
 
   const web = (
     <WebPageShell title="Events">
-      <FeaturedEventsCarousel events={featured} />
+      {isLoading ? (
+        <Skeleton className="aspect-[21/9] min-h-[20rem] w-full rounded-2xl" />
+      ) : (
+        <FeaturedEventsCarousel events={featured} />
+      )}
       <div className="mt-10">
         {categoryChips}
         {secondaryFilters}
@@ -202,7 +212,11 @@ function EventsPage() {
     <AppShell>
       <h1 className="sr-only">Events</h1>
       <div className="px-4 pt-4 pb-6">
-        <FeaturedEventsCarousel events={featured} compact />
+        {isLoading ? (
+          <Skeleton className="aspect-[4/5] w-full rounded-2xl" />
+        ) : (
+          <FeaturedEventsCarousel events={featured} compact />
+        )}
       </div>
       <div className="px-4">
         {categoryChips}

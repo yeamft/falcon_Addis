@@ -36,6 +36,8 @@ import { usePlacesCatalog } from "@/lib/places-catalog";
 import { placePriceLabel } from "@/lib/pricing";
 import { sharePlace, shareTelegram, shareWhatsApp } from "@/lib/share";
 import { miniAppLink } from "@/lib/telegram-mini-app";
+import { LazyImage } from "@/components/ui/lazy-image";
+import { PlaceDetailSkeleton } from "@/components/skeletons";
 
 export const Route = createFileRoute("/places/$id")({
   component: PlaceDetail,
@@ -43,12 +45,30 @@ export const Route = createFileRoute("/places/$id")({
 
 function PlaceDetail() {
   const { id } = Route.useParams();
-  const { getById } = usePlacesCatalog();
+  const { getById, isLoading } = usePlacesCatalog();
   const d = getById(id);
 
   useEffect(() => {
     if (d) document.title = `${d.name} — ${BRAND}`;
   }, [d]);
+
+  // Still loading: don't say "not found" before the catalog has arrived.
+  if (!d && isLoading) {
+    return (
+      <ResponsiveLayout
+        web={
+          <WebPageShell title="Loading…">
+            <PlaceDetailSkeleton className="max-w-4xl" />
+          </WebPageShell>
+        }
+        mobile={
+          <AppShell hideNav>
+            <PlaceDetailSkeleton className="p-4" />
+          </AppShell>
+        }
+      />
+    );
+  }
 
   if (!d) {
     return (
@@ -137,7 +157,7 @@ function PlaceDetailMobile({ d }: { d: Destination }) {
     <AppShell hideNav>
       {/* Photo */}
       <div className="relative">
-        <img src={d.image} alt={d.name} className="aspect-[4/3] w-full object-cover" />
+        <LazyImage eager src={d.image} alt={d.name} className="aspect-[4/3] w-full object-cover" />
         <PhotoCredit
           place={d}
           className="absolute right-2 bottom-2 rounded bg-black/50 px-2 py-0.5 text-white [&_a]:text-white"
@@ -272,11 +292,10 @@ function PlaceDetailMobile({ d }: { d: Destination }) {
           <MobileSection title="Photos">
             <div className="no-scrollbar -mx-5 flex snap-x gap-2 overflow-x-auto px-5">
               {d.gallery.map((src, i) => (
-                <img
+                <LazyImage
                   key={i}
                   src={src}
                   alt={`${d.name} photo ${i + 1}`}
-                  loading="lazy"
                   className="h-32 w-44 shrink-0 snap-start rounded-xl object-cover"
                 />
               ))}

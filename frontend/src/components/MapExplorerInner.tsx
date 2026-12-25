@@ -30,6 +30,7 @@ import type { LatLng } from "@/lib/routing";
 import "leaflet/dist/leaflet.css";
 import { isRated, ratingText } from "@/lib/rating";
 import { cardPriceLabel } from "@/lib/pricing";
+import { LazyImage } from "@/components/ui/lazy-image";
 
 export type MapBounds = { north: number; south: number; east: number; west: number };
 
@@ -367,7 +368,7 @@ function PlacePopup({ p, onDirections }: { p: Destination; onDirections?: (id: s
 
   return (
     <div className="w-60">
-      <img src={p.image} alt="" className="h-28 w-full object-cover" />
+      <LazyImage src={p.image} alt="" className="h-28 w-full object-cover" />
       <div className="p-3">
         <p className="truncate text-sm font-bold text-foreground">{p.name}</p>
         <p className="mt-0.5 truncate text-xs text-muted-foreground">

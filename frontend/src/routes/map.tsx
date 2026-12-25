@@ -29,6 +29,7 @@ import {
 } from "@/lib/routing";
 import { ratingText } from "@/lib/rating";
 import { cardPriceLabel } from "@/lib/pricing";
+import { LazyImage } from "@/components/ui/lazy-image";
 
 export const Route = createFileRoute("/map")({
   validateSearch: (search: Record<string, unknown>): { to?: string } =>
@@ -407,12 +408,7 @@ function MapListRow({
         className="flex min-w-0 flex-1 items-center gap-3 text-left"
         aria-pressed={selected}
       >
-        <img
-          src={p.image}
-          alt=""
-          loading="lazy"
-          className="h-16 w-16 shrink-0 rounded-xl object-cover"
-        />
+        <LazyImage src={p.image} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
             <span className={`h-2 w-2 shrink-0 rounded-full ${TYPE_DOT[p.type]}`} />
@@ -589,7 +585,7 @@ function DirectionsPanel({
   return (
     <div className="rounded-2xl bg-card p-4 ring-1 ring-border">
       <div className="flex items-start gap-3">
-        <img
+        <LazyImage
           src={destination.image}
           alt=""
           className="h-12 w-12 shrink-0 rounded-xl object-cover"

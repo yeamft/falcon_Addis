@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ImagePlus, Loader2, Star, X } from "lucide-react";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
+import { LazyImage } from "@/components/ui/lazy-image";
 
 const MAX_IMAGES = 10;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -59,7 +60,7 @@ export function ImagesField({
             key={url}
             className="group relative aspect-[4/3] overflow-hidden rounded-lg border bg-muted"
           >
-            <img src={url} alt="" className="h-full w-full object-cover" />
+            <LazyImage src={url} alt="" className="h-full w-full object-cover" />
             {i === 0 && (
               <span className="absolute top-1.5 left-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[11px] font-medium text-white">
                 Cover

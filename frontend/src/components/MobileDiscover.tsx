@@ -16,10 +16,11 @@ import { buildHomeShelves } from "@/lib/home-shelves";
 import { filterDestinations } from "@/lib/mock-data";
 import { GOOD_FOR, GOOD_FOR_LABEL } from "@/lib/visitor-info";
 import { usePlacesCatalog } from "@/lib/places-catalog";
+import { PlaceListSkeleton, ShelvesSkeleton } from "@/components/skeletons";
 
 export function MobileDiscover() {
   const { user, discover, setDiscover } = useAppStore();
-  const { destinations, events } = usePlacesCatalog();
+  const { destinations, events, isLoading } = usePlacesCatalog();
 
   const filteredDestinations = filterDestinations(destinations, {
     query: discover.query,
@@ -134,7 +135,9 @@ export function MobileDiscover() {
               Clear
             </button>
           </div>
-          {filteredDestinations.length === 0 ? (
+          {isLoading ? (
+            <PlaceListSkeleton />
+          ) : filteredDestinations.length === 0 ? (
             <p className="rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground ring-1 ring-border">
               No places match.
             </p>
@@ -168,6 +171,7 @@ export function MobileDiscover() {
             ))}
           </nav>
 
+          {isLoading && <ShelvesSkeleton className="mt-6 px-4" />}
           {shelves.map((shelf) => (
             <Section
               key={shelf.id}

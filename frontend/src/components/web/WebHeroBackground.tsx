@@ -25,6 +25,7 @@ export function WebHeroBackground() {
               alt=""
               className="web-hero-media__img"
               fetchPriority={index === 0 ? "high" : "auto"}
+              loading={index === 0 ? "eager" : "lazy"}
               decoding="async"
             />
           </div>

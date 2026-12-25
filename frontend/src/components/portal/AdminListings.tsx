@@ -52,6 +52,7 @@ import { apiClient, type ApiPlace, type ApiPlaceStatus } from "@/lib/api-client"
 import { EVENT_CATEGORIES, PLACE_CATEGORIES } from "@/lib/categories";
 import { timeAgo } from "@/lib/time-ago";
 import { cn } from "@/lib/utils";
+import { LazyImage } from "@/components/ui/lazy-image";
 
 type Kind = "place" | "event";
 type StatusTab = "all" | ApiPlaceStatus;
@@ -340,7 +341,7 @@ export function AdminListings({ kind, onChanged }: { kind: Kind; onChanged?: () 
                     <Td>
                       <div className="flex items-center gap-3">
                         {p.images?.[0] ? (
-                          <img
+                          <LazyImage
                             src={p.images[0]}
                             alt=""
                             className="h-10 w-14 shrink-0 rounded-md object-cover"

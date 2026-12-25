@@ -34,6 +34,8 @@ import { formatEtb, formatRange } from "@/lib/pricing";
 import { estimateStop, estimateTrip, withCostDefaults, type StopCost } from "@/lib/trip-cost";
 import { cn } from "@/lib/utils";
 import { BRAND } from "@/lib/brand";
+import { LazyImage } from "@/components/ui/lazy-image";
+import { PlaceListSkeleton } from "@/components/skeletons";
 
 export const Route = createFileRoute("/trips/build")({
   component: BuildTripPage,
@@ -60,7 +62,7 @@ const PAGE_SIZE = 8;
 
 function BuildTripPage() {
   const { createTrip, user } = useAppStore();
-  const { allItems } = usePlacesCatalog();
+  const { allItems, isLoading } = usePlacesCatalog();
   const navigate = useNavigate();
 
   const [dayType, setDayType] = useState("all");
@@ -289,7 +291,9 @@ function BuildTripPage() {
         </label>
       </div>
 
-      {choices.length === 0 ? (
+      {isLoading ? (
+        <PlaceListSkeleton count={4} className="grid gap-3 space-y-0 md:grid-cols-2" />
+      ) : choices.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
           No places match. Try another kind of day, area or filter.
         </p>
@@ -312,10 +316,9 @@ function BuildTripPage() {
                       : "border-border hover:border-primary/50",
                   )}
                 >
-                  <img
+                  <LazyImage
                     src={d.image}
                     alt=""
-                    loading="lazy"
                     className="h-[4.5rem] w-24 shrink-0 rounded-xl object-cover"
                   />
                   <span className="min-w-0 flex-1">
@@ -479,7 +482,7 @@ function BuildTripPage() {
                     {i + 1}
                   </span>
                   <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-border bg-background p-2">
-                    <img
+                    <LazyImage
                       src={d.image}
                       alt=""
                       className="h-11 w-14 shrink-0 rounded-lg object-cover"

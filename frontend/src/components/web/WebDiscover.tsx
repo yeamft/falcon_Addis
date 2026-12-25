@@ -30,6 +30,7 @@ import { cn } from "@/lib/utils";
 import { WebAppLayout, WebSectionHeader } from "./layout";
 import { WebHero } from "./WebHero";
 import { WebPlaceCard } from "./WebPlaceCard";
+import { PlaceGridSkeleton, ShelvesSkeleton } from "@/components/skeletons";
 
 const categoryIcons = {
   utensils: Utensils,
@@ -49,7 +50,7 @@ const RESULTS_LIMIT = 12;
 export function WebDiscover() {
   const { discover, setDiscover } = useAppStore();
   const { data: apiOnline } = useApiHealth();
-  const { destinations, events } = usePlacesCatalog();
+  const { destinations, events, isLoading } = usePlacesCatalog();
 
   const activeCategory = quickCategories.find((c) => c.id === discover.quickCategory);
   const browsing = Boolean(
@@ -185,7 +186,9 @@ export function WebDiscover() {
               </span>
             </div>
 
-            {results.length === 0 ? (
+            {isLoading ? (
+              <PlaceGridSkeleton className="web-grid-places" />
+            ) : results.length === 0 ? (
               <Card className="flex flex-col items-center gap-3 px-6 py-12 text-center">
                 <SearchX className="h-8 w-8 text-muted-foreground" />
                 <p className="font-semibold">No places match your search</p>
@@ -215,6 +218,8 @@ export function WebDiscover() {
               </>
             )}
           </section>
+        ) : isLoading ? (
+          <ShelvesSkeleton />
         ) : (
           shelves.map((shelf) => <ShelfRow key={shelf.id} shelf={shelf} onSeeAll={pickCategory} />)
         )}

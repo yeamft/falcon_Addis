@@ -4,6 +4,7 @@ import { TYPE_LABEL } from "@/lib/categories";
 import type { Destination } from "@/lib/mock-data";
 import { cardPriceLabel } from "@/lib/pricing";
 import { isRated, ratingText } from "@/lib/rating";
+import { LazyImage } from "@/components/ui/lazy-image";
 
 /** A place as one easy-to-scan row (photo left, details right), for mobile lists. */
 export function PlaceRow({ d }: { d: Destination }) {
@@ -15,12 +16,7 @@ export function PlaceRow({ d }: { d: Destination }) {
       preload="intent"
       className="flex gap-3 rounded-2xl bg-card p-2.5 ring-1 ring-border transition active:scale-[0.99]"
     >
-      <img
-        src={d.image}
-        alt=""
-        loading="lazy"
-        className="h-24 w-24 shrink-0 rounded-xl object-cover"
-      />
+      <LazyImage src={d.image} alt="" className="h-24 w-24 shrink-0 rounded-xl object-cover" />
       <div className="flex min-w-0 flex-1 flex-col justify-center py-0.5">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
           {TYPE_LABEL[d.type]}

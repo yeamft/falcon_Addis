@@ -15,6 +15,7 @@ import { usePlaceReviews } from "@/lib/place-reviews";
 import { sharePlace } from "@/lib/share";
 import { useAppStore } from "@/hooks/use-app-store";
 import { useI18n } from "@/i18n/context";
+import { LazyImage } from "@/components/ui/lazy-image";
 
 export function PlaceDetailWeb({ d }: { d: Destination }) {
   const { savedPlaceIds, trips, toggleSave, markVisited, checkIn, addStopToTrip, createTrip } =
@@ -141,7 +142,8 @@ export function PlaceDetailWeb({ d }: { d: Destination }) {
           <div className="min-w-0 space-y-12">
             <div className="space-y-2">
               <div className="overflow-hidden rounded-2xl bg-muted shadow-[var(--web-shadow-md)]">
-                <img
+                <LazyImage
+                  eager
                   src={gallery[heroIndex] ?? d.image}
                   alt={d.name}
                   className="aspect-[16/9] w-full object-cover"
@@ -162,7 +164,7 @@ export function PlaceDetailWeb({ d }: { d: Destination }) {
                       aria-label={`Show photo ${i + 1}`}
                       className={`web-gallery-thumb ${heroIndex === i ? "web-gallery-thumb-active" : ""}`}
                     >
-                      <img src={src} alt="" className="h-full w-full object-cover" />
+                      <LazyImage src={src} alt="" className="h-full w-full object-cover" />
                     </button>
                   ))}
                 </div>

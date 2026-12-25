@@ -12,6 +12,7 @@ import { filterDestinations } from "@/lib/mock-data";
 import { usePlacesCatalog } from "@/lib/places-catalog";
 import { BRAND } from "@/lib/brand";
 import { CLEARED_FILTERS } from "@/lib/discover-filters";
+import { PlaceGridSkeleton, PlaceListSkeleton } from "@/components/skeletons";
 
 const PAGE_SIZE = 12;
 
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/places/")({
 
 function PlacesPage() {
   const { discover, setDiscover } = useAppStore();
-  const { destinations } = usePlacesCatalog();
+  const { destinations, isLoading } = usePlacesCatalog();
 
   // Filters belong to this page: clear them when the visitor leaves the places section, so
   // the home page and others start fresh. Opening a place and coming back keeps them.
@@ -81,7 +82,9 @@ function PlacesPage() {
       onSearchChange={(query) => setDiscover({ query })}
       sidebar={<WebFiltersPanel places={destinations} resultCount={filtered.length} />}
     >
-      {filtered.length === 0 ? (
+      {isLoading ? (
+        <PlaceGridSkeleton count={9} className="web-grid-places" />
+      ) : filtered.length === 0 ? (
         <div className="web-card flex flex-col items-center justify-center p-16 text-center">
           <p className="font-semibold text-[var(--web-brown-dark)]">No places match your filters</p>
           <p className="mt-2 text-sm text-[var(--web-muted)]">
@@ -118,7 +121,9 @@ function PlacesPage() {
       <div className="px-5 pb-3">
         <MobileCategoryChips places={destinations} />
       </div>
-      {filtered.length === 0 ? (
+      {isLoading ? (
+        <PlaceListSkeleton className="px-4 pb-8" />
+      ) : filtered.length === 0 ? (
         <p className="mx-4 rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground ring-1 ring-border">
           No places match.
         </p>

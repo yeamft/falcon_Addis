@@ -10,6 +10,7 @@ import {
 import { useAppStore } from "@/hooks/use-app-store";
 import type { Destination } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
+import { LazyImage } from "@/components/ui/lazy-image";
 
 const AUTOPLAY_MS = 6000;
 
@@ -81,11 +82,11 @@ export function FeaturedEventsCarousel({
                     compact ? "aspect-[4/5]" : "aspect-[21/9] min-h-[20rem]",
                   )}
                 >
-                  <img
+                  <LazyImage
                     src={e.image}
                     alt=""
                     className="absolute inset-0 h-full w-full object-cover"
-                    loading={i === 0 ? "eager" : "lazy"}
+                    eager={i === 0}
                   />
                   <div
                     className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/5"

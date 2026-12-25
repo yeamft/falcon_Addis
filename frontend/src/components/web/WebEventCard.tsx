@@ -4,6 +4,7 @@ import type { Destination } from "@/lib/mock-data";
 import { useAppStore } from "@/hooks/use-app-store";
 import { EVENT_CATEGORY_LABEL, eventCategoryOf } from "@/lib/event-categories";
 import { cn } from "@/lib/utils";
+import { LazyImage } from "@/components/ui/lazy-image";
 
 /** Compact event card: photo with date and price, then category, name and area. */
 export function WebEventCard({ event }: { event: Destination }) {
@@ -14,10 +15,9 @@ export function WebEventCard({ event }: { event: Destination }) {
     <article className="group relative overflow-hidden rounded-2xl border border-[var(--web-border)] bg-card transition-shadow hover:shadow-md">
       <Link to="/places/$id" params={{ id: event.id }} className="block">
         <div className="relative aspect-[16/10] overflow-hidden bg-[var(--web-border)]">
-          <img
+          <LazyImage
             src={event.image}
             alt=""
-            loading="lazy"
             className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
           />
           {event.eventDate && (

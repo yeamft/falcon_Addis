@@ -9,6 +9,7 @@ import { useAppStore } from "@/hooks/use-app-store";
 import { TYPE_LABEL } from "@/lib/categories";
 import { cardPriceLabel } from "@/lib/pricing";
 import { isRated, ratingText } from "@/lib/rating";
+import { LazyImage } from "@/components/ui/lazy-image";
 
 export function WebPlaceCard({ place }: { place: Destination }) {
   const { savedPlaceIds, toggleSave } = useAppStore();
@@ -18,11 +19,10 @@ export function WebPlaceCard({ place }: { place: Destination }) {
     <Card className="group overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg">
       <Link to="/places/$id" params={{ id: place.id }} className="block">
         <div className="relative aspect-[4/3] overflow-hidden bg-muted">
-          <img
+          <LazyImage
             src={place.image}
             alt={place.name}
             className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-            loading="lazy"
           />
           {place.scoutVerified && (
             <Badge className="absolute left-3 top-3 gap-1 shadow-md">

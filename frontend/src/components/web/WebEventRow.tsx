@@ -3,6 +3,7 @@ import { Calendar, ChevronRight, MapPin, Star } from "lucide-react";
 import type { Destination } from "@/lib/mock-data";
 import { useAppStore } from "@/hooks/use-app-store";
 import { isRated } from "@/lib/rating";
+import { LazyImage } from "@/components/ui/lazy-image";
 
 function Stars({ rating }: { rating: number }) {
   return (
@@ -28,11 +29,10 @@ export function WebEventRow({ event }: { event: Destination }) {
         params={{ id: event.id }}
         className="flex min-w-0 flex-1 items-center gap-4 p-4"
       >
-        <img
+        <LazyImage
           src={event.image}
           alt=""
           className="h-28 w-28 shrink-0 rounded-lg object-cover"
-          loading="lazy"
         />
         <div className="min-w-0 flex-1">
           <h3 className="font-display text-lg font-bold tracking-tight text-[var(--web-brown-dark)]">
@@ -72,7 +72,11 @@ export function WebEventRow({ event }: { event: Destination }) {
             e.stopPropagation();
             toggleSave(event.id);
           }}
-          className={saved ? "web-btn-primary !px-3 !py-2 !text-xs" : "web-btn-secondary !px-3 !py-2 !text-xs"}
+          className={
+            saved
+              ? "web-btn-primary !px-3 !py-2 !text-xs"
+              : "web-btn-secondary !px-3 !py-2 !text-xs"
+          }
         >
           {saved ? "Saved" : "Save"}
         </button>

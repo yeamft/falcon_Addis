@@ -4,6 +4,7 @@ import type { Destination } from "@/lib/mock-data";
 import { useAppStore } from "@/hooks/use-app-store";
 import { isRated, ratingText } from "@/lib/rating";
 import { cardPriceLabel } from "@/lib/pricing";
+import { LazyImage } from "@/components/ui/lazy-image";
 
 function Stars({ rating }: { rating: number }) {
   return (
@@ -29,11 +30,10 @@ export function WebPlaceRow({ place }: { place: Destination }) {
         params={{ id: place.id }}
         className="flex min-w-0 flex-1 items-center gap-4"
       >
-        <img
+        <LazyImage
           src={place.image}
           alt=""
           className="h-[4.5rem] w-[4.5rem] shrink-0 rounded-lg object-cover"
-          loading="lazy"
         />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">

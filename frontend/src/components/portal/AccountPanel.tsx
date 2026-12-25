@@ -2,6 +2,7 @@ import { LogOut, MapPin } from "lucide-react";
 import { useAppStore } from "@/hooks/use-app-store";
 import { useDashboardTheme } from "@/hooks/use-dashboard-theme";
 import type { UserRole } from "@/types/app";
+import { LazyImage } from "@/components/ui/lazy-image";
 
 const ROLE_LABEL: Record<UserRole, string> = {
   customer: "Traveler",
@@ -25,7 +26,7 @@ export function AccountPanel({ onSignOut }: { onSignOut: () => void }) {
     <div className="grid max-w-3xl gap-4">
       <section className={`${card} flex flex-wrap items-center gap-4`}>
         {user.avatar ? (
-          <img src={user.avatar} alt="" className="h-16 w-16 rounded-full object-cover" />
+          <LazyImage src={user.avatar} alt="" className="h-16 w-16 rounded-full object-cover" />
         ) : (
           <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-primary text-2xl font-semibold text-primary-foreground">
             {initial}

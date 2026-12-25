@@ -33,6 +33,7 @@ import { formatRange } from "@/lib/pricing";
 import { estimateTrip, withCostDefaults } from "@/lib/trip-cost";
 import { isRated } from "@/lib/rating";
 import { BRAND } from "@/lib/brand";
+import { LazyImage } from "@/components/ui/lazy-image";
 
 const card = "rounded-2xl border border-[var(--pc-border)] bg-white";
 
@@ -266,7 +267,11 @@ function UserDashboardPage() {
               key={p.id}
               className="flex gap-3 rounded-xl border border-[var(--pc-border-soft)] p-3"
             >
-              <img src={p.image} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" />
+              <LazyImage
+                src={p.image}
+                alt=""
+                className="h-16 w-16 shrink-0 rounded-lg object-cover"
+              />
               <div className="min-w-0 flex-1">
                 <Link
                   to="/places/$id"
@@ -449,7 +454,11 @@ function TripCard({
       className="mt-4 flex gap-4 rounded-xl border border-[var(--pc-border-soft)] p-3 transition hover:border-primary/40"
     >
       {first ? (
-        <img src={first.image} alt="" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
+        <LazyImage
+          src={first.image}
+          alt=""
+          className="h-20 w-20 shrink-0 rounded-lg object-cover"
+        />
       ) : (
         <span className="grid h-20 w-20 shrink-0 place-items-center rounded-lg bg-[var(--pc-hover)]">
           <RouteIcon className="h-6 w-6 text-[var(--pc-text-3)]" />
@@ -481,7 +490,7 @@ function PlaceTiles({ places }: { places: Place[] }) {
       {places.map((p) => (
         <li key={p.id}>
           <Link to="/places/$id" params={{ id: p.id }} className="group block">
-            <img
+            <LazyImage
               src={p.image}
               alt=""
               className="aspect-[4/3] w-full rounded-xl object-cover transition group-hover:brightness-95"

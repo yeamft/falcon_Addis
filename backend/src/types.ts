@@ -11,6 +11,8 @@ export interface PublicUser {
   role: UserRole;
   neighborhood?: string;
   phone?: string;
+  /** Phone number the user signs in with (+251…), for phone accounts. */
+  loginPhone?: string;
   bio?: string;
   /** App preferences the client stores (interests, budget, travel style…). */
   preferences: Record<string, unknown>;

@@ -90,6 +90,11 @@ export const users = pgTable(
     role: userRole("role").notNull().default("customer"),
     neighborhood: text("neighborhood"),
     phone: text("phone"),
+    /**
+     * Phone number the user signs in with, as +2519XXXXXXXX or +2517XXXXXXXX. Kept apart from
+     * `phone` (a contact number on the profile) so editing the profile can't change the login.
+     */
+    loginPhone: text("login_phone"),
     bio: text("bio"),
     /** Free-form app preferences (interests, budget, travel style), owned by the client. */
     preferences: jsonb("preferences").$type<Record<string, unknown>>().notNull().default({}),
@@ -103,6 +108,7 @@ export const users = pgTable(
   (t) => [
     uniqueIndex("users_email_key").on(t.email),
     uniqueIndex("users_telegram_key").on(t.telegramId),
+    uniqueIndex("users_login_phone_key").on(t.loginPhone),
     index("users_role_idx").on(t.role),
   ],
 );
@@ -471,6 +477,31 @@ export const checkIns = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("check_ins_user_idx").on(t.userId, t.createdAt)],
+);
+
+/**
+ * A device the user signed in on and protected with a 4-digit PIN. Unlocking needs the
+ * random secret kept on that device as well as the PIN, so the PIN works nowhere else.
+ */
+export const devicePins = pgTable(
+  "device_pins",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** SHA-256 of the device secret; the secret itself is only on the device. */
+    secretHash: text("secret_hash").notNull(),
+    pinHash: text("pin_hash").notNull(),
+    /** users.token_version when the PIN was set: "log out everywhere" also ends PIN unlock. */
+    tokenVersion: integer("token_version").notNull(),
+    /** Wrong PINs in a row; the device is forgotten when this reaches the limit. */
+    failedAttempts: integer("failed_attempts").notNull().default(0),
+    label: text("label"),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [index("device_pins_user_idx").on(t.userId)],
 );
 
 export const trips = pgTable(

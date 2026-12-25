@@ -3,11 +3,20 @@ import { z } from "zod";
 import { env } from "../config/env";
 import { AppError, conflict, notFound } from "../lib/errors";
 import { hashPassword, verifyPassword } from "../lib/password";
+import { maskPhone, normalizeEthiopianPhone } from "../lib/phone";
+import {
+  deviceSecretMatches,
+  hashDeviceSecret,
+  isGuessablePin,
+  MAX_PIN_ATTEMPTS,
+  newDeviceSecret,
+  PIN_PATTERN,
+} from "../lib/pin";
 import { verifyTelegramInitData } from "../lib/telegram";
 import { forgetAuthState, requireAuth, signToken } from "../middleware/auth";
 import { authLimiter } from "../middleware/rate-limit";
 import { validateBody } from "../middleware/validate";
-import { roleApplicationsRepo, usersRepo } from "../repositories";
+import { devicePinsRepo, roleApplicationsRepo, usersRepo } from "../repositories";
 import { toPublicUser } from "../repositories/mappers";
 import type { AuthUser, PublicUser } from "../types";
 
@@ -17,6 +26,30 @@ const email = z.string().trim().toLowerCase().email().max(254);
 const password = z.string().min(8, "Use at least 8 characters").max(128);
 
 const loginSchema = z.object({ email, password: z.string().min(1).max(128) });
+
+const phone = z
+  .string()
+  .max(30)
+  .transform((v, ctx) => {
+    const normalized = normalizeEthiopianPhone(v);
+    if (!normalized) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Enter an Ethiopian mobile number, like 0911 234 567" });
+      return z.NEVER;
+    }
+    return normalized;
+  });
+const phoneRegisterSchema = z.object({ name: z.string().trim().min(2).max(80), phone, password });
+const phoneLoginSchema = z.object({ phone, password: z.string().min(1).max(128) });
+
+const pin = z.string().regex(PIN_PATTERN, "Use exactly 4 digits");
+const setPinSchema = z.object({
+  pin: pin.refine((v) => !isGuessablePin(v), "Choose a PIN that's harder to guess than 1111 or 1234"),
+  label: z.string().trim().max(60).optional(),
+  /** This device's previous PIN registration, replaced by the new one. */
+  replaceDeviceId: z.string().uuid().optional(),
+});
+const deviceSchema = z.object({ deviceId: z.string().uuid(), deviceSecret: z.string().min(20).max(100) });
+const unlockSchema = deviceSchema.extend({ pin });
 
 const registerSchema = z.object({
   name: z.string().trim().min(2).max(80),
@@ -79,6 +112,102 @@ router.post("/login", authLimiter, validateBody(loginSchema), async (req, res) =
   if (!user || !ok) return res.status(401).json({ message: "Invalid email or password", code: "invalid_credentials" });
   void usersRepo.touchLogin(user.id);
   res.json({ token: signToken(user), user: await publicUser(user) });
+});
+
+/** Phone sign-up: name, Ethiopian mobile number and a password. The number isn't verified yet. */
+router.post("/phone/register", authLimiter, validateBody(phoneRegisterSchema), async (req, res) => {
+  const body = req.body as z.infer<typeof phoneRegisterSchema>;
+  const user = await usersRepo.createWithPhone({
+    name: body.name,
+    loginPhone: body.phone,
+    passwordHash: await hashPassword(body.password),
+  });
+  if (!user) throw conflict("This phone number is already registered");
+  res.status(201).json({ token: signToken(user), user: await publicUser(user) });
+});
+
+router.post("/phone/login", authLimiter, validateBody(phoneLoginSchema), async (req, res) => {
+  const { phone: number, password: plain } = req.body as z.infer<typeof phoneLoginSchema>;
+  const user = await usersRepo.findByLoginPhone(number);
+  const ok = await verifyPassword(plain, user?.passwordHash ?? undefined);
+  if (!user || !ok) {
+    return res.status(401).json({ message: "Wrong phone number or password", code: "invalid_credentials" });
+  }
+  void usersRepo.touchLogin(user.id);
+  res.json({ token: signToken(user), user: await publicUser(user) });
+});
+
+/**
+ * Protects this device with a 4-digit PIN. The response's device secret is shown once: the
+ * device keeps it, and unlocking needs both it and the PIN.
+ */
+router.post("/pin", requireAuth, authLimiter, validateBody(setPinSchema), async (req, res) => {
+  const body = req.body as z.infer<typeof setPinSchema>;
+  const user = await usersRepo.findById(req.auth!.sub);
+  if (!user) throw notFound("User");
+  if (body.replaceDeviceId) await devicePinsRepo.delete(body.replaceDeviceId, user.id);
+  const deviceSecret = newDeviceSecret();
+  const deviceId = await devicePinsRepo.create({
+    userId: user.id,
+    secretHash: hashDeviceSecret(deviceSecret),
+    pinHash: await hashPassword(body.pin),
+    tokenVersion: user.tokenVersion,
+    label: body.label,
+  });
+  res.status(201).json({
+    deviceId,
+    deviceSecret,
+    name: user.name,
+    hint: user.loginPhone ? maskPhone(user.loginPhone) : (user.email ?? null),
+  });
+});
+
+/** Signs in on a device that set a PIN. Too many wrong PINs and the device is forgotten. */
+router.post("/pin/unlock", authLimiter, validateBody(unlockSchema), async (req, res) => {
+  const { deviceId, deviceSecret, pin: entered } = req.body as z.infer<typeof unlockSchema>;
+  const forgotten = () =>
+    res.status(401).json({
+      message: "PIN sign-in has ended on this device. Sign in with your phone and password.",
+      code: "pin_device_unknown",
+    });
+
+  const device = await devicePinsRepo.find(deviceId);
+  if (!device || !deviceSecretMatches(deviceSecret, device.secretHash)) return forgotten();
+  const user = await usersRepo.findById(device.userId);
+  // Logged out everywhere or changed password since the PIN was set.
+  if (!user || user.tokenVersion !== device.tokenVersion) {
+    await devicePinsRepo.delete(device.id);
+    return forgotten();
+  }
+
+  if (!(await verifyPassword(entered, device.pinHash))) {
+    const failures = await devicePinsRepo.recordFailure(device.id);
+    if (failures >= MAX_PIN_ATTEMPTS) {
+      await devicePinsRepo.delete(device.id);
+      return res.status(401).json({
+        message: "Too many wrong PINs. Sign in with your phone and password.",
+        code: "pin_locked",
+      });
+    }
+    const attemptsLeft = MAX_PIN_ATTEMPTS - failures;
+    return res.status(401).json({
+      message: `Wrong PIN. ${attemptsLeft} ${attemptsLeft === 1 ? "try" : "tries"} left.`,
+      code: "invalid_pin",
+      attemptsLeft,
+    });
+  }
+
+  await devicePinsRepo.recordSuccess(device.id);
+  void usersRepo.touchLogin(user.id);
+  res.json({ token: signToken(user), user: await publicUser(user) });
+});
+
+/** Turns off PIN sign-in on this device; the device proves itself with its secret. */
+router.post("/pin/forget", authLimiter, validateBody(deviceSchema), async (req, res) => {
+  const { deviceId, deviceSecret } = req.body as z.infer<typeof deviceSchema>;
+  const device = await devicePinsRepo.find(deviceId);
+  if (device && deviceSecretMatches(deviceSecret, device.secretHash)) await devicePinsRepo.delete(device.id);
+  res.status(204).end();
 });
 
 /**

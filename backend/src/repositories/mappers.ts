@@ -30,6 +30,7 @@ export const toUser = (r: Row<typeof s.users>): AuthUser => ({
   role: r.role,
   neighborhood: opt(r.neighborhood),
   phone: opt(r.phone),
+  loginPhone: opt(r.loginPhone),
   bio: opt(r.bio),
   preferences: r.preferences ?? {},
   scoutPoints: r.scoutPoints,

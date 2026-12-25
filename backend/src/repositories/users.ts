@@ -11,6 +11,21 @@ export const usersRepo = {
     return row ? toUser(row) : null;
   },
 
+  async findByLoginPhone(phone: string, tx: DbOrTx = db()) {
+    const [row] = await tx.select().from(users).where(eq(users.loginPhone, phone)).limit(1);
+    return row ? toUser(row) : null;
+  },
+
+  /** A customer account that signs in with a phone number and password; null if the number is taken. */
+  async createWithPhone(input: { name: string; loginPhone: string; passwordHash: string }) {
+    const [row] = await db()
+      .insert(users)
+      .values({ ...input, phone: input.loginPhone, role: "customer" })
+      .onConflictDoNothing({ target: users.loginPhone })
+      .returning();
+    return row ? toUser(row) : null;
+  },
+
   async findByTelegramId(telegramId: string, tx: DbOrTx = db()) {
     const [row] = await tx.select().from(users).where(eq(users.telegramId, telegramId)).limit(1);
     return row ? toUser(row) : null;

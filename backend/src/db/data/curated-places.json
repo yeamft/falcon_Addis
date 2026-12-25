@@ -1439,10 +1439,59 @@
     "imageUrls": null,
     "imageRights": null,
     "currency": "ETB",
-    "minListedPrice": null,
-    "maxListedPrice": null,
-    "menuItems": [],
-    "priceNote": "Menu prices unavailable in the retrieved page.",
+    "minListedPrice": 555.5,
+    "maxListedPrice": 4888.8,
+    "menuItems": [
+      {
+        "name": "ወላንዶ",
+        "priceMin": 4888,
+        "priceMax": 4888,
+        "priceType": "listed"
+      },
+      {
+        "name": "ጎመን ክትፎ (የፆም)",
+        "priceMin": 555.5,
+        "priceMax": 555.5,
+        "priceType": "listed"
+      },
+      {
+        "name": "ስፔሻል ዱለት",
+        "priceMin": 1000,
+        "priceMax": 1000,
+        "priceType": "listed"
+      },
+      {
+        "name": "ስፔሻል ክትፎ",
+        "priceMin": 2111,
+        "priceMax": 2111,
+        "priceType": "listed"
+      },
+      {
+        "name": "ጋዝላይት (1 kg)",
+        "priceMin": 4888.8,
+        "priceMax": 4888.8,
+        "priceType": "listed"
+      },
+      {
+        "name": "ዱለት",
+        "priceMin": 888,
+        "priceMax": 888,
+        "priceType": "listed"
+      },
+      {
+        "name": "ጥሬ ቁርጥ",
+        "priceMin": 4888.8,
+        "priceMax": 4888.8,
+        "priceType": "listed"
+      },
+      {
+        "name": "ክትፎ",
+        "priceMin": 2000,
+        "priceMax": 2000,
+        "priceType": "listed"
+      }
+    ],
+    "priceNote": "Prices include delivery. Dine-in prices and portion weights unconfirmed.",
     "openingHours": {
       "monday": "08:00-22:00",
       "tuesday": "08:00-22:00",
@@ -1474,7 +1523,7 @@
       "Private events"
     ],
     "source": "Fike Kurt And Kitfo official website",
-    "sourceUrl": "https://fikekurtandkitfo.com/",
+    "sourceUrl": "https://fikekurtandkitfo.com/menu.html",
     "status": "draft",
     "isVerified": false
   },

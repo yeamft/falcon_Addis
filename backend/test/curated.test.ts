@@ -52,9 +52,13 @@ describe("curated restaurants and cafés", () => {
     const fike = (await api().get("/api/places/fike-kurt-and-kitfo-ankorcha")).body.place;
     expect(fike.description).toContain("Hours: Mon–Sat 08:00–22:00, Sun 09:00–22:00.");
     expect(fike.description).toContain("Also: +251912660597.");
-    expect(fike.website).toBe("https://fikekurtandkitfo.com/");
+    expect(fike.website).toBe("https://fikekurtandkitfo.com/menu.html");
     expect(fike.goodFor).toEqual(["couples", "working"]);
-    expect(fike.prices ?? []).toHaveLength(0);
+    // Its own menu page lists prices with delivery included; decimals are kept as listed.
+    expect(fike.prices).toHaveLength(8);
+    const fasting = fike.prices.find((p: { label: string }) => p.label === "ጎመን ክትፎ (የፆም)");
+    expect(fasting).toMatchObject({ minPrice: 555.5, maxPrice: 555.5, unit: "item", verificationStatus: "unverified" });
+    expect(fasting.notes).toContain("Prices include delivery");
 
     // Listing and delivery sites aren't the venue's website; the venue's own menu page is.
     expect((await api().get("/api/places/qignit-cafe-and-pizzeria-wesen")).body.place.website ?? null).toBeNull();

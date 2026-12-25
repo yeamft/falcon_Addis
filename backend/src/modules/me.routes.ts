@@ -32,6 +32,8 @@ const clearable = (max: number) =>
 const profileSchema = z
   .object({
     name: z.string().trim().min(2).max(80).optional(),
+    /** Where "forgot password" codes go. It can be changed but not removed. */
+    email: z.string().trim().toLowerCase().email().max(254).optional(),
     neighborhood: clearable(60),
     phone: clearable(30),
     bio: clearable(500),
@@ -57,6 +59,11 @@ router.get("/", async (req, res) => {
 });
 
 router.patch("/", writeLimiter, validateBody(profileSchema), async (req, res) => {
+  const { email } = req.body as { email?: string };
+  if (email) {
+    const owner = await usersRepo.findByEmail(email);
+    if (owner && owner.id !== req.auth!.sub) throw conflict("This email is already used by another account");
+  }
   const user = await usersRepo.updateProfile(req.auth!.sub, req.body);
   if (!user) throw notFound("User");
   res.json({ user: { ...toPublicUser(user), organizations: await usersRepo.memberships(user.id) } });

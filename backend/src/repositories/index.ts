@@ -1,5 +1,6 @@
 export { activityRepo } from "./activity";
 export { devicePinsRepo } from "./device-pins";
+export { passwordResetsRepo } from "./password-resets";
 export { listingsRepo, type ListingMetric } from "./listings";
 export { bountiesRepo, reportsRepo } from "./moderation";
 export { notificationsRepo, type NotificationInput } from "./notifications";

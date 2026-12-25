@@ -1,7 +1,9 @@
+import { randomInt } from "node:crypto";
 import { Router } from "express";
 import { z } from "zod";
 import { env } from "../config/env";
 import { AppError, conflict, notFound } from "../lib/errors";
+import { canSendMail, sendMail } from "../lib/mailer";
 import { hashPassword, verifyPassword } from "../lib/password";
 import { maskPhone, normalizeEthiopianPhone } from "../lib/phone";
 import {
@@ -16,7 +18,7 @@ import { verifyTelegramInitData } from "../lib/telegram";
 import { forgetAuthState, requireAuth, signToken } from "../middleware/auth";
 import { authLimiter } from "../middleware/rate-limit";
 import { validateBody } from "../middleware/validate";
-import { devicePinsRepo, roleApplicationsRepo, usersRepo } from "../repositories";
+import { devicePinsRepo, passwordResetsRepo, roleApplicationsRepo, usersRepo } from "../repositories";
 import { toPublicUser } from "../repositories/mappers";
 import type { AuthUser, PublicUser } from "../types";
 
@@ -38,7 +40,8 @@ const phone = z
     }
     return normalized;
   });
-const phoneRegisterSchema = z.object({ name: z.string().trim().min(2).max(80), phone, password });
+/** The email is required so a forgotten password can be reset. */
+const phoneRegisterSchema = z.object({ name: z.string().trim().min(2).max(80), phone, email, password });
 const phoneLoginSchema = z.object({ phone, password: z.string().min(1).max(128) });
 
 const pin = z.string().regex(PIN_PATTERN, "Use exactly 4 digits");
@@ -75,6 +78,12 @@ const changePasswordSchema = z
     message: "Choose a password you haven't used here",
     path: ["newPassword"],
   });
+
+/** How long an emailed reset code works, and how many wrong tries it allows. */
+const RESET_CODE_MINUTES = 15;
+const MAX_RESET_ATTEMPTS = 5;
+const forgotSchema = z.object({ email });
+const resetSchema = z.object({ email, code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code"), password });
 
 async function publicUser(user: AuthUser): Promise<PublicUser> {
   return { ...toPublicUser(user), organizations: await usersRepo.memberships(user.id) };
@@ -114,15 +123,19 @@ router.post("/login", authLimiter, validateBody(loginSchema), async (req, res) =
   res.json({ token: signToken(user), user: await publicUser(user) });
 });
 
-/** Phone sign-up: name, Ethiopian mobile number and a password. The number isn't verified yet. */
+/** Phone sign-up: name, Ethiopian mobile number, email and a password. Neither is verified yet. */
 router.post("/phone/register", authLimiter, validateBody(phoneRegisterSchema), async (req, res) => {
   const body = req.body as z.infer<typeof phoneRegisterSchema>;
+  if (await usersRepo.findByLoginPhone(body.phone)) throw conflict("This phone number is already registered");
+  if (await usersRepo.findByEmail(body.email)) throw conflict("This email is already registered");
   const user = await usersRepo.createWithPhone({
     name: body.name,
     loginPhone: body.phone,
+    email: body.email,
     passwordHash: await hashPassword(body.password),
   });
-  if (!user) throw conflict("This phone number is already registered");
+  // Lost a race with another sign-up for the same number or email.
+  if (!user) throw conflict("This phone number or email is already registered");
   res.status(201).json({ token: signToken(user), user: await publicUser(user) });
 });
 
@@ -245,6 +258,82 @@ router.post(
   },
 );
 
+/**
+ * "Forgot password": emails a 6-digit code to the account with this email. The answer is the
+ * same whether or not an account uses the email, so it can't be used to find accounts.
+ */
+router.post("/password/forgot", authLimiter, validateBody(forgotSchema), async (req, res) => {
+  if (!canSendMail()) {
+    throw new AppError(503, "Password reset by email isn't available yet. Contact support.", "mail_disabled");
+  }
+  const { email: address } = req.body as z.infer<typeof forgotSchema>;
+  const user = await usersRepo.findByEmail(address);
+  if (user) {
+    const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+    await passwordResetsRepo.replace({
+      userId: user.id,
+      codeHash: await hashPassword(code),
+      expiresAt: new Date(Date.now() + RESET_CODE_MINUTES * 60_000),
+    });
+    const first = user.name.split(" ")[0];
+    try {
+      await sendMail({
+        to: address,
+        subject: `Your password reset code: ${code}`,
+        text:
+          `Hi ${first},\n\nYour code to reset your password is ${code}.\n` +
+          `It works for ${RESET_CODE_MINUTES} minutes.\n\n` +
+          `If you didn't ask to reset your password, ignore this email: your password stays the same.`,
+        html:
+          `<p>Hi ${escapeHtml(first)},</p><p>Your code to reset your password is</p>` +
+          `<p style="font-size:28px;font-weight:700;letter-spacing:6px">${code}</p>` +
+          `<p>It works for ${RESET_CODE_MINUTES} minutes.</p>` +
+          `<p style="color:#666">If you didn't ask to reset your password, ignore this email: your password stays the same.</p>`,
+      });
+    } catch (error) {
+      req.log.error({ err: error }, "Couldn't send the password reset email");
+      throw new AppError(502, "Couldn't send the email. Please try again in a few minutes.", "mail_failed");
+    }
+  }
+  res.json({ message: "If an account uses that email, we've sent it a code." });
+});
+
+/**
+ * Sets a new password with the emailed code. Every device is signed out (PIN sign-in too);
+ * the response signs in this one.
+ */
+router.post("/password/reset", authLimiter, validateBody(resetSchema), async (req, res) => {
+  const { email: address, code, password: newPassword } = req.body as z.infer<typeof resetSchema>;
+  const invalid = () =>
+    res.status(400).json({ message: "This code is wrong or has expired", code: "invalid_reset_code" });
+
+  const user = await usersRepo.findByEmail(address);
+  const reset = user ? await passwordResetsRepo.findForUser(user.id) : null;
+  if (!user || !reset) return invalid();
+  if (reset.expiresAt.getTime() < Date.now() || reset.failedAttempts >= MAX_RESET_ATTEMPTS) {
+    await passwordResetsRepo.deleteForUser(user.id);
+    return invalid();
+  }
+  if (!(await verifyPassword(code, reset.codeHash))) {
+    const failures = await passwordResetsRepo.recordFailure(reset.id);
+    if (failures >= MAX_RESET_ATTEMPTS) {
+      await passwordResetsRepo.deleteForUser(user.id);
+      return res.status(400).json({
+        message: "Too many wrong codes. Ask for a new one.",
+        code: "reset_locked",
+      });
+    }
+    return invalid();
+  }
+
+  await passwordResetsRepo.deleteForUser(user.id);
+  const updated = await usersRepo.setPassword(user.id, await hashPassword(newPassword));
+  if (!updated) return invalid();
+  forgetAuthState(user.id);
+  void usersRepo.touchLogin(user.id);
+  res.json({ token: signToken(updated), user: await publicUser(updated) });
+});
+
 router.get("/me", requireAuth, async (req, res) => {
   const user = await usersRepo.findById(req.auth!.sub);
   if (!user) throw notFound("User");
@@ -284,3 +373,7 @@ router.post("/logout-all", requireAuth, async (req, res) => {
 });
 
 export default router;
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}

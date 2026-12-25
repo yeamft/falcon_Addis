@@ -504,6 +504,26 @@ export const devicePins = pgTable(
   (t) => [index("device_pins_user_idx").on(t.userId)],
 );
 
+/**
+ * "Forgot password" codes sent to the account's email. One live code per user: asking again
+ * replaces it. The code itself is only in the email; this keeps a bcrypt hash of it.
+ */
+export const passwordResets = pgTable(
+  "password_resets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    codeHash: text("code_hash").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    /** Wrong codes so far; the code stops working when this reaches the limit. */
+    failedAttempts: integer("failed_attempts").notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("password_resets_user_key").on(t.userId)],
+);
+
 export const trips = pgTable(
   "trips",
   {

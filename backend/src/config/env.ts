@@ -81,6 +81,19 @@ const schema = z.object({
   SUPABASE_STORAGE_BUCKET: z.string().trim().default("uploads"),
   /** Where uploaded images are stored. Use shared storage when running several instances. */
   UPLOAD_DIR: z.string().default("uploads"),
+  /**
+   * Outgoing email (password reset codes) over SMTP: Gmail with an app password, Brevo,
+   * Resend, Mailgun… Without SMTP_HOST, codes are printed to the server log instead (not in
+   * production, where "forgot password" answers 503 until this is set).
+   */
+  SMTP_HOST: z.string().trim().default(""),
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  /** "true" for port 465 (TLS from the start); 587 upgrades with STARTTLS. */
+  SMTP_SECURE: bool,
+  SMTP_USER: z.string().trim().default(""),
+  SMTP_PASS: z.string().default(""),
+  /** Sender, e.g. "የት? <no-reply@example.com>". Defaults to SMTP_USER. */
+  MAIL_FROM: z.string().trim().default(""),
   /** Public base URL of this API (e.g. https://api.example.com), used in image links. */
   PUBLIC_URL: z
     .string()

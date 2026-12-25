@@ -6,9 +6,10 @@ import { api, as } from "./helpers";
 let counter = 0;
 /** A fresh, valid number per test so tests don't collide. */
 const newPhone = () => `09${String(10_000_000 + ++counter * 7919).slice(-8)}`;
+const newEmail = () => `phone-user-${Date.now()}-${++counter}@example.com`;
 
 async function registerByPhone(phone = newPhone(), password = "secret-pass") {
-  const res = await api().post("/api/auth/phone/register").send({ name: "Abebe Kebede", phone, password });
+  const res = await api().post("/api/auth/phone/register").send({ name: "Abebe Kebede", phone, email: newEmail(), password });
   expect(res.status).toBe(201);
   return { phone, password, token: res.body.token as string, user: res.body.user };
 }
@@ -52,7 +53,7 @@ describe("phone sign-up and sign-in", () => {
     await registerByPhone("0933444555");
     const again = await api()
       .post("/api/auth/phone/register")
-      .send({ name: "Someone Else", phone: "933444555", password: "another-pass" });
+      .send({ name: "Someone Else", phone: "933444555", email: newEmail(), password: "another-pass" });
     expect(again.status).toBe(409);
   });
 
@@ -67,8 +68,21 @@ describe("phone sign-up and sign-in", () => {
 
   it("rejects bad numbers and short passwords", async () => {
     const post = (body: object) => api().post("/api/auth/phone/register").send(body);
-    expect((await post({ name: "Abebe", phone: "12345", password: "secret-pass" })).status).toBe(400);
-    expect((await post({ name: "Abebe", phone: newPhone(), password: "short" })).status).toBe(400);
+    expect((await post({ name: "Abebe", phone: "12345", email: newEmail(), password: "secret-pass" })).status).toBe(400);
+    expect((await post({ name: "Abebe", phone: newPhone(), email: newEmail(), password: "short" })).status).toBe(400);
+  });
+
+  it("needs an email (for password resets) that no other account uses", async () => {
+    const post = (body: object) => api().post("/api/auth/phone/register").send(body);
+    expect((await post({ name: "Abebe", phone: newPhone(), password: "secret-pass" })).status).toBe(400);
+    const taken = await post({
+      name: "Abebe",
+      phone: newPhone(),
+      email: "customer@addiscompass.et",
+      password: "secret-pass",
+    });
+    expect(taken.status).toBe(409);
+    expect(taken.body.message).toMatch(/email/i);
   });
 });
 

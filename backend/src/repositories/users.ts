@@ -16,12 +16,15 @@ export const usersRepo = {
     return row ? toUser(row) : null;
   },
 
-  /** A customer account that signs in with a phone number and password; null if the number is taken. */
-  async createWithPhone(input: { name: string; loginPhone: string; passwordHash: string }) {
+  /**
+   * A customer account that signs in with a phone number and password. Its email is for
+   * password resets. Null if the number or the email is already taken.
+   */
+  async createWithPhone(input: { name: string; loginPhone: string; email: string; passwordHash: string }) {
     const [row] = await db()
       .insert(users)
-      .values({ ...input, phone: input.loginPhone, role: "customer" })
-      .onConflictDoNothing({ target: users.loginPhone })
+      .values({ ...input, email: input.email.toLowerCase(), phone: input.loginPhone, role: "customer" })
+      .onConflictDoNothing()
       .returning();
     return row ? toUser(row) : null;
   },
@@ -88,6 +91,7 @@ export const usersRepo = {
     id: string,
     patch: {
       name?: string;
+      email?: string;
       neighborhood?: string | null;
       phone?: string | null;
       bio?: string | null;

@@ -1,5 +1,5 @@
 /**
- * Public product name. A placeholder codename is used while the app is in
- * development, so the real brand isn't exposed early. Change it here only.
+ * Public product name: Amharic for "Where?". Change it here only (and in
+ * public/manifest.webmanifest, which can't import it).
  */
-export const BRAND = "Falcon";
+export const BRAND = "የት?";

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
+import { QuickPinSettings } from "@/components/QuickPinSettings";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { ResponsiveLayout, WebPageShell, webCard } from "@/components/web/layout";
 import { useAppStore } from "@/hooks/use-app-store";
@@ -27,8 +28,11 @@ function SettingsPage() {
 
   const sections = (
     <>
+      {user && <QuickPinSettings userId={user.id} className={`${webCard} p-5`} />}
       <section className={`${webCard} p-5`}>
-        <p className="text-xs font-semibold uppercase text-[var(--web-muted)]">{t("accentColor")}</p>
+        <p className="text-xs font-semibold uppercase text-[var(--web-muted)]">
+          {t("accentColor")}
+        </p>
         <div className="mt-3 flex flex-wrap gap-2">
           {ACCENT_PALETTES.map((a: AccentPalette) => (
             <button
@@ -133,8 +137,16 @@ function SettingsPage() {
         <h1 className="font-display text-2xl font-bold">{t("settings")}</h1>
       </header>
       <div className="space-y-4 px-4 py-4">
+        {user && (
+          <QuickPinSettings
+            userId={user.id}
+            className="rounded-2xl bg-card p-4 ring-1 ring-border"
+          />
+        )}
         <section className="rounded-2xl bg-card p-4 ring-1 ring-border">
-          <p className="text-xs font-semibold uppercase text-muted-foreground">{t("accentColor")}</p>
+          <p className="text-xs font-semibold uppercase text-muted-foreground">
+            {t("accentColor")}
+          </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {ACCENT_PALETTES.map((a: AccentPalette) => (
               <button

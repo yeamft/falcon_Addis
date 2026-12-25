@@ -12,8 +12,8 @@
  */
 
 @theme inline {
-  --font-sans: 'Inter', system-ui, sans-serif;
-  --font-display: 'Sora', 'Inter', sans-serif;
+  --font-sans: 'Inter', 'Noto Sans Ethiopic', system-ui, sans-serif;
+  --font-display: 'Sora', 'Inter', 'Noto Sans Ethiopic', sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);

@@ -572,16 +572,21 @@ export function PortalAccessGate({
 }) {
   const { user } = useAppStore();
   const home = user ? dashboardPathFor(user.role) : null;
+  // Keeps the form up after sign-in until it has offered a PIN; then this page shows as usual.
+  const [signingIn, setSigningIn] = useState(false);
 
   // Signed out: show the sign-in form itself, with no intro card around it.
-  if (!user) {
+  if (!user || signingIn) {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-4 py-10 text-foreground">
         <div className="w-full max-w-md">
           {loginTo === "/admin-login" ? (
             <RoleLoginPanel portal="admin" variant="web" redirectTo="/admin" showHeader={false} />
           ) : (
-            <AuthForm />
+            <AuthForm
+              onAuthStart={() => setSigningIn(true)}
+              onSuccess={() => setSigningIn(false)}
+            />
           )}
         </div>
       </main>

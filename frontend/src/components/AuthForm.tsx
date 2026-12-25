@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Calendar,
@@ -44,12 +44,24 @@ type Stage =
  */
 export function AuthForm({
   onSuccess,
+  onAuthStart,
   footer,
-}: { onSuccess?: (user: AppUser) => void; footer?: ReactNode } = {}) {
-  const [stage, setStage] = useState<Stage>(() => {
+}: {
+  onSuccess?: (user: AppUser) => void;
+  /**
+   * Called when a sign-in starts here. A page that leaves once someone is signed in should
+   * wait after this, so the PIN step can show before it moves on.
+   */
+  onAuthStart?: () => void;
+  footer?: ReactNode;
+} = {}) {
+  // Null until mounted: the device's PIN is in localStorage, which the server render can't
+  // see. Reading it before paint avoids both a hydration mismatch and a flash of the form.
+  const [stage, setStage] = useState<Stage | null>(null);
+  useLayoutEffect(() => {
     const device = getDevicePin();
-    return device ? { kind: "unlock", device } : { kind: "form" };
-  });
+    setStage(device ? { kind: "unlock", device } : { kind: "form" });
+  }, []);
   const navigate = useNavigate();
 
   const finish = async (user: AppUser, created: boolean) => {
@@ -73,19 +85,17 @@ export function AuthForm({
 
   return (
     <div className="w-full rounded-3xl border border-border bg-card p-7 shadow-xl shadow-black/5 sm:p-8">
-      {stage.kind === "unlock" && (
+      {stage?.kind === "unlock" && (
         <UnlockWithPin
           device={stage.device}
+          onStart={onAuthStart}
           onUnlocked={(user) => void finish(user, false)}
           onUsePassword={() => setStage({ kind: "form" })}
         />
       )}
-      {stage.kind === "form" && <PasswordForm onSignedIn={signedIn} />}
-      {stage.kind === "set-pin" && (
-        <SetPin
-          user={stage.user}
-          onDone={() => void finish(stage.user, stage.created)}
-        />
+      {stage?.kind === "form" && <PasswordForm onStart={onAuthStart} onSignedIn={signedIn} />}
+      {stage?.kind === "set-pin" && (
+        <SetPin user={stage.user} onDone={() => void finish(stage.user, stage.created)} />
       )}
       {footer && <div className="mt-6 border-t border-border pt-5 text-center">{footer}</div>}
     </div>
@@ -98,10 +108,12 @@ export function AuthForm({
 
 function UnlockWithPin({
   device,
+  onStart,
   onUnlocked,
   onUsePassword,
 }: {
   device: DevicePin;
+  onStart?: () => void;
   onUnlocked: (user: AppUser) => void;
   onUsePassword: () => void;
 }) {
@@ -111,6 +123,7 @@ function UnlockWithPin({
   const [busy, setBusy] = useState(false);
 
   const submit = async (value: string) => {
+    onStart?.();
     setBusy(true);
     setError(null);
     try {
@@ -158,11 +171,7 @@ function UnlockWithPin({
         autoFocus
       />
       <p className="mt-3 min-h-5 text-sm text-red-600" role="alert">
-        {busy ? (
-          <Loader2 className="mx-auto h-4 w-4 animate-spin text-muted-foreground" />
-        ) : (
-          error
-        )}
+        {busy ? <Loader2 className="mx-auto h-4 w-4 animate-spin text-muted-foreground" /> : error}
       </p>
       <button
         type="button"
@@ -186,7 +195,13 @@ function UnlockWithPin({
 /* Phone or email with a password                                       */
 /* ------------------------------------------------------------------ */
 
-function PasswordForm({ onSignedIn }: { onSignedIn: (user: AppUser, created: boolean) => void }) {
+function PasswordForm({
+  onStart,
+  onSignedIn,
+}: {
+  onStart?: () => void;
+  onSignedIn: (user: AppUser, created: boolean) => void;
+}) {
   const { signInWithEmail, register, signInWithPhone, registerWithPhone } = useAppStore();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [method, setMethod] = useState<"phone" | "email">("phone");
@@ -200,6 +215,7 @@ function PasswordForm({ onSignedIn }: { onSignedIn: (user: AppUser, created: boo
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    onStart?.();
     setLoading(true);
     try {
       const user =
@@ -273,9 +289,7 @@ function PasswordForm({ onSignedIn }: { onSignedIn: (user: AppUser, created: boo
             onClick={() => setMethod(m.id)}
             className={cn(
               "flex h-9 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition",
-              method === m.id
-                ? "bg-card shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
+              method === m.id ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground",
             )}
           >
             <m.icon className="h-4 w-4" /> {m.label}

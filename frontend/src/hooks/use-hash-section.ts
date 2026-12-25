@@ -19,9 +19,10 @@ export function useHashSection(sections: readonly string[]) {
     return () => window.removeEventListener("hashchange", read);
   }, [key]);
 
+  // Drops any ?search too, so switching section closes what was open in the last one.
   const go = useCallback((href: string) => {
     setActive(href);
-    window.history.replaceState(null, "", href);
+    window.history.replaceState(null, "", window.location.pathname + href);
   }, []);
 
   return [active, go] as const;

@@ -36,6 +36,7 @@ import { cn } from "@/lib/utils";
 import { BRAND } from "@/lib/brand";
 import { LazyImage } from "@/components/ui/lazy-image";
 import { PlaceListSkeleton } from "@/components/skeletons";
+import { SignInToPlan } from "@/components/SignInToPlan";
 
 export const Route = createFileRoute("/trips/build")({
   component: BuildTripPage,
@@ -144,7 +145,12 @@ function BuildTripPage() {
         budget,
         costSettings: { adults: people, children: 0 },
       });
-      toast.success("Trip saved");
+      toast.success("Trip saved to your dashboard", {
+        action: {
+          label: "My trips",
+          onClick: () => void navigate({ to: "/dashboard", hash: "trips" }),
+        },
+      });
       void navigate({ to: "/trips/$id", params: { id } });
     } catch (error) {
       toast.error(
@@ -536,24 +542,15 @@ function BuildTripPage() {
         </div>
       )}
 
-      {user ? (
-        <button
-          type="button"
-          onClick={() => void save()}
-          disabled={saving || chosen.length === 0}
-          className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-base font-bold text-primary-foreground transition hover:brightness-110 disabled:opacity-50"
-        >
-          {chosen.length === 0 ? "Add a place to continue" : saving ? "Saving…" : "Save trip"}
-          {chosen.length > 0 && !saving && <ArrowRight className="h-5 w-5" />}
-        </button>
-      ) : (
-        <Link
-          to="/login"
-          className="mt-5 block w-full rounded-xl bg-primary py-3.5 text-center text-base font-bold text-primary-foreground"
-        >
-          Sign in to save this trip
-        </Link>
-      )}
+      <button
+        type="button"
+        onClick={() => void save()}
+        disabled={saving || chosen.length === 0}
+        className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-base font-bold text-primary-foreground transition hover:brightness-110 disabled:opacity-50"
+      >
+        {chosen.length === 0 ? "Add a place to continue" : saving ? "Saving…" : "Save trip"}
+        {chosen.length > 0 && !saving && <ArrowRight className="h-5 w-5" />}
+      </button>
     </aside>
   );
 
@@ -613,6 +610,28 @@ function BuildTripPage() {
       )}
     </AppShell>
   );
+
+  if (!user) {
+    // Trips are saved to an account (and listed in its dashboard), so planning needs one.
+    const gate = <SignInToPlan redirect="/trips/build" />;
+    return (
+      <ResponsiveLayout
+        web={
+          <WebPageShell
+            title="Plan your day"
+            breadcrumb={[{ label: "Trips", to: "/trips" }, { label: "Plan a day" }]}
+          >
+            <div className="mx-auto max-w-lg py-8">{gate}</div>
+          </WebPageShell>
+        }
+        mobile={
+          <AppShell>
+            <div className="px-4 pt-10 pb-6">{gate}</div>
+          </AppShell>
+        }
+      />
+    );
+  }
 
   return <ResponsiveLayout web={web} mobile={mobile} />;
 }

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import {
+  ArrowLeft,
   ArrowRight,
   Bell,
   Bookmark,
@@ -13,6 +14,7 @@ import {
   type LucideIcon,
   Map as MapIcon,
   MapPin,
+  Plus,
   Route as RouteIcon,
   Settings,
   Star,
@@ -25,6 +27,8 @@ import {
   type PortalNavItem,
 } from "@/components/portal/PortalDashboardShell";
 import { AccountPanel } from "@/components/portal/AccountPanel";
+import { TripActions } from "@/components/TripActions";
+import { TripStops, TripSummary } from "@/components/TripDetails";
 import { useAppStore } from "@/hooks/use-app-store";
 import { useHashSection } from "@/hooks/use-hash-section";
 import { dashboardPathFor } from "@/lib/dashboard-routes";
@@ -70,6 +74,9 @@ const QUICK_ACTIONS: {
 ];
 
 export const Route = createFileRoute("/dashboard")({
+  // ?trip=<id> opens that trip inside the My trips section.
+  validateSearch: (search: Record<string, unknown>): { trip?: string } =>
+    typeof search.trip === "string" ? { trip: search.trip } : {},
   component: UserDashboardPage,
   head: () => ({ meta: [{ title: `My dashboard — ${BRAND}` }] }),
 });
@@ -84,6 +91,7 @@ function formatDate(iso: string) {
 function UserDashboardPage() {
   const {
     user,
+    apiSynced,
     signOut,
     trips,
     savedPlaceIds,
@@ -95,7 +103,9 @@ function UserDashboardPage() {
     markNotificationRead,
   } = useAppStore();
   const { getById } = usePlacesCatalog();
-  const [activeSection, setActiveSection] = useHashSection(SECTIONS);
+  const { trip: openTripId } = Route.useSearch();
+  const [hashSection, setActiveSection] = useHashSection(SECTIONS);
+  const activeSection = openTripId ? "#trips" : hashSection;
 
   if (!user) {
     return (
@@ -240,17 +250,52 @@ function UserDashboardPage() {
 
   const tripsSection = (
     <section className={`${card} p-5`}>
-      <SectionHeader title={`My trips (${trips.length})`} />
+      <SectionHeader
+        title={`My trips (${trips.length})`}
+        action={
+          <Link
+            to="/trips/build"
+            className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition hover:brightness-110"
+          >
+            <Plus className="h-3.5 w-3.5" /> Plan a day
+          </Link>
+        }
+      />
       {sortedTrips.length === 0 ? (
         <Empty text="No trips yet" to="/trips/build" cta="Plan a day" />
       ) : (
         <ul className="mt-4 grid gap-3 md:grid-cols-2">
           {sortedTrips.map((trip) => (
             <li key={trip.id}>
-              <TripCard trip={trip} getById={getById} />
+              <TripCard trip={trip} getById={getById} withActions />
             </li>
           ))}
         </ul>
+      )}
+    </section>
+  );
+
+  const openTrip = trips.find((t) => t.id === openTripId);
+  const tripSection = (
+    <section className={`${card} p-5`}>
+      <button
+        type="button"
+        onClick={() => setActiveSection("#trips")}
+        className="inline-flex items-center gap-1.5 text-sm text-[var(--pc-text-2)] hover:text-[var(--pc-text)]"
+      >
+        <ArrowLeft className="h-4 w-4" /> Back to my trips
+      </button>
+      {openTrip ? (
+        <>
+          <h2 className="mt-4 text-xl font-semibold">{openTrip.title}</h2>
+          <TripSummary trip={openTrip} className="mt-1 mb-5 text-sm text-[var(--pc-text-2)]" />
+          {/* The site's card colour doesn't match the dashboard's dark theme. */}
+          <TripStops trip={openTrip} cardClassName="bg-transparent" />
+        </>
+      ) : (
+        <p className="mt-4 text-[var(--pc-text-3)]">
+          {apiSynced ? "Trip not found. It may have been deleted." : "Loading your trip…"}
+        </p>
       )}
     </section>
   );
@@ -401,7 +446,7 @@ function UserDashboardPage() {
 
   const sections: Record<string, ReactNode> = {
     "#home": home,
-    "#trips": tripsSection,
+    "#trips": openTripId ? tripSection : tripsSection,
     "#saved": savedSection,
     "#activity": activitySection,
     "#notifications": notificationsSection,
@@ -436,9 +481,12 @@ type Place = NonNullable<ReturnType<GetById>>;
 function TripCard({
   trip,
   getById,
+  withActions = false,
 }: {
   trip: ReturnType<typeof useAppStore>["trips"][number];
   getById: GetById;
+  /** Adds Open, Share, Duplicate and Delete under the card (the My trips section). */
+  withActions?: boolean;
 }) {
   const places = [...trip.stops]
     .sort((a, b) => a.order - b.order)
@@ -447,11 +495,15 @@ function TripCard({
   const cost = places.length > 0 ? estimateTrip(places, withCostDefaults(trip.costSettings)) : null;
   const first = places[0];
 
-  return (
+  const summary = (
     <Link
-      to="/trips/$id"
-      params={{ id: trip.id }}
-      className="mt-4 flex gap-4 rounded-xl border border-[var(--pc-border-soft)] p-3 transition hover:border-primary/40"
+      to="/dashboard"
+      search={{ trip: trip.id }}
+      className={
+        withActions
+          ? "flex gap-4 p-3"
+          : "mt-4 flex gap-4 rounded-xl border border-[var(--pc-border-soft)] p-3 transition hover:border-primary/40"
+      }
     >
       {first ? (
         <LazyImage
@@ -481,6 +533,29 @@ function TripCard({
         </div>
       </div>
     </Link>
+  );
+  if (!withActions) return summary;
+
+  const button =
+    "inline-flex items-center gap-1 rounded-lg border border-[var(--pc-border)] px-2.5 py-1.5 text-xs font-semibold transition hover:border-primary/40 hover:text-primary";
+  return (
+    <div className="mt-4 rounded-xl border border-[var(--pc-border-soft)] transition hover:border-primary/40">
+      {summary}
+      <div className="flex flex-wrap items-center gap-2 border-t border-[var(--pc-border-soft)] px-3 py-2.5">
+        <Link
+          to="/dashboard"
+          search={{ trip: trip.id }}
+          className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground transition hover:brightness-110"
+        >
+          Open <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+        <TripActions
+          trip={trip}
+          buttonClassName={button}
+          deleteClassName="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-500/10"
+        />
+      </div>
+    </div>
   );
 }
 

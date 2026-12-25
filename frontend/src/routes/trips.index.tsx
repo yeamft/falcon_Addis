@@ -1,32 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import {
-  ArrowRight,
-  Clock,
-  Copy,
-  MapPin,
-  Plus,
-  Route as RouteIcon,
-  Share2,
-  Trash2,
-} from "lucide-react";
+import { ArrowRight, Clock, MapPin, Plus, Route as RouteIcon } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { ResponsiveLayout, WebPageShell, WebSectionHeader } from "@/components/web/layout";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { SignInToPlan } from "@/components/SignInToPlan";
+import { TripActions } from "@/components/TripActions";
 import { useAppStore } from "@/hooks/use-app-store";
 import { usePlacesCatalog } from "@/lib/places-catalog";
 import { formatRange } from "@/lib/pricing";
-import { shareWhatsApp } from "@/lib/share";
 import { estimateTrip, withCostDefaults } from "@/lib/trip-cost";
 import { tripTemplates } from "@/lib/trip-templates";
 import type { Destination } from "@/lib/mock-data";
@@ -39,7 +20,7 @@ export const Route = createFileRoute("/trips/")({
 });
 
 function TripsIndexPage() {
-  const { trips, createTrip, createTripFromTemplate, deleteTrip } = useAppStore();
+  const { user, trips, createTripFromTemplate } = useAppStore();
   const { getById } = usePlacesCatalog();
   const navigate = useNavigate();
 
@@ -53,6 +34,11 @@ function TripsIndexPage() {
   };
 
   const applyTemplate = async (id: string, title: string, placeIds: string[]) => {
+    if (!user) {
+      toast.info("Sign in to plan a trip");
+      void navigate({ to: "/login", search: { redirect: "/trips" } });
+      return;
+    }
     try {
       const tripId = await createTripFromTemplate(id, title, placeIds);
       toast.success(`“${title}” added to your trips`);
@@ -62,28 +48,6 @@ function TripsIndexPage() {
         `Couldn't add “${title}”: ${error instanceof Error ? error.message : "Please try again"}`,
       );
     }
-  };
-
-  const duplicate = async (trip: Trip) => {
-    try {
-      await createTrip({
-        title: `${trip.title} (copy)`.slice(0, 120),
-        templateId: trip.templateId,
-        budget: trip.budget,
-        costSettings: trip.costSettings,
-        stops: trip.stops,
-      });
-      toast.success("Trip duplicated");
-    } catch (error) {
-      toast.error(
-        `Couldn't duplicate the trip: ${error instanceof Error ? error.message : "Please try again"}`,
-      );
-    }
-  };
-
-  const share = (trip: Trip) => {
-    shareWhatsApp(trip.title, `${window.location.origin}/trips/${trip.id}`);
-    toast.success("Opening WhatsApp");
   };
 
   const sortedStops = (trip: Trip) => [...trip.stops].sort((a, b) => a.order - b.order);
@@ -122,21 +86,11 @@ function TripsIndexPage() {
           <Link to="/trips/$id" params={{ id: trip.id }} className="web-btn-primary !py-2 !text-xs">
             Open <ArrowRight className="h-3.5 w-3.5" />
           </Link>
-          <button
-            type="button"
-            onClick={() => share(trip)}
-            className="web-btn-secondary !py-2 !text-xs"
-          >
-            <Share2 className="h-3.5 w-3.5" /> Share
-          </button>
-          <button
-            type="button"
-            onClick={() => duplicate(trip)}
-            className="web-btn-secondary !py-2 !text-xs"
-          >
-            <Copy className="h-3.5 w-3.5" /> Duplicate
-          </button>
-          <DeleteTripButton title={trip.title} onConfirm={() => deleteTrip(trip.id)} />
+          <TripActions
+            trip={trip}
+            buttonClassName="web-btn-secondary !py-2 !text-xs"
+            deleteClassName="web-btn-ghost !text-xs !text-red-700"
+          />
         </div>
       </article>
     );
@@ -185,11 +139,13 @@ function TripsIndexPage() {
           className="web-btn-primary mt-auto w-full !py-2.5 !text-sm"
           style={{ marginTop: "1.25rem" }}
         >
-          Use this plan
+          {user ? "Use this plan" : "Sign in to use this plan"}
         </button>
       </article>
     );
   });
+
+  const signedOut = <SignInToPlan redirect="/trips" title="Sign in to see your trips" />;
 
   const emptyTrips = (
     <div className="web-card flex flex-col items-center gap-3 p-10 text-center">
@@ -213,7 +169,9 @@ function TripsIndexPage() {
     >
       <section>
         <WebSectionHeader title="My trips" />
-        {trips.length === 0 ? (
+        {!user ? (
+          signedOut
+        ) : trips.length === 0 ? (
           emptyTrips
         ) : (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{tripCards}</div>
@@ -242,7 +200,7 @@ function TripsIndexPage() {
       </header>
       <section className="mt-6 space-y-3 px-4">
         <h2 className="font-display text-lg font-bold">My trips</h2>
-        {trips.length === 0 ? emptyTrips : tripCards}
+        {!user ? signedOut : trips.length === 0 ? emptyTrips : tripCards}
       </section>
       <section className="mt-8 space-y-3 px-4 pb-8">
         <h2 className="font-display text-lg font-bold">Ready-made plans</h2>
@@ -252,32 +210,4 @@ function TripsIndexPage() {
   );
 
   return <ResponsiveLayout web={web} mobile={mobile} />;
-}
-
-function DeleteTripButton({ title, onConfirm }: { title: string; onConfirm: () => void }) {
-  return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>
-        <button
-          type="button"
-          aria-label={`Delete ${title}`}
-          className="web-btn-ghost ml-auto !text-xs !text-red-700"
-        >
-          <Trash2 className="h-3.5 w-3.5" /> Delete
-        </button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete “{title}”?</AlertDialogTitle>
-          <AlertDialogDescription>This trip and its stops will be removed.</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Keep it</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm} className="bg-red-600 text-white hover:bg-red-700">
-            Delete trip
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
 }

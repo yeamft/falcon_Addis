@@ -7,6 +7,7 @@ import {
   EyeOff,
   Loader2,
   Mail,
+  Pencil,
   Phone,
   ShieldCheck,
   Store,
@@ -32,15 +33,18 @@ function isGuessablePin(pin: string) {
 
 const message = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 
+type LoginMethod = "phone" | "email";
+
 type Stage =
   | { kind: "unlock"; device: DevicePin }
-  | { kind: "form" }
+  /** `edit` is the field to start in, when it was opened from the PIN screen to change it. */
+  | { kind: "form"; edit?: LoginMethod }
   | { kind: "set-pin"; user: AppUser; created: boolean };
 
 /**
- * One sign-in for every account. Travelers sign up with a phone number (or email); a device
- * that set a PIN signs in with just the PIN. The server returns the account's role, and the
- * user is sent to that role's dashboard (unless onSuccess is given).
+ * One sign-in for every account. Travelers sign up with an email and a phone number, then sign
+ * in with either; a device that set a PIN signs in with just the PIN. The server returns the
+ * account's role, and the user is sent to that role's dashboard (unless onSuccess is given).
  */
 export function AuthForm({
   onSuccess,
@@ -77,6 +81,11 @@ export function AuthForm({
     else await navigate({ to: target });
   };
 
+  const backToPin = () => {
+    const device = getDevicePin();
+    if (device) setStage({ kind: "unlock", device });
+  };
+
   /** After a password sign-in, offer a PIN unless this device already has one for the user. */
   const signedIn = (user: AppUser, created: boolean) => {
     if (getDevicePin()?.userId === user.id) void finish(user, created);
@@ -91,9 +100,17 @@ export function AuthForm({
           onStart={onAuthStart}
           onUnlocked={(user) => void finish(user, false)}
           onUsePassword={() => setStage({ kind: "form" })}
+          onEditLogin={(edit) => setStage({ kind: "form", edit })}
         />
       )}
-      {stage?.kind === "form" && <PasswordForm onStart={onAuthStart} onSignedIn={signedIn} />}
+      {stage?.kind === "form" && (
+        <PasswordForm
+          edit={stage.edit}
+          onStart={onAuthStart}
+          onSignedIn={signedIn}
+          onUsePin={getDevicePin() ? backToPin : undefined}
+        />
+      )}
       {stage?.kind === "set-pin" && (
         <SetPin user={stage.user} onDone={() => void finish(stage.user, stage.created)} />
       )}
@@ -111,11 +128,14 @@ function UnlockWithPin({
   onStart,
   onUnlocked,
   onUsePassword,
+  onEditLogin,
 }: {
   device: DevicePin;
   onStart?: () => void;
   onUnlocked: (user: AppUser) => void;
   onUsePassword: () => void;
+  /** Sign in with another number (or email); the PIN only works for this account. */
+  onEditLogin: (method: LoginMethod) => void;
 }) {
   const { unlockWithPin } = useAppStore();
   const [pin, setPin] = useState("");
@@ -150,13 +170,26 @@ function UnlockWithPin({
   };
 
   const first = device.name.split(" ")[0];
+  const method: LoginMethod = device.hint?.includes("@") ? "email" : "phone";
   return (
     <div className="flex flex-col items-center text-center">
       <span className="grid h-14 w-14 place-items-center rounded-full bg-primary text-xl font-bold text-primary-foreground">
         {first.charAt(0).toUpperCase()}
       </span>
       <h1 className="mt-4 font-display text-2xl font-bold tracking-tight">Welcome back, {first}</h1>
-      {device.hint && <p className="mt-1 text-sm text-muted-foreground">{device.hint}</p>}
+      {device.hint && (
+        <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
+          {device.hint}
+          <button
+            type="button"
+            onClick={() => onEditLogin(method)}
+            aria-label={method === "phone" ? "Edit phone number" : "Edit email"}
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-semibold text-primary hover:bg-primary/10"
+          >
+            <Pencil className="h-3.5 w-3.5" /> Edit
+          </button>
+        </p>
+      )}
       <p className="mt-6 mb-3 text-sm font-medium">Enter your {PIN_LENGTH}-digit PIN</p>
       <PinInput
         label="PIN"
@@ -196,15 +229,20 @@ function UnlockWithPin({
 /* ------------------------------------------------------------------ */
 
 function PasswordForm({
+  edit,
   onStart,
   onSignedIn,
+  onUsePin,
 }: {
+  edit?: LoginMethod;
   onStart?: () => void;
   onSignedIn: (user: AppUser, created: boolean) => void;
+  /** Goes back to the PIN screen; missing when this device has no PIN. */
+  onUsePin?: () => void;
 }) {
   const { signInWithEmail, register, signInWithPhone, registerWithPhone } = useAppStore();
   const [mode, setMode] = useState<"login" | "register">("login");
-  const [method, setMethod] = useState<"phone" | "email">("phone");
+  const [method, setMethod] = useState<LoginMethod>(edit ?? "phone");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -213,20 +251,21 @@ function PasswordForm({
   const [loading, setLoading] = useState(false);
   const signingIn = mode === "login";
 
+  const signIn = () =>
+    method === "phone" ? signInWithPhone(phone, password) : signInWithEmail(email, password);
+
+  /** The phone can be left out: only Ethiopian mobiles are accepted, and visitors may not have one. */
+  const createAccount = () =>
+    phone.trim()
+      ? registerWithPhone(name, phone, email, password)
+      : register(name, email, password);
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     onStart?.();
     setLoading(true);
     try {
-      const user =
-        method === "phone"
-          ? signingIn
-            ? await signInWithPhone(phone, password)
-            : await registerWithPhone(name, phone, password)
-          : signingIn
-            ? await signInWithEmail(email, password)
-            : await register(name, email, password);
-      onSignedIn(user, !signingIn);
+      onSignedIn(await (signingIn ? signIn() : createAccount()), !signingIn);
     } catch (err) {
       toast.error(message(err, "Sign in failed. Please try again."));
     } finally {
@@ -270,32 +309,36 @@ function PasswordForm({
         </h1>
       </div>
 
-      <div
-        role="tablist"
-        aria-label="Sign in with"
-        className="mt-6 grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1"
-      >
-        {(
-          [
-            { id: "phone", label: "Phone", icon: Phone },
-            { id: "email", label: "Email", icon: Mail },
-          ] as const
-        ).map((m) => (
-          <button
-            key={m.id}
-            type="button"
-            role="tab"
-            aria-selected={method === m.id}
-            onClick={() => setMethod(m.id)}
-            className={cn(
-              "flex h-9 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition",
-              method === m.id ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <m.icon className="h-4 w-4" /> {m.label}
-          </button>
-        ))}
-      </div>
+      {signingIn && (
+        <div
+          role="tablist"
+          aria-label="Sign in with"
+          className="mt-6 grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1"
+        >
+          {(
+            [
+              { id: "phone", label: "Phone", icon: Phone },
+              { id: "email", label: "Email", icon: Mail },
+            ] as const
+          ).map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              role="tab"
+              aria-selected={method === m.id}
+              onClick={() => setMethod(m.id)}
+              className={cn(
+                "flex h-9 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition",
+                method === m.id
+                  ? "bg-card shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <m.icon className="h-4 w-4" /> {m.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       <form onSubmit={submit} className="mt-5 space-y-4">
         {!signingIn && (
@@ -314,24 +357,7 @@ function PasswordForm({
             />
           </div>
         )}
-        {method === "phone" ? (
-          <div>
-            <label htmlFor="auth-phone" className="mb-1.5 block text-sm font-medium">
-              Phone number
-            </label>
-            <input
-              id="auth-phone"
-              type="tel"
-              inputMode="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              required
-              autoComplete="tel"
-              placeholder="0911 234 567"
-              className={inputClass}
-            />
-          </div>
-        ) : (
+        {(!signingIn || method === "email") && (
           <div>
             <label htmlFor="auth-email" className="mb-1.5 block text-sm font-medium">
               Email
@@ -342,9 +368,35 @@ function PasswordForm({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
+              autoFocus={edit === "email"}
               autoComplete="email"
               className={inputClass}
             />
+          </div>
+        )}
+        {(!signingIn || method === "phone") && (
+          <div>
+            <label htmlFor="auth-phone" className="mb-1.5 block text-sm font-medium">
+              Phone number
+            </label>
+            <input
+              id="auth-phone"
+              type="tel"
+              inputMode="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              required={signingIn}
+              autoFocus={edit === "phone"}
+              autoComplete="tel"
+              placeholder="0911 234 567"
+              aria-describedby={signingIn ? undefined : "auth-phone-hint"}
+              className={inputClass}
+            />
+            {!signingIn && (
+              <p id="auth-phone-hint" className="mt-1.5 text-xs text-muted-foreground">
+                No Ethiopian number? Leave this blank and sign in with your email.
+              </p>
+            )}
           </div>
         )}
         <div>
@@ -397,6 +449,15 @@ function PasswordForm({
           {signingIn ? "Create an account" : "Sign in"}
         </button>
       </p>
+      {signingIn && onUsePin && (
+        <button
+          type="button"
+          onClick={onUsePin}
+          className="mt-2 w-full text-center text-sm text-muted-foreground hover:text-foreground"
+        >
+          Use your PIN instead
+        </button>
+      )}
     </>
   );
 }

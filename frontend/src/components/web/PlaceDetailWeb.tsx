@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { PlaceDetailExtras } from "@/components/place/PlaceDetailExtras";
 import { PhotoCredit } from "@/components/place/PhotoCredit";
@@ -18,8 +19,17 @@ import { useI18n } from "@/i18n/context";
 import { LazyImage } from "@/components/ui/lazy-image";
 
 export function PlaceDetailWeb({ d }: { d: Destination }) {
-  const { savedPlaceIds, trips, toggleSave, markVisited, checkIn, addStopToTrip, createTrip } =
-    useAppStore();
+  const {
+    user,
+    savedPlaceIds,
+    trips,
+    toggleSave,
+    markVisited,
+    checkIn,
+    addStopToTrip,
+    createTrip,
+  } = useAppStore();
+  const navigate = useNavigate();
   const { t } = useI18n();
   const { reviews, rating, reviewCount, refetch } = usePlaceReviews(d);
   const details = useMemo(() => curatedDetails(d), [d]);
@@ -80,6 +90,11 @@ export function PlaceDetailWeb({ d }: { d: Destination }) {
         toast.success("Checked in!");
       }}
       onAddToTrip={async () => {
+        if (!user) {
+          toast.info("Sign in to plan a trip");
+          void navigate({ to: "/login", search: { redirect: `/places/${d.id}` } });
+          return;
+        }
         const tripId = trips[0]?.id;
         try {
           if (tripId) await addStopToTrip(tripId, d.id);

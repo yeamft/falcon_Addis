@@ -108,6 +108,7 @@ function PlaceDetail() {
 function PlaceDetailMobile({ d }: { d: Destination }) {
   const navigate = useNavigate();
   const {
+    user,
     savedPlaceIds,
     trips,
     toggleSave,
@@ -141,6 +142,11 @@ function PlaceDetailMobile({ d }: { d: Destination }) {
     else void navigate({ to: "/places" });
   };
   const addToTrip = async () => {
+    if (!user) {
+      toast.info("Sign in to plan a trip");
+      void navigate({ to: "/login", search: { redirect: `/places/${d.id}` } });
+      return;
+    }
     const tripId = trips[0]?.id;
     try {
       if (tripId) await addStopToTrip(tripId, d.id);

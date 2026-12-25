@@ -495,10 +495,10 @@ export const apiClient = {
     return data;
   },
 
-  registerWithPhone: async (name: string, phone: string, password: string) => {
+  registerWithPhone: async (name: string, phone: string, email: string, password: string) => {
     const data = await request<{ token: string; user: ApiUser }>("/auth/phone/register", {
       method: "POST",
-      body: JSON.stringify({ name, phone, password }),
+      body: JSON.stringify({ name, phone, email, password }),
     });
     setApiToken(data.token);
     return data;

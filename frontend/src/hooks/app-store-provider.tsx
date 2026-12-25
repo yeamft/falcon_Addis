@@ -227,7 +227,12 @@ export type Store = AppState & {
   signInWithRole: (email: string, password: string, role: UserRole) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<AppUser>;
   signInWithPhone: (phone: string, password: string) => Promise<AppUser>;
-  registerWithPhone: (name: string, phone: string, password: string) => Promise<AppUser>;
+  registerWithPhone: (
+    name: string,
+    phone: string,
+    email: string,
+    password: string,
+  ) => Promise<AppUser>;
   /** Signs in on a device that set a PIN. */
   unlockWithPin: (pin: string) => Promise<AppUser>;
   /** Keeps this device's PIN, so the user can unlock again with it. */
@@ -283,6 +288,38 @@ function withLocalTripFields(serverTrips: Trip[], localTrips: Trip[]): Trip[] {
   });
 }
 
+/** Ids of device trips uploaded or uploading, so overlapping syncs don't save one twice. */
+const tripsBeingMoved = new Set<string>();
+
+/**
+ * Trips planned before trips needed a sign-in were kept only on this device (their ids start
+ * with "trip-"). Save them to the account that just signed in, so they show in its dashboard.
+ * A trip that fails to upload stays on the device and is tried again on the next sync.
+ */
+async function moveDeviceTripsToAccount(localTrips: Trip[], serverTrips: Trip[]) {
+  const onServer = new Set(serverTrips.map((t) => t.id));
+  const deviceTrips = localTrips.filter(
+    (t) => t.id.startsWith("trip-") && !onServer.has(t.id) && !tripsBeingMoved.has(t.id),
+  );
+  const moved: Trip[] = [];
+  const failed: Trip[] = [];
+  for (const trip of deviceTrips) {
+    tripsBeingMoved.add(trip.id);
+    try {
+      const { trip: created } = await apiClient.createTrip({
+        ...tripToApiInput(trip),
+        title: trip.title,
+      });
+      moved.push(apiTripToTrip(created));
+    } catch (error) {
+      console.warn("Couldn't move a trip from this device to the account", error);
+      failed.push(trip);
+      tripsBeingMoved.delete(trip.id);
+    }
+  }
+  return { moved, failed };
+}
+
 export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [apiSynced, setApiSynced] = useState(false);
   // Start from the same defaults the server rendered, so hydration matches; saved state
@@ -318,13 +355,19 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       const user = apiUserToAppUser(me.user);
       let mappedBounties: BountyTask[] | undefined;
       let serverTrips: Trip[] | undefined;
+      let movedTrips: Trip[] = [];
       try {
         mappedBounties = (await apiClient.getBounties()).bounties.map((b) => mapApiBounty(b));
       } catch {
         mappedBounties = undefined;
       }
+      let unsavedTrips: Trip[] = [];
       try {
         serverTrips = (await apiClient.getTrips()).trips.map(apiTripToTrip);
+        ({ moved: movedTrips, failed: unsavedTrips } = await moveDeviceTripsToAccount(
+          readState().trips,
+          serverTrips,
+        ));
       } catch {
         serverTrips = undefined;
       }
@@ -359,7 +402,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         ...s,
         user,
         bounties: mappedBounties ?? s.bounties,
-        trips: serverTrips ? withLocalTripFields(serverTrips, s.trips) : s.trips,
+        trips: serverTrips
+          ? [...movedTrips, ...withLocalTripFields(serverTrips, s.trips), ...unsavedTrips]
+          : s.trips,
         savedPlaceIds: activity?.savedPlaceIds ?? s.savedPlaceIds,
         recentPlaceIds: activity?.recentPlaceIds ?? s.recentPlaceIds,
         reviews: activity
@@ -446,8 +491,12 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       finishSignIn((await apiClient.login(email, password)).user);
     const signInWithPhone = async (phone: string, password: string) =>
       finishSignIn((await apiClient.loginWithPhone(phone, password)).user);
-    const registerWithPhone = async (name: string, phone: string, password: string) =>
-      finishSignIn((await apiClient.registerWithPhone(name, phone, password)).user);
+    const registerWithPhone = async (
+      name: string,
+      phone: string,
+      email: string,
+      password: string,
+    ) => finishSignIn((await apiClient.registerWithPhone(name, phone, email, password)).user);
     const unlockWithPin = async (pin: string) =>
       finishSignIn((await apiClient.unlockWithPin(pin)).user);
     const signInWithTelegram = async (initData: string) => {
@@ -598,8 +647,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       update((s) => ({ ...s, trips: s.trips.map((t) => (t.id === id ? trip : t)) }));
 
     /**
-     * Signed in, the server owns trips: a failed save throws instead of keeping a copy on
-     * this device that the next sync would drop. Signed out, trips live on this device.
+     * Trips belong to an account, so they show in its dashboard on every device: planning
+     * needs a sign-in, and a failed save throws instead of keeping a copy on this device.
      */
     const createTrip = async (trip: Omit<Trip, "id" | "createdAt" | "updatedAt">) => {
       if (getApiToken()) {
@@ -611,13 +660,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         update((s) => ({ ...s, trips: [mapped, ...s.trips.filter((t) => t.id !== mapped.id)] }));
         return mapped.id;
       }
-      const id = `trip-${Date.now()}`;
-      const now = new Date().toISOString();
-      update((s) => ({
-        ...s,
-        trips: [{ ...trip, id, createdAt: now, updatedAt: now }, ...s.trips],
-      }));
-      return id;
+      throw new Error("Sign in to plan a trip");
     };
     /** Applies the change at once and rolls it back if the server refuses it. */
     const updateTrip = async (id: string, patch: Partial<Trip>) => {

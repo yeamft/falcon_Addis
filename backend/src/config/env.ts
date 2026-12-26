@@ -94,6 +94,15 @@ const schema = z.object({
   SMTP_PASS: z.string().default(""),
   /** Sender, e.g. "የት? <no-reply@example.com>". Defaults to SMTP_USER. */
   MAIL_FROM: z.string().trim().default(""),
+  /**
+   * Web push (notifications on people's devices). Create the pair once with
+   * `npx web-push generate-vapid-keys` and keep it: new keys end every existing subscription.
+   * Without both keys push is off; notifications still show inside the app.
+   */
+  VAPID_PUBLIC_KEY: z.string().trim().default(""),
+  VAPID_PRIVATE_KEY: z.string().trim().default(""),
+  /** Contact for push services: "mailto:…" or an https URL. Defaults to APP_URL or PUBLIC_URL. */
+  VAPID_SUBJECT: z.string().trim().default(""),
   /** Public base URL of this API (e.g. https://api.example.com), used in image links. */
   PUBLIC_URL: z
     .string()

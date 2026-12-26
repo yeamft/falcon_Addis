@@ -82,3 +82,17 @@ Existing endpoints keep their response shapes. New ones:
 - `POST /api/organizations/:id/members`, `PATCH|DELETE /api/organizations/:id/members/:userId`
 - `POST /api/admin/organizations/:id/suspend|unsuspend`
 - `POST /api/auth/logout-all`, `GET /api/ready`
+
+## Event reminders
+
+People who saved an event get one notification about 3 hours before it starts, or at 20:00 the
+evening before if that would be in the night (`src/lib/event-reminders.ts`). It shows in the app,
+and on their devices when push is on.
+
+## Push notifications
+
+Everything written to `notifications` is also sent to the user's subscribed browsers within a few
+seconds (`src/lib/push.ts`). Set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` to turn
+it on; create the keys once with `npx web-push generate-vapid-keys`. Keep them: new keys end every
+existing subscription. People turn it on per device under Settings or Account. iPhones and iPads
+only allow it after the site is added to the Home Screen.

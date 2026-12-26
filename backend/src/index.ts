@@ -3,6 +3,8 @@ import { startBot, stopBot } from "./bot";
 import { assertProductionConfig, env } from "./config/env";
 import { closeDatabase, connectDatabase, runMigrations } from "./db/client";
 import { seedDemoData } from "./db/seed";
+import { startEventReminders, stopEventReminders } from "./lib/event-reminders";
+import { startPushDelivery, stopPushDelivery } from "./lib/push";
 import { seedCatalog } from "./db/seed-catalog";
 import { seedCuratedPlaces } from "./db/seed-curated";
 import { seedOverturePlaces } from "./db/seed-overture";
@@ -59,6 +61,9 @@ const server = createApp().listen(env.port, () => {
 // The Telegram bot runs in this process when configured (it shares the database).
 startBot().catch((err) => logger.error({ err: (err as Error).message }, "Telegram bot didn't start"));
 
+startEventReminders();
+startPushDelivery();
+
 // Slightly longer than typical load-balancer idle timeouts, so they close first.
 server.keepAliveTimeout = 65_000;
 server.headersTimeout = 66_000;
@@ -72,6 +77,8 @@ async function shutdown(signal: string) {
   force.unref();
   server.close(async () => {
     await stopBot();
+    await stopEventReminders();
+    await stopPushDelivery();
     await closeDatabase();
     logger.info("Shutdown complete");
     process.exit(0);

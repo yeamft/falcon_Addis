@@ -459,9 +459,11 @@ export const savedPlaces = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     /** No foreign key: the frontend catalog includes places not stored here yet. */
     placeId: text("place_id").notNull(),
+    /** For events: the start time the user was reminded of. A new date gets a new reminder. */
+    remindedFor: timestamp("reminded_for", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [primaryKey({ columns: [t.userId, t.placeId] })],
+  (t) => [primaryKey({ columns: [t.userId, t.placeId] }), index("saved_places_place_idx").on(t.placeId)],
 );
 
 export const checkIns = pgTable(
@@ -582,13 +584,38 @@ export const notifications = pgTable(
     /** Optional in-app path to open, e.g. "/places/tomoca". */
     link: text("link"),
     readAt: timestamp("read_at", { withTimezone: true }),
+    /** When it was picked up for push delivery to the user's devices (see lib/push.ts). */
+    pushedAt: timestamp("pushed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index("notifications_user_idx").on(t.userId, t.createdAt),
+    index("notifications_unpushed_idx")
+      .on(t.createdAt)
+      .where(sql`${t.pushedAt} is null`),
     index("notifications_unread_idx")
       .on(t.userId)
       .where(sql`${t.readAt} is null`),
+  ],
+);
+
+/** Browsers that receive a user's notifications as push messages. One row per browser. */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** The push service's address for this browser. */
+    endpoint: text("endpoint").notNull(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("push_subscriptions_endpoint_key").on(t.endpoint),
+    index("push_subscriptions_user_idx").on(t.userId),
   ],
 );
 

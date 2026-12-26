@@ -4,6 +4,7 @@ export { passwordResetsRepo } from "./password-resets";
 export { listingsRepo, type ListingMetric } from "./listings";
 export { bountiesRepo, reportsRepo } from "./moderation";
 export { notificationsRepo, type NotificationInput } from "./notifications";
+export { pushSubscriptionsRepo, type PushSubscriptionInput } from "./push-subscriptions";
 export { MEMBER_ROLE_RANK, organizationsRepo, slugify } from "./organizations";
 export { placesRepo, type PlaceFilters } from "./places";
 export { pricesRepo, type PlacePriceInput, type PriceProvenance } from "./prices";

@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNull, lt, or } from "drizzle-orm";
+import { and, count, desc, eq, gt, inArray, isNull, lt, or } from "drizzle-orm";
 import { db, type DbOrTx } from "../db/client";
 import { notifications } from "../db/schema";
 import { type Cursor, toPage } from "../lib/pagination";
@@ -37,6 +37,25 @@ export const notificationsRepo = {
       .orderBy(desc(notifications.createdAt), desc(notifications.id))
       .limit(limit + 1);
     return toPage(rows, limit, toNotification);
+  },
+
+  /**
+   * Takes notifications waiting for push delivery, marking them so no other API instance sends
+   * them too. Read ones and ones older than `since` are left out: late news isn't worth a buzz.
+   */
+  async claimForPush(since: Date, limit = 100) {
+    const waiting = db()
+      .select({ id: notifications.id })
+      .from(notifications)
+      .where(and(isNull(notifications.pushedAt), isNull(notifications.readAt), gt(notifications.createdAt, since)))
+      .orderBy(notifications.createdAt)
+      .limit(limit)
+      .for("update", { skipLocked: true });
+    return db()
+      .update(notifications)
+      .set({ pushedAt: new Date() })
+      .where(inArray(notifications.id, waiting))
+      .returning();
   },
 
   async unreadCount(userId: string) {

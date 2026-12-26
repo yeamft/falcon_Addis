@@ -1,12 +1,14 @@
 import { Router } from "express";
 import { z } from "zod";
 import { AppError, conflict, notFound } from "../lib/errors";
+import { env } from "../config/env";
 import { decodeCursor, pageQuerySchema } from "../lib/pagination";
+import { isPushEndpoint, pushEnabled } from "../lib/push";
 import { verifyPassword } from "../lib/password";
 import { forgetAuthState, requireAuth } from "../middleware/auth";
 import { authLimiter, writeLimiter } from "../middleware/rate-limit";
 import { parseQuery, validateBody } from "../middleware/validate";
-import { activityRepo, notificationsRepo, usersRepo } from "../repositories";
+import { activityRepo, notificationsRepo, pushSubscriptionsRepo, usersRepo } from "../repositories";
 import { toPublicUser } from "../repositories/mappers";
 
 const router = Router();
@@ -47,6 +49,15 @@ const profileSchema = z
 /** Password accounts confirm with their password; Telegram-only accounts have none. */
 const deleteAccountSchema = z.object({ password: z.string().min(1).max(128).optional() });
 const uuid = z.string().uuid();
+const endpoint = z.string().max(1000).refine(isPushEndpoint, "Not a known push service");
+const pushSubscriptionSchema = z.object({
+  endpoint,
+  keys: z.object({
+    // An uncompressed P-256 point (65 bytes) and a 16-byte secret, base64url.
+    p256dh: z.string().regex(/^[A-Za-z0-9_-]{87}=?$/),
+    auth: z.string().regex(/^[A-Za-z0-9_-]{22}={0,2}$/),
+  }),
+});
 
 router.use(requireAuth);
 
@@ -157,6 +168,25 @@ router.post("/notifications/:id/read", async (req, res) => {
 router.delete("/notifications/:id", async (req, res) => {
   const id = uuid.safeParse(req.params.id);
   if (!id.success || !(await notificationsRepo.delete(req.auth!.sub, id.data))) throw notFound("Notification");
+  res.status(204).end();
+});
+
+// ── Push delivery ────────────────────────────────────────────────────────────
+
+/** The key browsers subscribe with; null when push isn't set up on this server. */
+router.get("/push", (_req, res) => {
+  res.json({ publicKey: pushEnabled() ? env.VAPID_PUBLIC_KEY : null });
+});
+
+router.post("/push/subscriptions", writeLimiter, validateBody(pushSubscriptionSchema), async (req, res) => {
+  if (!pushEnabled()) throw new AppError(503, "Push notifications aren't set up", "push_unavailable");
+  const { endpoint, keys } = req.body as z.infer<typeof pushSubscriptionSchema>;
+  await pushSubscriptionsRepo.save(req.auth!.sub, { endpoint, ...keys });
+  res.status(204).end();
+});
+
+router.delete("/push/subscriptions", writeLimiter, validateBody(z.object({ endpoint })), async (req, res) => {
+  await pushSubscriptionsRepo.remove(req.auth!.sub, req.body.endpoint);
   res.status(204).end();
 });
 

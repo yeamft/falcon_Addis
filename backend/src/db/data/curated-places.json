@@ -1323,6 +1323,12 @@
         "priceMin": 550.0,
         "priceMax": 550.0,
         "priceType": "listed"
+      },
+      {
+        "name": "Café latte",
+        "priceMin": 200,
+        "priceMax": 200,
+        "priceType": "listed"
       }
     ],
     "priceNote": "Sample prices, confirm with venue",
@@ -2044,6 +2050,58 @@
     "bestFor": [],
     "source": "Business listing and Addis Bites",
     "sourceUrl": "https://orderaddisbites.com/menu/burger-shack-wesen/",
+    "status": "draft",
+    "isVerified": false
+  },
+  {
+    "slug": "cremino-cafe-fdb61e",
+    "name": "Cremino Café",
+    "description": "A café at Tropical Mall serving pizza, coffee and gelato.",
+    "category": "Cafe",
+    "subcategory": "Pizza and desserts",
+    "city": "Addis Ababa",
+    "countryCode": "ET",
+    "area": "Bole",
+    "locationText": "Tropical Mall, ground floor, Bole",
+    "latitude": 8.9913887,
+    "longitude": 38.7834714,
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Cremino+Caf%C3%A9%2C+Tropical+Mall%2C+ground+floor%2C+Bole%2C+Addis+Ababa",
+    "googlePlaceId": null,
+    "mapType": "search",
+    "phones": [
+      "+251944063338",
+      "+251944063339"
+    ],
+    "imageUrls": null,
+    "imageRights": null,
+    "currency": "ETB",
+    "minListedPrice": 1260,
+    "maxListedPrice": 1260,
+    "menuItems": [
+      {
+        "name": "Vegetable pizza",
+        "priceMin": 1260,
+        "priceMax": 1260,
+        "priceType": "listed"
+      }
+    ],
+    "priceNote": "One shared pizza. Includes VAT and service charge.",
+    "openingHours": {
+      "daily": "06:30-21:30"
+    },
+    "timezone": "Africa/Addis_Ababa",
+    "event": null,
+    "amenities": null,
+    "tags": [
+      "Pizza and desserts",
+      "Bole"
+    ],
+    "bestFor": [
+      "Couples",
+      "Friends"
+    ],
+    "source": "Venue website",
+    "sourceUrl": "https://cremino.cafe/menu",
     "status": "draft",
     "isVerified": false
   }

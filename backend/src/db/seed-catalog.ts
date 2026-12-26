@@ -124,7 +124,7 @@ const PLACES: PlaceSeed[] = [
     tags: ["palace", "zoo", "family"],
     prices: [
       { label: "Entrance", pricingType: "FIXED", minPrice: 1000, maxPrice: 1000, unit: "person", audience: "foreign" },
-      { label: "Entrance", pricingType: "FIXED", minPrice: 200, maxPrice: 200, unit: "person", audience: "local" },
+      { label: "Entrance", pricingType: "FIXED", minPrice: 300, maxPrice: 300, unit: "person", audience: "local" },
       { label: "Zoo and palace add-on", pricingType: "FIXED", minPrice: 300, maxPrice: 300, unit: "person", isOptional: true },
     ],
   },

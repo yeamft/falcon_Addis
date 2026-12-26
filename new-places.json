@@ -1,0 +1,194 @@
+[
+  {
+    "slug": "kumo-asian-bakery-cafe-stadium",
+    "name": "Kumo Asian Bakery & Café",
+    "description": "Asian pastries including Japanese cheesecake and egg tarts.",
+    "category": "Cafe",
+    "subcategory": "Bakery",
+    "city": "Addis Ababa",
+    "countryCode": "ET",
+    "area": "Stadium",
+    "locationText": "Stadium, Central District Plaza, ground floor near CBE Headquarters",
+    "latitude": null,
+    "longitude": null,
+    "googleMapsUrl": "https://maps.app.goo.gl/qcb5sbtbae3CTRtE8",
+    "googlePlaceId": null,
+    "mapType": "shortLink",
+    "phones": [
+      "+251959111555"
+    ],
+    "imageUrls": [
+      "https://kumoasianbakery.com/pic/Japanese%20Cheesecake.png"
+    ],
+    "imageRights": "unconfirmed",
+    "currency": "ETB",
+    "minListedPrice": 150.0,
+    "maxListedPrice": 550.0,
+    "menuItems": [
+      {
+        "name": "Plain croissant",
+        "priceMin": 150.0,
+        "priceMax": 150.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Pineapple bread",
+        "priceMin": 200.0,
+        "priceMax": 200.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Japanese milk bread",
+        "priceMin": 200.0,
+        "priceMax": 200.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Egg tart",
+        "priceMin": 300.0,
+        "priceMax": 300.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Korean garlic cream cheese",
+        "priceMin": 350.0,
+        "priceMax": 350.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Japanese cheesecake",
+        "priceMin": 550.0,
+        "priceMax": 550.0,
+        "priceType": "listed"
+      },
+      {
+        "name": "Café latte",
+        "priceMin": 200,
+        "priceMax": 200,
+        "priceType": "listed"
+      }
+    ],
+    "priceNote": "Sample prices, confirm with venue",
+    "openingHours": {
+      "daily": "07:00-22:00"
+    },
+    "timezone": "Africa/Addis_Ababa",
+    "event": null,
+    "amenities": null,
+    "tags": [
+      "Bakery",
+      "Stadium"
+    ],
+    "bestFor": [
+      "Friends",
+      "Couples"
+    ],
+    "source": "Venue website",
+    "sourceUrl": "https://kumoasianbakery.com/bakery-addis-ababa/",
+    "status": "draft",
+    "isVerified": false
+  },
+  {
+    "slug": "unity-park-addis-ababa",
+    "name": "Unity Park",
+    "description": "Explore the palace grounds, gardens and wildlife exhibits.",
+    "category": "Parks",
+    "subcategory": "Heritage park",
+    "city": "Addis Ababa",
+    "countryCode": "ET",
+    "area": "Grand Palace",
+    "locationText": "Grand Palace",
+    "latitude": null,
+    "longitude": null,
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Unity+Park%2C+Grand+Palace%2C+Addis+Ababa&query_place_id=ChIJt9p-9ZWFSxYRmlunTd7jO4A",
+    "googlePlaceId": "ChIJt9p-9ZWFSxYRmlunTd7jO4A",
+    "mapType": "placeId",
+    "phones": [
+      "+251111653002"
+    ],
+    "imageUrls": null,
+    "imageRights": null,
+    "currency": "ETB",
+    "minListedPrice": 300,
+    "maxListedPrice": 300,
+    "menuItems": [
+      {
+        "name": "Regular admission (Ethiopian rate)",
+        "priceMin": 300,
+        "priceMax": 300,
+        "priceType": "listed"
+      }
+    ],
+    "priceNote": "Per eligible visitor. This trip assumes both qualify for the Ethiopian rate.",
+    "openingHours": {
+      "saturday": "09:00-16:00"
+    },
+    "timezone": "Africa/Addis_Ababa",
+    "event": null,
+    "amenities": null,
+    "tags": [
+      "Heritage park",
+      "Grand Palace"
+    ],
+    "bestFor": [
+      "Couples",
+      "Friends"
+    ],
+    "source": "Venue website",
+    "sourceUrl": "https://www.unitypark.et/how_to/",
+    "status": "draft",
+    "isVerified": false
+  },
+  {
+    "slug": "cremino-cafe-bole",
+    "name": "Cremino Café",
+    "description": "A café at Tropical Mall serving pizza, coffee and gelato.",
+    "category": "Cafe",
+    "subcategory": "Pizza and desserts",
+    "city": "Addis Ababa",
+    "countryCode": "ET",
+    "area": "Bole",
+    "locationText": "Tropical Mall, ground floor, Bole",
+    "latitude": null,
+    "longitude": null,
+    "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Cremino+Caf%C3%A9%2C+Tropical+Mall%2C+ground+floor%2C+Bole%2C+Addis+Ababa",
+    "googlePlaceId": null,
+    "mapType": "search",
+    "phones": [
+      "+251944063338",
+      "+251944063339"
+    ],
+    "imageUrls": null,
+    "imageRights": null,
+    "currency": "ETB",
+    "minListedPrice": 1260,
+    "maxListedPrice": 1260,
+    "menuItems": [
+      {
+        "name": "Vegetable pizza",
+        "priceMin": 1260,
+        "priceMax": 1260,
+        "priceType": "listed"
+      }
+    ],
+    "priceNote": "One shared pizza. Includes VAT and service charge.",
+    "openingHours": {
+      "daily": "06:30-21:30"
+    },
+    "timezone": "Africa/Addis_Ababa",
+    "event": null,
+    "amenities": null,
+    "tags": [
+      "Pizza and desserts",
+      "Bole"
+    ],
+    "bestFor": [
+      "Couples",
+      "Friends"
+    ],
+    "source": "Venue website",
+    "sourceUrl": "https://cremino.cafe/menu",
+    "status": "draft",
+    "isVerified": false
+  }
+]

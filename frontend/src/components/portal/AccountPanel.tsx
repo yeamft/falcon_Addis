@@ -1,6 +1,7 @@
 import { LogOut, MapPin } from "lucide-react";
 import { useAppStore } from "@/hooks/use-app-store";
 import { useDashboardTheme } from "@/hooks/use-dashboard-theme";
+import { usePushNotifications } from "@/hooks/use-push-notifications";
 import type { UserRole } from "@/types/app";
 import { LazyImage } from "@/components/ui/lazy-image";
 
@@ -19,6 +20,7 @@ export function AccountPanel({ onSignOut }: { onSignOut: () => void }) {
   const { user, updatePreferences } = useAppStore();
   // The dashboard's own theme; the public site keeps its separate setting.
   const [theme, setTheme] = useDashboardTheme();
+  const push = usePushNotifications(user?.id);
   if (!user) return null;
   const initial = (user.name[0] ?? "?").toUpperCase();
 
@@ -79,11 +81,12 @@ export function AccountPanel({ onSignOut }: { onSignOut: () => void }) {
               />
             </Row>
           )}
-          <Row label="Notifications">
+          <Row label="Push notifications" hint={push.hint ?? "On this device"}>
             <Switch
-              label="Notifications"
-              checked={user.preferences.notifications}
-              onChange={(v) => updatePreferences({ notifications: v })}
+              label="Push notifications"
+              checked={push.on}
+              disabled={push.disabled}
+              onChange={(v) => void push.toggle(v)}
             />
           </Row>
         </div>
@@ -100,10 +103,21 @@ export function AccountPanel({ onSignOut }: { onSignOut: () => void }) {
   );
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+function Row({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="flex items-center justify-between gap-4 py-3">
-      <span>{label}</span>
+      <span>
+        {label}
+        {hint && <span className="block text-xs text-[var(--pc-text-3)]">{hint}</span>}
+      </span>
       {children}
     </div>
   );
@@ -112,10 +126,12 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 function Switch({
   label,
   checked,
+  disabled,
   onChange,
 }: {
   label: string;
   checked: boolean;
+  disabled?: boolean;
   onChange: (v: boolean) => void;
 }) {
   return (
@@ -124,8 +140,9 @@ function Switch({
       role="switch"
       aria-checked={checked}
       aria-label={label}
+      disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative h-6 w-11 shrink-0 rounded-full transition ${checked ? "bg-primary" : "bg-[var(--pc-border-strong)]"}`}
+      className={`relative h-6 w-11 shrink-0 rounded-full transition disabled:opacity-50 ${checked ? "bg-primary" : "bg-[var(--pc-border-strong)]"}`}
     >
       <span
         className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-[#fff] shadow transition ${checked ? "translate-x-5" : ""}`}

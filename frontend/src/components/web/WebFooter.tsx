@@ -89,7 +89,9 @@ export function WebFooter() {
         </div>
 
         <div className="mt-10 flex flex-col gap-3 border-t pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>© {year} {BRAND} · Demo environment</p>
+          <p>
+            © {year} {BRAND}
+          </p>
           <div className="flex gap-5">
             <span>Privacy</span>
             <span>Terms</span>

@@ -9,14 +9,13 @@ import { useI18n } from "@/i18n/context";
 import { ManageListingsPanel } from "@/components/portal/ManageListingsPanel";
 import { ScoutPlacesBrowse } from "@/components/portal/ScoutPlacesBrowse";
 import { scoutLeaderboard } from "@/lib/bounties";
-import { DEMO_SCOUT } from "@/lib/api-client";
 
 export const Route = createFileRoute("/scout")({
   component: ScoutPage,
 });
 
 function ScoutPage() {
-  const { user, bounties, claimBounty, submitBounty, signIn } = useAppStore();
+  const { user, bounties, claimBounty, submitBounty } = useAppStore();
   const { t, lang } = useI18n();
   const [selectedId, setSelectedId] = useState(bounties[0]?.id ?? "");
   const [note, setNote] = useState("");
@@ -52,13 +51,13 @@ function ScoutPage() {
   const web = (
     <WebPageShell title={t("scout")}>
       {!user && (
-        <button
-          type="button"
-          onClick={() => void signIn("scout")}
-          className="mb-4 text-sm font-semibold text-[var(--web-tan)]"
+        <Link
+          to="/login"
+          search={{ redirect: "/scout" }}
+          className="mb-4 inline-block text-sm font-semibold text-[var(--web-tan)]"
         >
           {t("signIn")} as Scout →
-        </button>
+        </Link>
       )}
       {hero}
       {user?.role === "scout" && (
@@ -66,11 +65,6 @@ function ScoutPage() {
           <ManageListingsPanel mode="scout" role="scout" variant="web" />
           <ScoutPlacesBrowse variant="web" />
         </div>
-      )}
-      {!user && (
-        <p className="mt-4 text-sm text-[var(--web-muted)]">
-          Demo scout: {DEMO_SCOUT.email} / {DEMO_SCOUT.password}
-        </p>
       )}
       <div className="mt-8 grid gap-8 lg:grid-cols-2">
         <section>
@@ -194,9 +188,13 @@ function ScoutPage() {
           <h1 className="font-display text-2xl font-bold">{t("scout")}</h1>
         </div>
         {!user && (
-          <button type="button" onClick={() => void signIn("scout")} className="mt-2 text-sm font-semibold text-primary">
+          <Link
+            to="/login"
+            search={{ redirect: "/scout" }}
+            className="mt-2 inline-block text-sm font-semibold text-primary"
+          >
             {t("signIn")} as Scout
-          </button>
+          </Link>
         )}
       </header>
       <div className="mx-4 mt-3 rounded-3xl bg-gradient-to-br from-primary to-primary/70 p-5 text-primary-foreground">

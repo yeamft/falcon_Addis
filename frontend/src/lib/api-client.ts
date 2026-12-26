@@ -1,4 +1,11 @@
-import type { BountyTask, BusinessListing, Trip, TripCostSettings, UserRole } from "@/types/app";
+import type {
+  BountyTask,
+  BusinessListing,
+  NotificationItem,
+  Trip,
+  TripCostSettings,
+  UserRole,
+} from "@/types/app";
 
 export const TOKEN_KEY = "addis-compass-api-token";
 
@@ -372,22 +379,6 @@ export interface AdminPlacePatch extends Partial<CreatePlaceInput> {
   organizationId?: string | null;
 }
 
-const demoCredentials: Record<
-  Exclude<UserRole, "customer">,
-  { email: string; password: string }
-> = {
-  admin: { email: "admin@addiscompass.et", password: "admin123" },
-  business: { email: "business@addiscompass.et", password: "business123" },
-  scout: { email: "scout@addiscompass.et", password: "scout123" },
-  organizer: { email: "organizer@addiscompass.et", password: "organizer123" },
-};
-
-export const DEMO_CUSTOMER = { email: "customer@addiscompass.et", password: "customer123" };
-export const DEMO_ADMIN = demoCredentials.admin;
-export const DEMO_BUSINESS = demoCredentials.business;
-export const DEMO_ORGANIZER = demoCredentials.organizer;
-export const DEMO_SCOUT = demoCredentials.scout;
-
 export function getApiToken() {
   if (typeof window === "undefined") return null;
   return localStorage.getItem(TOKEN_KEY);
@@ -591,22 +582,22 @@ export const apiClient = {
 
   me: () => request<{ user: ApiUser }>("/auth/me"),
 
-  loginAsRole: async (role: UserRole) => {
-    if (role === "customer") {
-      const data = await apiClient.login(DEMO_CUSTOMER.email, DEMO_CUSTOMER.password);
-      setApiToken(data.token);
-      return data.user;
-    }
-    const credentials = demoCredentials[role];
-    const data = await request<{ token: string; user: ApiUser }>("/auth/login", {
-      method: "POST",
-      body: JSON.stringify(credentials),
-    });
-    setApiToken(data.token);
-    return data.user;
-  },
-
   signOut: () => setApiToken(null),
+
+  getNotifications: () => request<{ notifications: NotificationItem[] }>("/me/notifications"),
+  markNotificationRead: (id: string) => request(`/me/notifications/${id}/read`, { method: "POST" }),
+
+  getPushKey: () => request<{ publicKey: string | null }>("/me/push"),
+  savePushSubscription: (subscription: PushSubscriptionJSON) =>
+    request<void>("/me/push/subscriptions", {
+      method: "POST",
+      body: JSON.stringify({ endpoint: subscription.endpoint, keys: subscription.keys }),
+    }),
+  deletePushSubscription: (endpoint: string) =>
+    request<void>("/me/push/subscriptions", {
+      method: "DELETE",
+      body: JSON.stringify({ endpoint }),
+    }),
 
   /** Every active place, following the API's pages (capped as a safety net). */
   getPlaces: async () => {

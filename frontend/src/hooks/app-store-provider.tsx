@@ -12,6 +12,7 @@ import {
   tripToApiInput,
   type ApiUser,
 } from "@/lib/api-client";
+import { syncPush, turnPushOff } from "@/lib/push";
 import type {
   AccentPalette,
   AppUser,
@@ -31,29 +32,6 @@ import type {
 } from "@/types/app";
 
 const KEY = "addis-compass-app-v2";
-
-const DEMO_USER_ID = "u1";
-const defaultUser = (role: UserRole = "customer"): AppUser => ({
-  id: DEMO_USER_ID,
-  name: role === "admin" ? "Admin User" : role === "business" ? "Business Owner" : "Abel T.",
-  email: "abel@addiscompass.et",
-  neighborhood: "Bole",
-  role,
-  bio: "Exploring Addis one landmark at a time.",
-  scoutLevel: role === "scout" ? "New scout" : undefined,
-  scoutPoints: 0,
-  scoutAccuracy: undefined,
-  telebirrPhone: undefined,
-  preferences: {
-    interests: ["live music", "brunch", "hidden gems"],
-    dietary: ["fasting-friendly"],
-    safetyPriority: "medium",
-    transport: "walk",
-    budgetMax: 3000,
-    notifications: true,
-    fastingAware: true,
-  },
-});
 
 const defaultDiscover: DiscoverFilters = {
   query: "",
@@ -163,15 +141,7 @@ const initialState: AppState = {
     },
   ],
   reports: [],
-  notifications: [
-    {
-      id: "n1",
-      title: "Rain expected at 18:00",
-      body: "Consider indoor spots in Bole.",
-      read: false,
-      createdAt: new Date().toISOString(),
-    },
-  ],
+  notifications: [],
   offlinePlaceIds: [],
   discover: defaultDiscover,
   activeEventFilter: "Tonight",
@@ -221,7 +191,6 @@ const lastViewAt = new Map<string, number>();
 
 export type Store = AppState & {
   apiSynced: boolean;
-  signIn: (role?: UserRole) => Promise<void>;
   /** Resolves with the signed-in user, so callers can route by role. */
   signInWithEmail: (email: string, password: string) => Promise<AppUser>;
   /** Telegram Mini App: sign in (or sign up) with Telegram's signed launch data. */
@@ -239,7 +208,6 @@ export type Store = AppState & {
   unlockWithPin: (pin: string) => Promise<AppUser>;
   /** Keeps this device's PIN, so the user can unlock again with it. */
   signOut: () => void;
-  setRole: (role: UserRole) => void;
   setLanguage: (language: Language) => void;
   setTheme: (theme: Theme) => void;
   setAccentPalette: (accent: AccentPalette) => void;
@@ -301,6 +269,7 @@ const SIGNED_OUT = {
   recentPlaceIds: [],
   reviews: [],
   checkIns: [],
+  notifications: [],
 } satisfies Partial<AppState>;
 
 const isDeviceTrip = (trip: Trip) => trip.id.startsWith("trip-");
@@ -371,10 +340,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   const syncFromApi = useCallback(async () => {
     if (!getApiToken()) {
-      // Still shown as signed in from an earlier visit, but without a session. (The demo user
-      // never has one.)
-      const saved = readState().user;
-      if (saved && saved.id !== DEMO_USER_ID) endSession();
+      // Still shown as signed in from an earlier visit, but without a session.
+      if (readState().user) endSession();
       setApiSynced(true);
       return;
     }
@@ -419,6 +386,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         }
       }
 
+      const notifications = await apiClient.getNotifications().catch(() => null);
+      void syncPush(user.id).catch((error) => console.warn("Push sync failed", error));
+
       let activity: Awaited<ReturnType<typeof apiClient.getMeActivity>> | null = null;
       try {
         activity = await apiClient.getMeActivity();
@@ -460,6 +430,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
               checkIns: l.checkIns ?? 0,
             }))
           : s.businessListings,
+        // "n1" is a sample older versions stored on the device.
+        notifications: notifications?.notifications ?? s.notifications.filter((n) => n.id !== "n1"),
         reports: adminReports ?? s.reports,
         scoutSubmissions: adminSubmissions ?? s.scoutSubmissions,
       }));
@@ -497,15 +469,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   );
 
   const store = useMemo((): Store => {
-    const signIn = async (role: UserRole = "customer") => {
-      try {
-        const apiUser = await apiClient.loginAsRole(role);
-        update((s) => ({ ...s, user: apiUserToAppUser(apiUser) }));
-        await syncFromApi();
-      } catch {
-        update((s) => ({ ...s, user: defaultUser(role) }));
-      }
-    };
     const finishSignIn = async (user: ApiUser) => {
       // A PIN set up by someone else on this device no longer applies.
       const device = getDevicePin();
@@ -555,12 +518,11 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     const register = async (name: string, email: string, password: string) =>
       finishSignIn((await apiClient.register(name, email, password)).user);
     const signOut = () => {
+      // Ends it in this browser; the server drops it when the push service reports it gone.
+      void turnPushOff().catch((error) => console.warn("Couldn't turn push off", error));
       apiClient.signOut();
       update((s) => ({ ...s, ...SIGNED_OUT }));
       setApiSynced(false);
-    };
-    const setRole = (role: UserRole) => {
-      void signIn(role);
     };
     const setLanguage = (language: Language) => {
       if (typeof document !== "undefined") {
@@ -930,11 +892,15 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         };
       });
     };
-    const markNotificationRead = (id: string) =>
+    const markNotificationRead = (id: string) => {
       update((s) => ({
         ...s,
         notifications: s.notifications.map((n) => (n.id === id ? { ...n, read: true } : n)),
       }));
+      apiClient
+        .markNotificationRead(id)
+        .catch((error) => console.warn("Couldn't mark the notification read", error));
+    };
     const updatePreferences = (patch: Partial<AppUser["preferences"]>) =>
       update((s) =>
         s.user
@@ -945,7 +911,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     return {
       ...state,
       apiSynced,
-      signIn,
       signInWithEmail,
       signInWithPhone,
       registerWithPhone,
@@ -954,7 +919,6 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       signInWithRole,
       register,
       signOut,
-      setRole,
       setLanguage,
       setTheme,
       setAccentPalette,

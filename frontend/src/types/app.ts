@@ -155,6 +155,8 @@ export interface NotificationItem {
   id: string;
   title: string;
   body: string;
+  /** In-app path it's about, e.g. "/places/tomoca". */
+  link?: string;
   read: boolean;
   createdAt: string;
 }

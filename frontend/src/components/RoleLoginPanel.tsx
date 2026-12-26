@@ -3,7 +3,6 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Calendar, Lock, Shield, Store } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "@/hooks/use-app-store";
-import { DEMO_ADMIN, DEMO_BUSINESS, DEMO_ORGANIZER } from "@/lib/api-client";
 import type { UserRole } from "@/types/app";
 import { BRAND } from "@/lib/brand";
 
@@ -12,7 +11,6 @@ const portalMeta = {
     icon: Shield,
     title: "Admin sign in",
     description: "Sign in with your admin credentials to access moderation and scout payouts.",
-    demo: DEMO_ADMIN,
     role: "admin" as const,
     welcome: "Admin",
     dashboardTo: "/admin" as const,
@@ -21,7 +19,6 @@ const portalMeta = {
     icon: Store,
     title: "Business sign in",
     description: "Sign in with your business account to manage venues and live status.",
-    demo: DEMO_BUSINESS,
     role: "business" as const,
     welcome: "Business owner",
     dashboardTo: "/business" as const,
@@ -31,7 +28,6 @@ const portalMeta = {
     icon: Calendar,
     title: "Organizer sign in",
     description: `Sign in to create and manage public events on ${BRAND}.`,
-    demo: DEMO_ORGANIZER,
     role: "organizer" as const,
     welcome: "Organizer",
     dashboardTo: "/organizer" as const,
@@ -58,8 +54,8 @@ export function RoleLoginPanel({
   const meta = portalMeta[portal];
   const Icon = meta.icon;
   const dashboardTo = redirectTo ?? meta.dashboardTo;
-  const [email, setEmail] = useState(meta.demo.email);
-  const [password, setPassword] = useState(meta.demo.password);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
   const wrongRole = user && user.role !== meta.role;
@@ -209,14 +205,6 @@ export function RoleLoginPanel({
           {loading ? "Signing in…" : "Sign in"}
         </button>
       </form>
-
-      <p
-        className={`mt-4 text-center text-[11px] ${
-          variant === "web" ? "text-[var(--web-muted)]" : "text-muted-foreground"
-        }`}
-      >
-        Demo: {meta.demo.email} / {meta.demo.password}
-      </p>
 
       {"registerTo" in meta && (
         <Link

@@ -424,7 +424,19 @@ function UserDashboardPage() {
                 aria-label={n.read ? undefined : "Unread"}
               />
               <div className="min-w-0 flex-1">
-                <p className="font-semibold">{n.title}</p>
+                <p className="font-semibold">
+                  {n.link ? (
+                    <a
+                      href={n.link}
+                      onClick={() => !n.read && markNotificationRead(n.id)}
+                      className="hover:underline"
+                    >
+                      {n.title}
+                    </a>
+                  ) : (
+                    n.title
+                  )}
+                </p>
                 <p className="text-[var(--pc-text-2)]">{n.body}</p>
                 <p className="mt-1 text-xs text-[var(--pc-text-3)]">{formatDate(n.createdAt)}</p>
               </div>

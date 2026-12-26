@@ -4,15 +4,14 @@ import { QuickPinSettings } from "@/components/QuickPinSettings";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { ResponsiveLayout, WebPageShell, webCard } from "@/components/web/layout";
 import { useAppStore } from "@/hooks/use-app-store";
+import { usePushNotifications } from "@/hooks/use-push-notifications";
 import { useI18n } from "@/i18n/context";
 import { ACCENT_PALETTES } from "@/lib/accent-palette";
-import type { AccentPalette, UserRole } from "@/types/app";
+import type { AccentPalette } from "@/types/app";
 
 export const Route = createFileRoute("/settings")({
   component: SettingsPage,
 });
-
-const roles: UserRole[] = ["customer", "scout", "business", "organizer", "admin"];
 
 const portalLinks = [
   { to: "/admin", label: "Admin dashboard" },
@@ -22,9 +21,10 @@ const portalLinks = [
 ] as const;
 
 function SettingsPage() {
-  const { theme, setTheme, accentPalette, setAccentPalette, user, updatePreferences, setRole } =
+  const { theme, setTheme, accentPalette, setAccentPalette, user, updatePreferences } =
     useAppStore();
   const { t } = useI18n();
+  const push = usePushNotifications(user?.id);
 
   const sections = (
     <>
@@ -82,25 +82,6 @@ function SettingsPage() {
           ))}
         </ul>
       </section>
-      <section className={`${webCard} p-5`}>
-        <p className="text-xs font-semibold uppercase text-[var(--web-muted)]">Demo role</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {roles.map((r) => (
-            <button
-              key={r}
-              type="button"
-              onClick={() => setRole(r)}
-              className={`rounded-full px-4 py-1.5 text-xs font-semibold ${
-                user?.role === r
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-[var(--web-bg)] ring-1 ring-[var(--web-border)]"
-              }`}
-            >
-              {t(`roles.${r}`)}
-            </button>
-          ))}
-        </div>
-      </section>
       {user && (
         <section className={`${webCard} p-5`}>
           <p className="text-xs font-semibold uppercase text-[var(--web-muted)]">Preferences</p>
@@ -115,10 +96,16 @@ function SettingsPage() {
           <label className="mt-2 flex items-center gap-2 text-sm text-[var(--web-brown-dark)]">
             <input
               type="checkbox"
-              checked={user.preferences.notifications}
-              onChange={(e) => updatePreferences({ notifications: e.target.checked })}
+              checked={push.on}
+              disabled={push.disabled}
+              onChange={(e) => void push.toggle(e.target.checked)}
             />
-            Push notifications (demo)
+            <span>
+              Push notifications on this device
+              {push.hint && (
+                <span className="block text-xs text-muted-foreground">{push.hint}</span>
+              )}
+            </span>
           </label>
         </section>
       )}
@@ -180,23 +167,6 @@ function SettingsPage() {
             ))}
           </div>
         </section>
-        <section className="rounded-2xl bg-card p-4 ring-1 ring-border">
-          <p className="text-xs font-semibold uppercase text-muted-foreground">Demo role</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {roles.map((r) => (
-              <button
-                key={r}
-                type="button"
-                onClick={() => setRole(r)}
-                className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
-                  user?.role === r ? "bg-primary text-primary-foreground" : "bg-secondary"
-                }`}
-              >
-                {t(`roles.${r}`)}
-              </button>
-            ))}
-          </div>
-        </section>
         {user && (
           <section className="rounded-2xl bg-card p-4 ring-1 ring-border">
             <p className="text-xs font-semibold uppercase text-muted-foreground">Preferences</p>
@@ -211,10 +181,16 @@ function SettingsPage() {
             <label className="mt-2 flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
-                checked={user.preferences.notifications}
-                onChange={(e) => updatePreferences({ notifications: e.target.checked })}
+                checked={push.on}
+                disabled={push.disabled}
+                onChange={(e) => void push.toggle(e.target.checked)}
               />
-              Push notifications (demo)
+              <span>
+                Push notifications on this device
+                {push.hint && (
+                  <span className="block text-xs text-muted-foreground">{push.hint}</span>
+                )}
+              </span>
             </label>
           </section>
         )}

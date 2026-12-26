@@ -58,6 +58,8 @@ export interface Destination {
   address?: string;
   phone?: string;
   website?: string;
+  /** When it was added to the site (ISO). */
+  addedAt?: string;
   goodFor?: GoodFor[];
   parking?: "none" | "street" | "free" | "paid";
   wifi?: "none" | "slow" | "good" | "fast";

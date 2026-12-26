@@ -4,6 +4,7 @@
  */
 import type { DestinationType } from "@/lib/categories";
 import type { Destination } from "@/lib/mock-data";
+import { frontRank } from "@/lib/places-catalog";
 import { estimateStop, withCostDefaults } from "@/lib/trip-cost";
 
 export interface HomeShelf {
@@ -30,12 +31,29 @@ export function cheapestPerPerson(d: Destination): number {
 }
 
 export function buildHomeShelves(destinations: Destination[], events: Destination[]): HomeShelf[] {
+  // Newest first, with or without a photo.
+  const latest = [...destinations]
+    .sort(
+      (a, b) =>
+        frontRank(a.id) - frontRank(b.id) || (b.addedAt ?? "").localeCompare(a.addedAt ?? ""),
+    )
+    .slice(0, SHELF_SIZE);
   const shelves: HomeShelf[] = [
+    {
+      id: "latest",
+      title: "Latest places",
+      subtitle: "New and recently updated",
+      items: latest,
+    },
     {
       id: "popular",
       title: "Popular right now",
       subtitle: "The best-reviewed places in Addis",
-      items: [...destinations].sort(byRating).slice(0, SHELF_SIZE),
+      // Without reviews to rank by, this would mostly repeat the row above.
+      items: destinations
+        .filter((d) => d.reviewCount > 0 || !latest.includes(d))
+        .sort(byRating)
+        .slice(0, SHELF_SIZE),
     },
     {
       id: "eat",

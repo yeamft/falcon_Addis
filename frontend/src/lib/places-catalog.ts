@@ -119,17 +119,36 @@ function contactFields(place: ApiPlace): Partial<Destination> {
     mapUrl: place.mapUrl ?? undefined,
     phone: place.phone,
     website: place.website,
+    addedAt: place.createdAt,
     source: place.source,
     sourceLicense: place.sourceLicense,
   };
 }
 
+/**
+ * Places shown before all others, in this order: the latest ones added or updated by hand.
+ * Replace the ids when there is a newer batch.
+ */
+export const FRONT_PLACE_IDS = [
+  "unity-park",
+  "kumo-asian-bakery-cafe-stadium",
+  "cremino-cafe-fdb61e",
+];
+
+/** Position among the places shown first; the same high number for all others. */
+export const frontRank = (id: string) => {
+  const i = FRONT_PLACE_IDS.indexOf(id);
+  return i === -1 ? FRONT_PLACE_IDS.length : i;
+};
+
 /** The catalog shown everywhere: only places and events stored in the database. */
 export function mergePlacesCatalog(apiPlaces: ApiPlace[] | undefined) {
   const byId = new Map<string, Destination>();
-  // Places with a real photo first (most open-data places have none); otherwise API order.
+  // The front places, then those with a real photo (most open-data places have none); otherwise API order.
   const sorted = [...(apiPlaces ?? [])].sort(
-    (a, b) => Number(Boolean(b.images?.length)) - Number(Boolean(a.images?.length)),
+    (a, b) =>
+      frontRank(a.id) - frontRank(b.id) ||
+      Number(Boolean(b.images?.length)) - Number(Boolean(a.images?.length)),
   );
   for (const p of sorted) byId.set(p.id, stubFromApi(p));
   const all = [...byId.values()];
